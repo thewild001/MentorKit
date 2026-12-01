@@ -39,6 +39,26 @@ class SkillRegistryTests(unittest.TestCase):
                 for section in ("Activation contract", "Hard rules", "Workflow", "Output contract"):
                     self.assertIn(f"## {section}", content)
 
+    def test_registry_defines_phase_aware_routing(self):
+        registry = (ROOT / ".mentor/skills/REGISTRY.md").read_text(encoding="utf-8")
+        for phase in ("EXPLORE / UNCERTAINTY", "PLAN / ROUTE", "IMPLEMENT", "VERIFY / REVIEW", "COMMIT"):
+            with self.subTest(phase=phase):
+                self.assertIn(phase, registry)
+        for name in SKILLS:
+            with self.subTest(skill=name):
+                self.assertIn(f"`{name}`", registry)
+        self.assertIn("not a mandatory checklist", registry)
+        self.assertIn("SMALL", registry)
+
+    def test_odd_contract_and_orchestrator_define_skill_timing(self):
+        contract = (ROOT / "odd/CONTRACT.md").read_text(encoding="utf-8")
+        orchestrator = (ROOT / ".opencode/skills/odd-orchestrator/SKILL.md").read_text(encoding="utf-8")
+        for content in (contract, orchestrator):
+            with self.subTest(document="contract" if content == contract else "orchestrator"):
+                self.assertIn("Phase-aware", content) if "Phase-aware" in content else self.assertIn("phase-aware", content.lower())
+                for name in SKILLS:
+                    self.assertIn(f"`{name}`", content)
+
     def test_runtime_mirrors_match_canonical_content(self):
         for name in SKILLS:
             canonical = (ROOT / ".mentor/skills" / name / "SKILL.md").read_bytes()
