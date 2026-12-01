@@ -39,3 +39,11 @@ Usa esta capacidad para evaluar una o varias skills existentes. La auditoría po
 
 ## Output contract
 Entrega hallazgos priorizados y evidencia. Si modificas, incluye diff conceptual, rutas, validaciones y cualquier cambio de activación o compatibilidad.
+
+## ODD lifecycle activation
+
+**Primary phase:** EXPLORE / UNCERTAINTY during a requested skill audit, before planning any authorized skill changes; **execution:** IMPLEMENT only after modification is authorized.
+
+Activate when the user asks to review, diagnose, improve, refactor, or reconcile one or more existing skills, or when registry/contract maintenance explicitly includes skill quality. Do not invoke it for ordinary application-code review or merely because a skill was used.
+
+An audit is read-only by default. Report prioritized findings first; modify only within the user's authorized scope, then update registry, runtime mirrors, and relevant tests.
