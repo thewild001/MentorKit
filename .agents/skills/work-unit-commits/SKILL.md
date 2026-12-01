@@ -32,3 +32,11 @@ Preferir: `<type>(<scope>): <imperative summary>`. El mensaje debe describir el 
 
 ## Output contract
 Reporta T#, commit SHA, archivos incluidos, verificaciones ejecutadas y resultado. Si no fue posible verificar o crear el commit, deja el T# abierto y explica el bloqueo.
+
+## ODD lifecycle activation
+
+**Primary phase:** COMMIT, after the relevant T# implementation has passed its applicable VERIFY checks.
+
+For SUBSTANTIAL work, activate when a T# is ready to close and its implementation, tests, and reviewable diff are stable. Run it once per completed logical work unit, not once per file or edit. The T# remains open if verification fails or the commit cannot be confirmed.
+
+For SMALL work, do not invoke this skill by default; use it only when the user explicitly requests an atomic/reviewable commit or the repository's delivery policy requires one. This skill never authorizes push, PR creation, merge, or history rewriting.
