@@ -535,7 +535,20 @@ Las copias de runtime deben permanecer idénticas a su definición canónica. Pa
 | IMPLEMENT → VERIFY / REVIEW | `cognitive-doc-design` | Se crea o reestructura documentación técnica dentro del alcance |
 | VERIFY → COMMIT | `work-unit-commits` | Cada T# SUBSTANTIAL superado por sus verificaciones está listo para commit |
 
-La matriz completa, incluidas las exclusiones, está en [`.mentor/skills/REGISTRY.md`](.mentor/skills/REGISTRY.md). No es una secuencia obligatoria: ODD selecciona la mínima combinación necesaria. Los cambios `SMALL` normalmente no activan ninguna de estas skills. Consultar el índice no obliga a cargar la skill `skill-registry`.
+La matriz completa, incluidas las exclusiones y los criterios de enrutamiento, está en [`.mentor/skills/REGISTRY.md`](.mentor/skills/REGISTRY.md).
+
+**Principio de activación:** ODD decide si una capacidad es necesaria; la skill determina cómo ejecutarla cuando llega su momento. Por tanto:
+
+- Las seis skills no se cargan ni ejecutan en bloque al comenzar una tarea.
+- La matriz es condicional, no una secuencia ni un checklist obligatorio. Se activa únicamente la capacidad que aporte valor en la fase correspondiente.
+- Consultar `skill-registry` puede limitarse a una búsqueda en el índice; no obliga a cargar sus instrucciones completas.
+- `skill-improver` trabaja en modo de solo lectura por defecto; las modificaciones requieren autorización.
+- `skill-creator` solo crea una capacidad reutilizable cuando la necesidad está confirmada y el usuario ha autorizado su creación.
+- `work-unit-commits` actúa después de verificar una unidad sustancial; no autoriza por sí misma push, PR, merge ni reescritura del historial.
+- Una skill no amplía el alcance autorizado ni sustituye las decisiones de ODD sobre clasificación, planificación, verificación y cierre.
+- Si un runtime no dispone de una skill, se considera no disponible en ese entorno; no se debe asumir que otro adaptador la ha cargado.
+
+En consecuencia, los cambios `SMALL` normalmente no activan ninguna de estas skills. Para trabajo `SUBSTANTIAL`, se seleccionan solo cuando sus condiciones se cumplen.
 
 ## Contribuir
 
