@@ -6,7 +6,7 @@
 
 Workflow agnóstico del runtime, con adaptadores nativos para agentes de desarrollo y orientado a *Organic Driven Development* (ODD).
 
-[![Platform Smoke Test](https://github.com/thewild001/MentorKit/actions/workflows/platform-smoke.yml/badge.svg?branch=feature%2Fagent-adapters-pi-vscode)](https://github.com/thewild001/MentorKit/actions/workflows/platform-smoke.yml)
+[![Platform Smoke Test](https://github.com/thewild001/MentorKit/actions/workflows/platform-smoke.yml/badge.svg?branch=main)](https://github.com/thewild001/MentorKit/actions/workflows/platform-smoke.yml)
 ![Linux · macOS · Windows](https://img.shields.io/badge/plataformas-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-0b1220?style=flat-square&labelColor=0b1220&color=38bdf8)
 ![OpenCode · Cursor · Codex · Claude Code · Pi · VS Code](https://img.shields.io/badge/agentes-OpenCode%20%C2%B7%20Cursor%20%C2%B7%20Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Pi%20%C2%B7%20VS%20Code-0b1220?style=flat-square&labelColor=0b1220&color=6366f1)
 ![Estado experimental](https://img.shields.io/badge/estado-experimental-0b1220?style=flat-square&labelColor=0b1220&color=f59e0b)
@@ -52,19 +52,18 @@ Ejecuta el instalador desde la raíz del proyecto donde quieres usar MentorKit.
 **Linux y macOS**
 
 ```bash
-MENTORKIT_BRANCH=feature/odd-migration bash <(curl -fsSL "https://raw.githubusercontent.com/thewild001/MentorKit/feature/odd-migration/bootstrap.sh")
+bash <(curl -fsSL "https://raw.githubusercontent.com/thewild001/MentorKit/main/bootstrap.sh")
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-$env:MENTORKIT_BRANCH = "feature/odd-migration"
-irm "https://raw.githubusercontent.com/thewild001/MentorKit/feature/odd-migration/bootstrap.ps1" -OutFile bootstrap.ps1
+irm "https://raw.githubusercontent.com/thewild001/MentorKit/main/bootstrap.ps1" -OutFile bootstrap.ps1
 powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 ```
 
 > [!IMPORTANT]
-> `MENTORKIT_BRANCH` es obligatoria mientras esta rama no sea `main`. Sin ella, el bootstrap descarga `main`, detecta que es anterior a este flujo y se detiene con un mensaje explicativo. Windows también puede usar Git Bash o WSL2 con el comando de Linux, pero no son requisitos.
+> `MENTORKIT_BRANCH` es opcional y por defecto usa `main`. Solo debes definirla si quieres instalar otra rama o tag. Windows también puede usar Git Bash o WSL2 con el comando de Linux, pero no son requisitos.
 
 ### Selección de contexto
 
@@ -81,7 +80,7 @@ irm "https://raw.githubusercontent.com/thewild001/MentorKit/feature/odd-migratio
 ```
 
 ```bash
-MENTORKIT_CONTEXTS=claude,codex,pi MENTORKIT_BRANCH=feature/odd-migration bash <(curl -fsSL "https://raw.githubusercontent.com/thewild001/MentorKit/feature/odd-migration/bootstrap.sh")
+MENTORKIT_CONTEXTS=claude,codex,pi bash <(curl -fsSL "https://raw.githubusercontent.com/thewild001/MentorKit/main/bootstrap.sh")
 ```
 
 Valores admitidos: `claude`, `opencode`, `codex`, `cursor`, `pi`, `vscode` o `all`. Si no hay terminal interactiva ni se define la variable, se instalan todos los contextos por compatibilidad con automatizaciones existentes.
@@ -423,7 +422,7 @@ Nunca se declara completado un trabajo sin evidencia de verificación. Un commit
 ## Desarrollo y validación local
 
 ```bash
-git clone --branch feature/agent-adapters-pi-vscode https://github.com/thewild001/MentorKit.git
+git clone --branch main https://github.com/thewild001/MentorKit.git
 cd MentorKit
 make install
 make verify
@@ -493,7 +492,7 @@ OpenSpec se conserva solo por compatibilidad durante la migración. El objetivo 
 
 ## Estado y alcance
 
-La evolución ODD vive en [`feature/odd-migration`](https://github.com/thewild001/MentorKit/tree/feature/odd-migration). La ampliación de adaptadores Pi y VS Code se desarrolla en [`feature/agent-adapters-pi-vscode`](https://github.com/thewild001/MentorKit/tree/feature/agent-adapters-pi-vscode).
+La rama `main` integra ODD y los seis adaptadores de agente: Claude Code, OpenCode, Codex, Cursor, Pi y VS Code Copilot.
 
 | Objetivo | Estado |
 |---|---|
@@ -506,7 +505,7 @@ La evolución ODD vive en [`feature/odd-migration`](https://github.com/thewild00
 | Retirada progresiva de OpenSpec | Pendiente de validar |
 | Validación funcional con casos reales | Pendiente |
 
-La rama es experimental y no debe considerarse estable solo por estar implementada. Cuando se integre en `main`, `MENTORKIT_BRANCH` dejará de ser necesaria en el comando de instalación.
+La rama `main` contiene la integración de ODD y los adaptadores para los seis agentes. El proyecto conserva carácter experimental: valida los flujos relevantes en un repositorio de prueba antes de adoptarlo en proyectos críticos.
 
 ---
 
