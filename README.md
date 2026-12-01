@@ -74,9 +74,8 @@ También puedes automatizar o preseleccionar la instalación:
 **Windows (PowerShell)**
 
 ```powershell
-$env:MENTORKIT_BRANCH = "feature/odd-migration"
 $env:MENTORKIT_CONTEXTS = "claude,codex,pi"
-irm "https://raw.githubusercontent.com/thewild001/MentorKit/feature/odd-migration/bootstrap.ps1" | iex
+irm "https://raw.githubusercontent.com/thewild001/MentorKit/main/bootstrap.ps1" | iex
 ```
 
 ```bash
@@ -501,7 +500,7 @@ La rama `main` integra ODD y los seis adaptadores de agente: Claude Code, OpenCo
 | Comprensión del codebase con `codebase-memory-mcp` | Implementado para Claude, Codex, OpenCode y Cursor; configuración Pi/VS Code pendiente |
 | Persistencia durable y recuperación entre sesiones | Implementado |
 | Contrato común y adaptadores existentes para OpenCode, Cursor, Codex y Claude Code | Implementado |
-| Adaptadores nativos Pi y VS Code Copilot | En implementación; smoke tests añadidos, validación funcional pendiente |
+| Adaptadores nativos Pi y VS Code Copilot | Implementados; validación funcional en entornos reales pendiente |
 | Retirada progresiva de OpenSpec | Pendiente de validar |
 | Validación funcional con casos reales | Pendiente |
 
