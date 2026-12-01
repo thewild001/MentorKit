@@ -248,8 +248,15 @@ Una feature queda cerrada cuando:
 
 El cierre no implica merge automático.
 
-## Skill discovery and routing
+## Phase-aware skill routing
 
-Before routing a task to a specialist capability, consult `.mentor/skills/REGISTRY.md`. Load only relevant skills and treat their full content as operational guidance. Available capabilities include documentation design, work-unit commits, chained PR planning, skill creation, skill improvement, and skill registry maintenance.
+Use `.mentor/skills/REGISTRY.md` as the canonical phase matrix. Do not load all six skills at task start. Select a skill only when its activation condition is met, and invoke it at the phase below:
 
-ODD remains authoritative. Skills do not add mandatory phases, authorize side effects, or override scope. Do not invoke all skills by default; a SMALL change should stay SMALL.
+- **EXPLORE / UNCERTAINTY — `skill-improver`:** only for an explicit skill audit or authorized skill-quality work; audit is read-only.
+- **PLAN / ROUTE — `skill-registry`:** consult the index when a specialist capability may materially help. Load the full skill only for ambiguous routing, overlap, runtime availability, or catalog maintenance.
+- **PLAN / ROUTE — `chained-pr`:** after task decomposition, only if a SUBSTANTIAL change has dependent, independently reviewable slices. Prefer one PR for a cohesive change.
+- **PLAN / ROUTE → IMPLEMENT — `skill-creator`:** only after an authorized reusable capability gap is established.
+- **IMPLEMENT → VERIFY / REVIEW — `cognitive-doc-design`:** when in-scope technical documentation is created or materially changed.
+- **VERIFY → COMMIT — `work-unit-commits`:** after applicable checks pass for a completed SUBSTANTIAL T#.
+
+This is conditional routing, not a mandatory sequence. Do not invoke a skill merely because its trigger phrase appears incidentally; confirm task intent and phase. SMALL work normally skips all six. ODD retains authority over authorization, scope, classification, persistence, verification, and closure. Skills cannot grant permission for external side effects.
