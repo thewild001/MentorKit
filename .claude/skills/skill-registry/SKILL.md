@@ -32,3 +32,11 @@ Cada entrada contiene nombre exacto, descripción orientada a triggers, scope/á
 
 ## Output contract
 Indica la skill seleccionada y por qué solo cuando sea útil para la trazabilidad. Para mantenimiento, entrega las rutas y referencias validadas, y señala entradas obsoletas o ausentes.
+
+## ODD lifecycle activation
+
+**Primary phase:** PLAN / ROUTE, as a lightweight lookup when a specialized capability may materially help; **maintenance:** IMPLEMENT when adding, renaming, retiring, or redistributing skills.
+
+The orchestrator may consult the registry index without loading this skill. Load the full skill only when routing is ambiguous, skills overlap, runtime availability must be reconciled, or the catalog itself is being maintained. Do not invoke it as a separate ceremony for every task and never load every listed skill.
+
+The registry discovers capabilities; it does not decide authorization, task classification, or whether a capability is necessary. Those remain ODD decisions.
