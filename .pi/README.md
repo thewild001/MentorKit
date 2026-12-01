@@ -23,3 +23,7 @@ Official references:
 - https://pi.dev/docs/latest/skills
 - https://pi.dev/docs/latest/extensions
 - https://pi.dev/
+
+## Specialized skills
+
+Pi discovers the shared Agent Skills under `.agents/skills/`. The six prioritized capabilities are available there alongside the `mentorkit` entry point. Their canonical definitions and routing index live in `.mentor/skills/REGISTRY.md`; ODD remains authoritative.

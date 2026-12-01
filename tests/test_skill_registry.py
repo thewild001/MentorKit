@@ -1,0 +1,53 @@
+"""Contract tests for canonical skills and runtime mirrors."""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path.cwd()
+SKILLS = (
+    "cognitive-doc-design",
+    "work-unit-commits",
+    "chained-pr",
+    "skill-creator",
+    "skill-improver",
+    "skill-registry",
+)
+RUNTIMES = (
+    ".agents/skills",
+    ".claude/skills",
+    ".opencode/skills",
+    ".cursor/skills",
+    ".github/skills",
+)
+
+
+class SkillRegistryTests(unittest.TestCase):
+    def test_registry_contains_every_canonical_skill(self):
+        registry = (ROOT / ".mentor/skills/REGISTRY.md").read_text(encoding="utf-8")
+        for name in SKILLS:
+            with self.subTest(skill=name):
+                self.assertIn(f".mentor/skills/{name}/SKILL.md", registry)
+
+    def test_canonical_skills_have_required_metadata_and_sections(self):
+        for name in SKILLS:
+            path = ROOT / ".mentor/skills" / name / "SKILL.md"
+            with self.subTest(skill=name):
+                content = path.read_text(encoding="utf-8")
+                self.assertTrue(content.startswith("---\n"))
+                self.assertRegex(content, rf"(?m)^name: {re.escape(name)}$")
+                self.assertRegex(content, r"(?m)^description: .+")
+                for section in ("Activation contract", "Hard rules", "Workflow", "Output contract"):
+                    self.assertIn(f"## {section}", content)
+
+    def test_runtime_mirrors_match_canonical_content(self):
+        for name in SKILLS:
+            canonical = (ROOT / ".mentor/skills" / name / "SKILL.md").read_bytes()
+            for runtime in RUNTIMES:
+                with self.subTest(skill=name, runtime=runtime):
+                    mirror = ROOT / runtime / name / "SKILL.md"
+                    self.assertTrue(mirror.is_file(), f"Missing runtime skill: {mirror}")
+                    self.assertEqual(canonical, mirror.read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

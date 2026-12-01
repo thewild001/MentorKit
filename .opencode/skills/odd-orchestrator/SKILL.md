@@ -247,3 +247,9 @@ Una feature queda cerrada cuando:
 - el siguiente paso de delivery está explícito.
 
 El cierre no implica merge automático.
+
+## Skill discovery and routing
+
+Before routing a task to a specialist capability, consult `.mentor/skills/REGISTRY.md`. Load only relevant skills and treat their full content as operational guidance. Available capabilities include documentation design, work-unit commits, chained PR planning, skill creation, skill improvement, and skill registry maintenance.
+
+ODD remains authoritative. Skills do not add mandatory phases, authorize side effects, or override scope. Do not invoke all skills by default; a SMALL change should stay SMALL.

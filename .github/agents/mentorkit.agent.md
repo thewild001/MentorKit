@@ -33,3 +33,7 @@ Use available VS Code tools, terminal, skills, and MCP servers only when relevan
 ## Completion
 
 A task is complete only when authorized work is implemented, applicable verification has evidence, durable ODD tracking is consistent for SUBSTANTIAL work, and delivery status is explicit.
+
+## Specialized capabilities
+
+Consult `.mentor/skills/REGISTRY.md` when a specialized workflow is relevant. Load only the smallest useful set from `.github/skills/`; do not invoke every skill by default. ODD remains authoritative for authorization, scope, proportionality, and delivery.

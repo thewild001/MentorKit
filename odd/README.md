@@ -65,3 +65,7 @@ La ausencia de Engram nunca debe bloquear el trabajo ni convertir una memoria fa
 Durante esta migración experimental, `openspec/` se conserva como **legacy compatibility store**. El flujo ODD no crea ni requiere nuevas specs en OpenSpec.
 
 La eliminación definitiva de OpenSpec se hará solo después de validar el flujo ODD en esta rama y resolver las regresiones encontradas.
+
+## Skills especializadas
+
+Las capacidades reutilizables se descubren mediante [`.mentor/skills/REGISTRY.md`](../.mentor/skills/REGISTRY.md). ODD decide cuándo usarlas; no son fases obligatorias ni cambian la clasificación SMALL/SUBSTANTIAL. Las definiciones canónicas viven en `.mentor/skills/<name>/SKILL.md` y los runtimes reciben adaptadores nativos.

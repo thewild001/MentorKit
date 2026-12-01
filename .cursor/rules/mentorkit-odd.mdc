@@ -16,3 +16,11 @@ Use ODD proportionally:
 - Verify before claiming completion.
 
 Do not invent a Cursor-specific workflow. This rule is only the native Cursor adapter for the shared MentorKit contract.
+
+## Specialized skills
+
+Use the skill registry at `.mentor/skills/REGISTRY.md` to discover relevant capabilities. Native Cursor skills are available under `.cursor/skills/`. Load only relevant skills; ODD remains authoritative and SMALL work must not gain artificial ceremony.
+
+## Specialized skills
+
+Use the skill registry at `.mentor/skills/REGISTRY.md` to discover relevant capabilities. Native Cursor skills are available under `.cursor/skills/`. Load only relevant skills; ODD remains authoritative and SMALL work must not gain artificial ceremony.
