@@ -1,181 +1,527 @@
-<p align="center">
-  <img src="./MentorKit5.0-Banner.png" alt="MentorKit v5.0" width="100%" />
-</p>
+<div align="center">
 
-# mentorkit
+# MentorKit
 
-> Orquestador de workflow para juniors. Constitution → Spec → Fingerprinting → Plan → Confirm → Implement → PR.
+**Ingeniería de software agéntica, con el proceso justo para cada cambio.**
 
-**Plataforma:** Linux · macOS · Windows (Git Bash o WSL2) · **Python:** 3.12.13 (pin exacto) · **Deps lockeadas:** 60 con SHA256
+Workflow agnóstico del runtime, con adaptadores nativos para agentes de desarrollo y orientado a *Organic Driven Development* (ODD).
+
+[![Platform Smoke Test](https://github.com/thewild001/MentorKit/actions/workflows/platform-smoke.yml/badge.svg?branch=main)](https://github.com/thewild001/MentorKit/actions/workflows/platform-smoke.yml)
+![Linux · macOS · Windows](https://img.shields.io/badge/plataformas-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-0b1220?style=flat-square&labelColor=0b1220&color=38bdf8)
+![OpenCode · Cursor · Codex · Claude Code · Pi · VS Code](https://img.shields.io/badge/agentes-OpenCode%20%C2%B7%20Cursor%20%C2%B7%20Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Pi%20%C2%B7%20VS%20Code-0b1220?style=flat-square&labelColor=0b1220&color=6366f1)
+![Estado experimental](https://img.shields.io/badge/estado-experimental-0b1220?style=flat-square&labelColor=0b1220&color=f59e0b)
+
+[Instalación](#instalación) &nbsp;·&nbsp; [ODD](#organic-driven-development-odd) &nbsp;·&nbsp; [Codebase](#comprensión-del-codebase) &nbsp;·&nbsp; [Agentes](#compatibilidad-con-agentes) &nbsp;·&nbsp; [Plataformas](#compatibilidad-multiplataforma) &nbsp;·&nbsp; [Contribuir](#contribuir)
+
+</div>
 
 ---
 
-## 🚀 Instalación rápida (en tu proyecto)
+MentorKit no impone una ceremonia uniforme. Decide cuánto proceso necesita cada trabajo: desde un cambio pequeño y localizado hasta una feature sustancial que requiere contexto persistente, planificación, tareas, verificación y unidades de entrega revisables.
 
-Si quieres usar MentorKit en tu proyecto (sin clonar este repo):
+| | |
+|---|---|
+| **Workflow** | ODD, con dos rutas: `SMALL` y `SUBSTANTIAL` |
+| **Core** | ODD runtime-neutral + adaptadores nativos por agente; Python 3.12 (`uv`) para herramientas compartidas |
+| **Agentes** | OpenCode · Cursor · Codex · Claude Code · Pi · VS Code Copilot, con un contrato común |
+| **Conocimiento del codebase** | `codebase-memory-mcp` → Graphify → fingerprinting |
+| **Plataformas** | Linux · macOS · Windows (`amd64` y `arm64`) |
+
+## Contenido
+
+- [Instalación](#instalación)
+- [Organic Driven Development (ODD)](#organic-driven-development-odd)
+- [PRD opcional y planificación](#prd-opcional-y-planificación)
+- [Comprensión del codebase](#comprensión-del-codebase)
+- [Arquitectura](#arquitectura)
+- [Persistencia y continuidad](#persistencia-y-continuidad)
+- [Compatibilidad con agentes](#compatibilidad-con-agentes)
+- [Compatibilidad multiplataforma](#compatibilidad-multiplataforma)
+- [Verificación y entrega](#verificación-y-entrega)
+- [Desarrollo y validación local](#desarrollo-y-validación-local)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Estado y alcance](#estado-y-alcance)
+- [Contribuir](#contribuir)
+
+---
+
+## Instalación
+
+Ejecuta el instalador desde la raíz del proyecto donde quieres usar MentorKit.
+
+**Linux y macOS**
 
 ```bash
 bash <(curl -fsSL "https://raw.githubusercontent.com/thewild001/MentorKit/main/bootstrap.sh")
 ```
 
-El bootstrap:
+**Windows (PowerShell)**
 
-1. Descarga el tarball del repo.
-2. Copia `.opencode/` y `Makefile` al proyecto destino.
-3. Ejecuta `.opencode/install-mentorkit.sh --fix`.
-4. Deja el entorno verificado y listo para usar.
+```powershell
+irm "https://raw.githubusercontent.com/thewild001/MentorKit/main/bootstrap.ps1" -OutFile bootstrap.ps1
+powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
+```
 
-> No hace falta correr `make install` después del one-liner.
+> [!IMPORTANT]
+> `MENTORKIT_BRANCH` es opcional y por defecto usa `main`. Solo debes definirla si quieres instalar otra rama o tag. Windows también puede usar Git Bash o WSL2 con el comando de Linux, pero no son requisitos.
 
-Ver detalles en [`bootstrap.sh`](./bootstrap.sh) y en [`.opencode/agents/MentorKit5.0.md`](./.opencode/agents/MentorKit5.0.md).
+### Selección de contexto
 
----
+El instalador permite seleccionar uno o varios entornos: **Claude Code, OpenCode, Codex, Cursor, Pi y VS Code Copilot**. En una terminal interactiva muestra un selector visual con iconos por agente, colores adaptativos y una opción para instalar todos; pulsa Enter para aceptar todos, o introduce números separados por comas (por ejemplo, `1,3,5`). El menú conserva una presentación ASCII cuando la terminal no admite UTF-8.
 
-## 🪟 Windows
+También puedes automatizar o preseleccionar la instalación:
 
-Usa siempre shell POSIX:
+**Windows (PowerShell)**
 
-- **Git Bash** (Git for Windows)
-- **WSL2**
-
-Ejecuta el mismo one-liner desde ese shell.
-
----
-
-## 🛠 Desarrollo de MentorKit (este repositorio)
+```powershell
+$env:MENTORKIT_CONTEXTS = "claude,codex,pi"
+irm "https://raw.githubusercontent.com/thewild001/MentorKit/main/bootstrap.ps1" | iex
+```
 
 ```bash
-git clone https://github.com/thewild001/MentorKit.git
+MENTORKIT_CONTEXTS=claude,codex,pi bash <(curl -fsSL "https://raw.githubusercontent.com/thewild001/MentorKit/main/bootstrap.sh")
+```
+
+Valores admitidos: `claude`, `opencode`, `codex`, `cursor`, `pi`, `vscode` o `all`. Si no hay terminal interactiva ni se define la variable, se instalan todos los contextos por compatibilidad con automatizaciones existentes.
+
+### Qué hace el instalador
+
+| Paso | Acción |
+|:---:|---|
+| **1** | Descarga MentorKit y pregunta qué contextos instalar (o lee `MENTORKIT_CONTEXTS`). |
+| **2** | Instala siempre el núcleo compartido: `odd/`, `.mentor/`, `AGENTS.md` y el manifiesto `.mentorkit/install.json`. |
+| **3** | Copia únicamente los adaptadores seleccionados. `.opencode/`, `Makefile`, Python 3.12 y sus dependencias solo se instalan cuando se selecciona OpenCode. |
+| **4** | Cuando OpenCode está seleccionado, instala `codebase-memory-mcp` y lo configura solo en los clientes compatibles que también fueron seleccionados. |
+| **5** | Muestra los contextos instalados. |
+
+**Nota sobre MCP:** la configuración de codebase-memory para Pi y VS Code todavía no está implementada. En esta iteración, el instalador no instala el runtime MCP si OpenCode no está seleccionado; los adaptadores de los otros clientes funcionan con el contrato y las skills disponibles.
+
+Para verificar en cualquier momento:
+
+```bash
+bash .opencode/mentorkit-verify.sh          # Linux · macOS
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\.opencode\mentorkit-verify.ps1   # Windows
+```
+
+### Variables de entorno
+
+| Variable | Efecto |
+|---|---|
+| `MENTORKIT_BRANCH` | Rama o tag a instalar (por defecto `main`). |
+| `MENTORKIT_CONTEXTS` | Contextos separados por comas; admite `claude,opencode,codex,cursor,pi,vscode` o `all`. |
+| `MENTORKIT_MCP_CLIENTS` | Agentes a configurar, separados por comas: `claude,codex,opencode,cursor` (por defecto, los cuatro). |
+| `MENTORKIT_SKIP_MCP=1` | Omite la instalación y la verificación de `codebase-memory-mcp`. |
+| `MENTORKIT_CBM_DIR` | Directorio del binario del MCP (por defecto `~/.local/bin`, o `%LOCALAPPDATA%\Programs\codebase-memory-mcp` en Windows). |
+
+<details>
+<summary><strong>Solución de problemas</strong></summary>
+
+<br>
+
+| Síntoma | Causa y solución |
+|---|---|
+| `404` al descargar, o `@ <rama>` con el nombre mal escrito | `MENTORKIT_BRANCH` viene de tu entorno con un valor incorrecto. Ejecuta `unset MENTORKIT_BRANCH` (PowerShell: `Remove-Item Env:MENTORKIT_BRANCH`) y vuelve a lanzar el comando. |
+| `El release de '<rama>' es anterior a este bootstrap` | Esa rama no incluye `.opencode/mentorkit.py`. Indica una rama con la migración ODD en `MENTORKIT_BRANCH`. |
+| `SHA-256 no coincide` | El binario descargado no es el esperado y no se instala nada. Reintenta y, si persiste, revisa proxies o cachés que alteren la descarga. |
+| Un agente aparece como `x` en la verificación | Su archivo de configuración no es JSON/TOML válido (no se sobrescribe) o apunta a un binario inexistente. Corrígelo y ejecuta `uv run --python 3.12 .opencode/mentorkit.py configure-mcp`. |
+
+</details>
+
+> [!WARNING]
+> Esta es una rama experimental. Instálala primero en un repositorio de prueba y valida los flujos relevantes antes de adoptarla en proyectos críticos.
+
+---
+
+## Organic Driven Development (ODD)
+
+ODD es el modelo de orquestación de MentorKit. El proceso se adapta a la complejidad y al riesgo, no al revés.
+
+```text
+User Request
+     ↓
+Authorization
+     ↓
+Explore / Understand
+     ↓
+Resolve material uncertainty
+     ↓
+Classify
+  ┌──┴───────────┐
+ SMALL        SUBSTANTIAL
+   │                │
+   ▼                ▼
+Implement       Durable ODD Task
+   │            odd/tasks/<feature>.md
+   │                │
+   │           Plan / Route as needed
+   │                │
+   └───────┬────────┘
+           ▼
+        Verify
+           ▼
+   Commit / Review as authorized
+           ▼
+         Close
+```
+
+| Ruta | Cuándo | Qué implica |
+|---|---|---|
+| **SMALL** | Cambio localizado, de bajo riesgo y suficientemente comprendido. | Se implementa y verifica siguiendo los patrones existentes, sin documentación persistente por mera formalidad. |
+| **SUBSTANTIAL** | Feature, migración, cambio arquitectónico, refactor transversal, lógica no trivial o trabajo que abarca varias unidades, decisiones relevantes o sesiones. | Antes de tocar código se crea `odd/tasks/<feature-name>.md`, con el objetivo, las especificaciones verificables (`S#`), las tareas (`T#`), la verificación, el registro de avance y el estado de entrega. |
+
+### Autorización y control de alcance
+
+- Pedir un análisis o una explicación no autoriza cambios de código.
+- Un hallazgo no equivale a autorización, y los cambios de alcance la requieren.
+- Generar un plan no autoriza implementarlo.
+- Push, pull request, merge y despliegue son decisiones de entrega independientes.
+
+---
+
+## PRD opcional y planificación
+
+**Un PRD no es un requisito para usar ODD.** Una solicitud directa es una entrada de primera clase, y la existencia de un PRD no determina si el cambio es `SMALL` o `SUBSTANTIAL`.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Sin PRD**
+
+```text
+User Request
+     ↓
+Authorization + Exploration
+     ↓
+Codebase Knowledge
+     ↓
+Plan / Route when justified
+     ↓
+ODD Feature Document
+(si es SUBSTANTIAL)
+     ↓
+S# / T# → Implementation
+```
+
+</td>
+<td width="50%" valign="top">
+
+**Con PRD**
+
+```text
+User Request + optional PRD
+             ↓
+       document-extractor
+             ↓
+       Normalized PRD
+             ↓
+          prd-reader
+             ↓
+         PRD Analysis
+             ↓
+ Codebase Knowledge + Policies
+             ↓
+     Implementation Plan
+             ↓
+ ODD S# / T# → Implementation
+```
+
+</td>
+</tr>
+</table>
+
+El PRD aporta requisitos estructurados cuando existe; no sustituye la exploración del repositorio. El plan se genera cuando la complejidad o la solicitud lo justifican, no porque se haya adjuntado un documento.
+
+**Formatos documentales.** `document-extractor` normaliza el contenido y `prd-reader` analiza los requisitos, de modo que la planificación no depende del formato:
+
+| Formato | Notas |
+|---|---|
+| PDF digital | Extracción directa. |
+| PDF escaneado | Puede requerir OCR. El contenido no extraído no se inventa. |
+| DOCX · ODT | Extracción directa. |
+| DOC | Mediante el backend `anydoc`. |
+
+**Artefactos.** El *Implementation Plan* describe la ruta técnica y arquitectónica; el *ODD Feature Document* es la fuente de verdad del estado de ejecución. Un plan puede existir sin autorización para implementar.
+
+```text
+odd/
+├── CONTRACT.md
+├── planning/
+│   ├── CONTRACT.md
+│   ├── README.md
+│   ├── templates/implementation-plan.md
+│   └── <feature-name>.md       # si el plan es material o solicitado
+└── tasks/
+    └── <feature-name>.md       # trabajo SUBSTANTIAL
+```
+
+---
+
+## Comprensión del codebase
+
+Entender el repositorio es una capacidad central de MentorKit, y ningún PRD puede reemplazarla. El contrato de conocimiento define este orden de preferencia:
+
+```text
+codebase-memory-mcp
+        ↓ si no está disponible o no basta
+Graphify
+        ↓ si no está disponible o no basta
+Fingerprinting + inspección directa
+```
+
+**Qué se analiza:** arquitectura y límites entre módulos · puntos de entrada y dependencias · patrones y *golden examples* · módulos críticos y *blast radius* · pruebas y mecanismos de verificación · configuración, CI/CD y restricciones de ejecución · políticas y decisiones arquitectónicas.
+
+El proveedor de conocimiento acelera la exploración, pero **el repositorio observado sigue siendo la fuente de verdad**. Si el grafo está obsoleto o contradice el código, MentorKit valida el estado real y actualiza o descarta la inferencia.
+
+| Nivel de evidencia | Significado |
+|---|---|
+| **Observed** | Evidencia directa en el repositorio o en la solicitud del usuario. |
+| **Inferred** | Conclusión deducida a partir de evidencias. |
+| **Proposed** | Solución o decisión sugerida por MentorKit. |
+| **Confirmed** | Decisión aceptada explícitamente como política o requisito del proyecto. |
+
+Una inferencia nunca se convierte en silencio en una política obligatoria. Contrato: [`odd/knowledge/CONTRACT.md`](odd/knowledge/CONTRACT.md).
+
+### codebase-memory-mcp
+
+El instalador deja el MCP listo sin pasos manuales.
+
+| Aspecto | Comportamiento |
+|---|---|
+| **Versión** | Fijada en `v0.11.0`, con el SHA-256 de cada plataforma embebido en `.opencode/mentorkit.py`. Si el hash no coincide, no se instala nada. |
+| **Binario** | Linux usa el build estático `portable`. Compatible con `amd64` y `arm64` en Linux, macOS y Windows. |
+| **Configuración** | Solo se escribe la entrada MCP y se conserva el resto del archivo. La primera vez se guarda una copia `.mentorkit.bak`. |
+| **Verificación** | `mentorkit-verify` abre una sesión MCP real (`initialize` + `tools/list`) y comprueba que cada agente apunta a un binario existente. |
+| **Seguridad** | Un archivo con JSON o TOML inválido nunca se sobrescribe, y el instalador termina con error. |
+
+| Agente | Archivo de configuración |
+|---|---|
+| Claude Code | `~/.claude.json` (`mcpServers`; respeta `CLAUDE_CONFIG_DIR`) |
+| Codex | `~/.codex/config.toml` (`[mcp_servers.codebase-memory-mcp]`; respeta `CODEX_HOME`) |
+| OpenCode | `~/.config/opencode/opencode.json` (`mcp`; respeta `XDG_CONFIG_HOME`) |
+| Cursor | `~/.cursor/mcp.json` (`mcpServers`) |
+
+Para actualizar la versión, cambia `CBM_VERSION` y los hashes de `CBM_ASSETS` en `mentorkit.py`.
+
+---
+
+## Arquitectura
+
+```text
+MentorKit
+├── ODD Engine
+│   ├── Authorize
+│   ├── Explore
+│   ├── Uncertainty
+│   ├── Classify
+│   ├── Track
+│   ├── Plan / Route
+│   ├── Implement
+│   ├── Verify
+│   └── Close
+├── Engineering Capabilities
+│   ├── Codebase Graph / Knowledge
+│   ├── Fingerprinting
+│   ├── Optional PRD Analysis
+│   ├── Spec Writer
+│   ├── TDD / Debugging
+│   ├── Parallel Agents
+│   ├── Code Review
+│   └── Git
+├── Durable Project Context
+│   ├── Constitution / Policies
+│   ├── Architecture / Patterns
+│   ├── Implementation Plans
+│   └── ODD Feature Documents
+└── Runtime Adapters
+    ├── OpenCode
+    ├── Cursor
+    ├── Codex
+    ├── Claude Code
+    ├── Pi
+    └── VS Code Copilot
+```
+
+La metodología ODD tiene un contrato común. Los archivos de cada agente son adaptadores nativos, no implementaciones independientes.
+
+---
+
+## Persistencia y continuidad
+
+El trabajo sustancial se persiste en un documento local y versionable: `odd/tasks/<feature-name>.md`.
+
+| Mecanismo | Rol |
+|---|---|
+| **LocalFile** | Obligatorio para el estado durable de trabajo `SUBSTANTIAL`. |
+| **Engram** | Backend de memoria opcional, cuando esté disponible. |
+| **Todo lists y scratchpads** | Estado de ejecución temporal. No reemplazan el documento ODD. |
+
+Al reanudar, MentorKit lee el documento ODD, inspecciona el estado real del repositorio y el diff, y reconcilia cualquier memoria externa con lo observado. La memoria no autoriza cambios ni prevalece sobre el repositorio. Detalles: [`odd/PERSISTENCE.md`](odd/PERSISTENCE.md).
+
+---
+
+## Compatibilidad con agentes
+
+| Agente | Integración |
+|---|---|
+| **OpenCode** | `.opencode/skills/`, `.opencode/agents/`, `AGENTS.md` |
+| **Cursor** | `.cursor/rules/`, `AGENTS.md` |
+| **Codex** | `AGENTS.md`, `.agents/skills/` |
+| **Claude Code** | `CLAUDE.md`, `.claude/skills/` |
+| **Pi** | `AGENTS.md`, `.agents/skills/` (Agent Skills nativo); MCP específico pendiente |
+| **VS Code Copilot** | `.github/copilot-instructions.md`, `.github/agents/`, `.github/skills/`; MCP específico pendiente |
+
+`AGENTS.md` y los contratos bajo `odd/` describen la semántica compartida y cada runtime la adapta a sus convenciones. La profundidad de integración puede variar según las capacidades de cada agente, en especial en proveedores MCP y conocimiento del codebase.
+
+---
+
+## Compatibilidad multiplataforma
+
+| Sistema | Instalación y verificación |
+|---|---|
+| **Linux** | Scripts POSIX |
+| **macOS** | Scripts POSIX |
+| **Windows** | PowerShell nativo (`bootstrap.ps1`, `install-mentorkit.ps1`), además de Git Bash y WSL2 |
+
+El runtime de herramientas compartidas es `.opencode/mentorkit.py`, ejecutado por `uv` con Python 3.12. Pi y VS Code consumen el contrato y las skills mediante sus mecanismos nativos; no requieren ejecutar ese runtime para aplicar ODD.
+
+### Integración continua
+
+El workflow [`platform-smoke.yml`](.github/workflows/platform-smoke.yml) se ejecuta en Ubuntu, macOS y Windows con cada push a esta rama y con cada pull request hacia ella o hacia `main`. Instala **la rama bajo prueba**, no la base del PR, y comprueba:
+
+- el bootstrap en un proyecto limpio;
+- el runtime nativo y sus dependencias (`mentorkit-verify`);
+- la instalación del MCP, el handshake real y la configuración de Claude, Codex, OpenCode y Cursor (Pi y VS Code utilizan adaptadores nativos de instrucciones/skills; MCP específico pendiente de validar);
+- la creación de documentos ODD (`odd-task`);
+- los contratos de planificación, PRD multiformato, conocimiento del codebase y compatibilidad entre agentes.
+
+Pendiente de validar a mano: Windows PowerShell 5.1 (CI usa PowerShell 7) y los escenarios funcionales de [Desarrollo y validación local](#desarrollo-y-validación-local).
+
+---
+
+## Verificación y entrega
+
+Cuando hay un resultado determinista, se prefiere el ciclo `RED → GREEN → REFACTOR`. La verificación se ajusta al riesgo y a las prácticas reales del repositorio: pruebas, lint, typecheck, build, análisis estático y comprobaciones funcionales.
+
+Para una unidad sustancial, el flujo habitual es:
+
+1. Implementar el `T#` autorizado.
+2. Ejecutar las verificaciones aplicables.
+3. Registrar la evidencia y actualizar el documento ODD.
+4. Crear un commit atómico y revisable cuando corresponda.
+5. Registrar el SHA del commit en el `T#`.
+
+Nunca se declara completado un trabajo sin evidencia de verificación. Un commit no implica permiso para hacer push, abrir un PR, fusionar o desplegar.
+
+---
+
+## Desarrollo y validación local
+
+```bash
+git clone --branch main https://github.com/thewild001/MentorKit.git
 cd MentorKit
 make install
+make verify
+make odd-check
 ```
 
-### Targets disponibles
+Consulta `make help` para ver los targets disponibles.
 
-| Target | Qué hace |
+<details>
+<summary><strong>Escenarios recomendados antes de adoptar la rama en un proyecto real</strong></summary>
+
+<br>
+
+- Cambio `SMALL` sin PRD.
+- Cambio `SUBSTANTIAL` sin PRD.
+- Planificación a partir de un PRD.
+- PRD en PDF, DOCX, DOC y ODT.
+- Cambios que cruzan varios módulos.
+- Interrupción y reanudación.
+- Hallazgos fuera del alcance autorizado.
+- Proveedor MCP ausente o desactualizado.
+- Instalación y verificación en Linux, macOS y Windows.
+- Comportamiento de los adaptadores de cada agente disponible.
+
+</details>
+
+---
+
+## Estructura del repositorio
+
+```text
+MentorKit/
+├── .github/workflows/
+│   └── platform-smoke.yml
+├── .mentor/
+├── .opencode/
+│   ├── agents/
+│   ├── skills/
+│   │   ├── odd-orchestrator/
+│   │   ├── codebase-conformist/
+│   │   ├── codebase-graph/
+│   │   ├── prd-reader/
+│   │   ├── document-extractor/
+│   │   └── spec-writer/
+│   ├── install-mentorkit.{sh,ps1,cmd}
+│   ├── mentorkit-verify.{sh,ps1,cmd}
+│   ├── mentorkit-odd-task.{sh,ps1,cmd}
+│   ├── mentorkit.py                 # instalación, MCP y verificación
+│   └── requirements.lock
+├── odd/
+│   ├── CONTRACT.md
+│   ├── PERSISTENCE.md
+│   ├── knowledge/CONTRACT.md
+│   ├── planning/
+│   └── tasks/
+├── AGENTS.md
+├── CLAUDE.md
+├── .cursor/ · .agents/ · .claude/
+├── bootstrap.sh
+├── bootstrap.ps1
+└── Makefile
+```
+
+OpenSpec se conserva solo por compatibilidad durante la migración. El objetivo es retirarlo del flujo central una vez validados los casos reales.
+
+---
+
+## Estado y alcance
+
+La rama `main` integra ODD y los seis adaptadores de agente: Claude Code, OpenCode, Codex, Cursor, Pi y VS Code Copilot.
+
+| Objetivo | Estado |
 |---|---|
-| `make help` | Muestra ayuda de targets |
-| `make install` | Crea/repara venv (Python 3.12.13 + lock) |
-| `make verify` | Verifica Python + imports críticos |
-| `make clean` | Elimina venv y `python-path.txt` |
-| `make ci` | Simula CI local (`install` + `verify` + assert JSON) |
-| `make archive-spec` | Aplica delta de un `spec.md` al `openspec/system-spec.md` y archiva el spec |
-| `make init-constitution` | Genera/regenera `openspec/memory/constitution.md` |
-| `make all` | Alias de `install` |
+| ODD como capa central de orquestación | Implementado |
+| PRD y planificación como capacidades opcionales | Implementado |
+| Comprensión del codebase con `codebase-memory-mcp` | Implementado para Claude, Codex, OpenCode y Cursor; configuración Pi/VS Code pendiente |
+| Persistencia durable y recuperación entre sesiones | Implementado |
+| Contrato común y adaptadores existentes para OpenCode, Cursor, Codex y Claude Code | Implementado |
+| Adaptadores nativos Pi y VS Code Copilot | Implementados; validación funcional en entornos reales pendiente |
+| Retirada progresiva de OpenSpec | Pendiente de validar |
+| Validación funcional con casos reales | Pendiente |
+
+La rama `main` contiene la integración de ODD y los adaptadores para los seis agentes. El proyecto conserva carácter experimental: valida los flujos relevantes en un repositorio de prueba antes de adoptarlo en proyectos críticos.
 
 ---
 
-## 📦 ¿Qué contiene el repo?
+## Contribuir
 
-- `bootstrap.sh` — one-liner installer.
-- `.opencode/install-mentorkit.sh` — instalación/verificación/reparación del entorno.
-- `.opencode/mentorkit-verify.sh` — verificación standalone (exit 0/1, salida JSON opcional).
-- `.opencode/mentorkit-archive-spec.sh` — merge delta + archive de specs.
-- `.opencode/mentorkit-init-constitution.sh` — render de constitución desde template + fingerprint.
-- `.opencode/requirements.lock` — lock con hashes.
-- `.opencode/skills/` — 20 skills (core + superpowers).
-- `.opencode/agents/MentorKit5.0.md` — agente principal.
-- `openspec/` — store canónico de specs/constitution/system-spec.
-- `.gitlab-ci.yml` — pipeline de verificación.
-- `Makefile` — entry point local.
+1. Comprende el contexto del repositorio antes de modificarlo.
+2. Mantén los cambios dentro del alcance autorizado.
+3. Adapta el proceso a la complejidad real del cambio.
+4. Actualiza los artefactos ODD en trabajo sustancial.
+5. Ejecuta las verificaciones aplicables y documenta su evidencia.
+6. Usa commits atómicos y descriptivos.
+7. Abre un PR cuando corresponda.
 
 ---
 
-## 🔒 Garantías del entorno (CI)
+<div align="center">
 
-La CI actual ejecuta **4 jobs** paralelos (`verify-install`, `verify-platform-coverage`, `verify-archive-spec`, `verify-spec-history`) para cubrir **7 garantías**:
+Desarrollado por [thewild001](https://github.com/thewild001) · [github.com/thewild001/MentorKit](https://github.com/thewild001/MentorKit)
 
-1. Python 3.12.13 pin exacto.
-2. Lock con hashes SHA256.
-3. `uv` autocontenido en el venv.
-4. `mentorkit-verify.sh` PASS.
-5. Cobertura cross-platform del lock (`--universal`).
-6. `archive-spec` operacional + validación de specs in-progress.
-7. Historial de specs en git (working tree de `openspec/` limpio para archives).
-
----
-
-## 📐 Flujo de specs (single-path en `openspec/`)
-
-MentorKit usa `openspec/` como store canónico:
-
-- Specs in-progress: `openspec/specs/<NNN>-<slug>/spec.md`
-- System spec consolidado: `openspec/system-spec.md`
-- Constitución: `openspec/memory/constitution.md`
-- Archives: `openspec/changes/archive/<YYYY-MM-DD>-<slug>/...`
-
-### `make archive-spec`
-
-Ejemplos:
-
-```bash
-# Dry-run
-DRY_RUN=1 make archive-spec SPEC=openspec/specs/001-archive-spec/spec.md
-
-# Aplicar delta + archivar
-make archive-spec SPEC=openspec/specs/001-archive-spec/spec.md
-
-# Aplicar + archivar + commit automático
-COMMIT=1 make archive-spec SPEC=openspec/specs/001-archive-spec/spec.md
-
-# Re-archivar forzando overwrite
-FORCE=1 make archive-spec SPEC=openspec/specs/001-archive-spec/spec.md
-```
-
-Flags/vars soportadas por el script:
-
-- `--dry-run` / `DRY_RUN=1`
-- `--force` / `FORCE=1`
-- `--commit` / `COMMIT=1`
-- `--no-commit` / `COMMIT=0`
-- `--force-dirty` / `FORCE_DIRTY=1`
-
-### `make init-constitution`
-
-```bash
-make init-constitution
-DRY_RUN=1 make init-constitution
-NO_FINGERPRINT=1 make init-constitution
-NO_GRAPH=1 make init-constitution
-FORCE=1 make init-constitution
-```
-
-Notas:
-
-- El target default es `openspec/memory/constitution.md`.
-- `--target` existe por compatibilidad pero está deprecado/ignorado por el script.
-
----
-
-## 📜 Historial de requirements
-
-Comandos útiles:
-
-```bash
-# Historial del system-spec
-git log --follow -- openspec/system-spec.md
-
-# Diff de un commit de archive
-git show <sha>
-
-# Auditoría por línea
-git blame openspec/system-spec.md
-```
-
----
-
-## 🤝 Contribuir
-
-1. `make install`
-2. Crea rama: `git checkout -b feat/mi-feature`
-3. Haz cambios y commits atómicos
-4. Ejecuta `make verify` (y opcional `make ci`)
-5. Push y abre PR en GitHub
-
----
-
-## 📜 Créditos
-
-Desarrollado por [thewild001](https://github.com/thewild001) · Universidad de las Ciencias Informáticas (UCI)
-
-Repositorio: [github.com/thewild001/MentorKit](https://github.com/thewild001/MentorKit)
+</div>

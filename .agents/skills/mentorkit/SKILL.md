@@ -1,0 +1,14 @@
+---
+name: mentorkit
+description: Apply MentorKit's Organic Driven Development workflow proportionally to software engineering changes.
+compatibility: Pi, Codex, and compatible Agent Skills runtimes
+---
+
+# MentorKit ODD
+
+The canonical runtime-neutral contract is `odd/CONTRACT.md`; `AGENTS.md` is the repository-level agent contract.
+
+Use ODD proportionally:
+AUTHORIZE → EXPLORE → UNCERTAINTY → CLASSIFY → TRACK → IMPLEMENT → VERIFY → COMMIT → CLOSE.
+
+For SUBSTANTIAL work, persist the durable feature document in `odd/tasks/<feature>.md`. Do not expand scope without authorization and verify before claiming completion.
