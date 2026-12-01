@@ -18,7 +18,7 @@ Consulta el registro cuando una tarea pueda beneficiarse de una capacidad especi
 - El registro debe actualizarse junto con altas, cambios de nombre o retiros.
 - No declares disponible una skill que no esté presente en el runtime actual.
 
-## Routing workflow
+## Workflow
 1. Clasifica la necesidad del usuario y la fase ODD actual.
 2. Busca por propósito y triggers, no solo por coincidencia literal del nombre.
 3. Lee las candidatas completas cuando sus reglas puedan cambiar la ejecución.
