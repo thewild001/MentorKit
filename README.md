@@ -9,7 +9,6 @@ Workflow agnóstico del runtime, con adaptadores nativos para agentes de desarro
 [![Platform Smoke Test](https://github.com/thewild001/MentorKit/actions/workflows/platform-smoke.yml/badge.svg?branch=main)](https://github.com/thewild001/MentorKit/actions/workflows/platform-smoke.yml)
 ![Linux · macOS · Windows](https://img.shields.io/badge/plataformas-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-0b1220?style=flat-square&labelColor=0b1220&color=38bdf8)
 ![OpenCode · Cursor · Codex · Claude Code · Pi · VS Code](https://img.shields.io/badge/agentes-OpenCode%20%C2%B7%20Cursor%20%C2%B7%20Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Pi%20%C2%B7%20VS%20Code-0b1220?style=flat-square&labelColor=0b1220&color=6366f1)
-![Estado experimental](https://img.shields.io/badge/estado-experimental-0b1220?style=flat-square&labelColor=0b1220&color=f59e0b)
 
 [Instalación](#instalación) &nbsp;·&nbsp; [ODD](#organic-driven-development-odd) &nbsp;·&nbsp; [Codebase](#comprensión-del-codebase) &nbsp;·&nbsp; [Agentes](#compatibilidad-con-agentes) &nbsp;·&nbsp; [Plataformas](#compatibilidad-multiplataforma) &nbsp;·&nbsp; [Contribuir](#contribuir)
 
@@ -129,9 +128,6 @@ powershell -ExecutionPolicy Bypass -File .\.opencode\mentorkit-verify.ps1   # Wi
 | Un agente aparece como `x` en la verificación | Su archivo de configuración no es JSON/TOML válido (no se sobrescribe) o apunta a un binario inexistente. Corrígelo y ejecuta `uv run --python 3.12 .opencode/mentorkit.py configure-mcp`. |
 
 </details>
-
-> [!WARNING]
-> Esta es una rama experimental. Instálala primero en un repositorio de prueba y valida los flujos relevantes antes de adoptarla en proyectos críticos.
 
 ---
 
@@ -431,7 +427,7 @@ make odd-check
 Consulta `make help` para ver los targets disponibles.
 
 <details>
-<summary><strong>Escenarios recomendados antes de adoptar la rama en un proyecto real</strong></summary>
+<summary><strong>Escenarios de validación</strong></summary>
 
 <br>
 
@@ -504,7 +500,7 @@ La rama `main` integra ODD y los seis adaptadores de agente: Claude Code, OpenCo
 | Retirada progresiva de OpenSpec | Pendiente de validar |
 | Validación funcional con casos reales | Pendiente |
 
-La rama `main` contiene la integración de ODD y los adaptadores para los seis agentes. El proyecto conserva carácter experimental: valida los flujos relevantes en un repositorio de prueba antes de adoptarlo en proyectos críticos.
+La rama `main` contiene la integración de ODD y los adaptadores para los seis agentes. Las capacidades pendientes de validación se identifican explícitamente en la tabla anterior; consulta las verificaciones disponibles y evalúa los requisitos de tu entorno antes de incorporarlo a tus flujos de trabajo.
 
 ---
 
