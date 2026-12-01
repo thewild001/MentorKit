@@ -35,3 +35,11 @@ Usa esta capacidad cuando la tarea cree, revise o reorganice documentación cuyo
 
 ## Output contract
 Entrega el documento completo o el diff solicitado. Resume audiencia, estructura y verificaciones relevantes. Señala explícitamente cualquier dato que no pudo verificarse.
+
+## ODD lifecycle activation
+
+**Primary phase:** IMPLEMENT when documentation is an authorized deliverable or when an implementation changes user/developer-facing behavior that requires documentation. **Secondary phase:** VERIFY/REVIEW to validate the resulting docs against the implemented behavior.
+
+Activate when creating or materially restructuring README files, guides, ADRs, runbooks, API references, architecture docs, or an ODD plan. Do not activate for code-only work, typo-only edits, or a one-line factual correction that needs no structural judgment. If a document is not in scope, do not create or update it merely because this skill is available.
+
+The ODD orchestrator decides whether documentation is required; this skill governs its quality once that decision is made.
