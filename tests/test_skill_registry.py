@@ -39,6 +39,14 @@ class SkillRegistryTests(unittest.TestCase):
                 for section in ("Activation contract", "Hard rules", "Workflow", "Output contract"):
                     self.assertIn(f"## {section}", content)
 
+    def test_every_skill_declares_its_odd_lifecycle_activation(self):
+        for name in SKILLS:
+            path = ROOT / ".mentor/skills" / name / "SKILL.md"
+            content = path.read_text(encoding="utf-8")
+            with self.subTest(skill=name):
+                self.assertIn("## ODD lifecycle activation", content)
+                self.assertIn("Primary phase:", content)
+
     def test_registry_defines_phase_aware_routing(self):
         registry = (ROOT / ".mentor/skills/REGISTRY.md").read_text(encoding="utf-8")
         for phase in ("EXPLORE / UNCERTAINTY", "PLAN / ROUTE", "IMPLEMENT", "VERIFY / REVIEW", "COMMIT"):
