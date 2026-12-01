@@ -19,6 +19,10 @@ S3. ODD delega a estas capacidades cuando el trabajo lo justifica, sin convertir
 - Checks: revisión de odd/CONTRACT.md, AGENTS.md y skill odd-orchestrator.
 
 S4. La documentación de usuario y el instalador reflejan la nueva distribución.
+
+S5. Cada skill se activa en una fase ODD explícita, con condiciones positivas y exclusiones.
+- Acceptance: el registro define una matriz fase→skill→condición/no activación; ODD Contract, orchestrator y AGENTS aplican la misma semántica; cada skill documenta su fase primaria.
+- Checks: pruebas de contrato para la matriz, secciones de activación y mirrors sincronizados.
 - Acceptance: README, estructura del repositorio e instaladores describen correctamente las capacidades y su disponibilidad.
 - Checks: ejecutar pruebas disponibles de instalador y platform smoke.
 
@@ -45,6 +49,10 @@ S4. La documentación de usuario y el instalador reflejan la nueva distribución
   - Route: tests/, .github/workflows/
   - Commit: pending
 - [x] T6 — Actualizar README y documentación de ODD.
+- [x] T7 — Definir el enrutamiento fase-aware y sincronizar las seis skills en todos los runtimes.
+  - Spec: S3,S4,S5
+  - Route: .mentor/skills/REGISTRY.md, odd/CONTRACT.md, .opencode/skills/odd-orchestrator/SKILL.md, AGENTS.md, README.md, runtime skill mirrors, tests/
+  - Commit: pending
   - Spec: S4
   - Route: README.md
   - Commit: pending
@@ -55,6 +63,7 @@ S4. La documentación de usuario y el instalador reflejan la nueva distribución
 - [x] S2 — Se verificaron los seis directorios por runtime y la identidad de sus árboles frente a las definiciones canónicas; smoke de instalación pendiente.
 - [x] S3 — Contrato ODD y adaptadores indican que las skills son opcionales y subordinadas a autorización, scope y proporcionalidad.
 - [x] S4 — README actualizado; se confirmó que bootstrap.sh y bootstrap.ps1 copian `.mentor/` y los directorios nativos seleccionados.
+- [x] S5 — Matriz fase→skill→condición/exclusión añadida al registry y reflejada en ODD, orchestrator, AGENTS y README; cada skill declara su fase primaria.
 - [ ] Tests/checks: `python -I -m unittest discover -s tests -v` (pendiente de CI en Ubuntu, macOS y Windows).
 - [ ] Regressions: pendientes de resultado de platform smoke.
 
@@ -75,6 +84,12 @@ L6. Se añadió `tests/test_skill_registry.py` y se ampliaron los escenarios de 
 L7. README actualizado para documentar las seis capacidades y su distribución.
 
 L8. PR #14 abierto contra `main`. Al comprobar el estado, GitHub aún no había asociado ejecuciones CI al commit de cabeza; la verificación de plataforma sigue pendiente.
+
+L9. Se definió activación por fase para cada skill: auditoría durante EXPLORE; routing y decisión de PR chain / creación durante PLAN-ROUTE; documentación durante IMPLEMENT y VERIFY; commits después de verificar T# durante COMMIT.
+
+L10. La matriz explícita y sus exclusiones se documentaron en `.mentor/skills/REGISTRY.md`, `odd/CONTRACT.md`, el orquestador OpenCode, `AGENTS.md` y README. Se añadieron pruebas para impedir que falte el contrato de activación o la matriz.
+
+L11. Se sincronizaron los seis archivos canónicos con las distribuciones de cinco runtimes; validación automatizada pendiente de CI.
 
 ## Delivery
 
