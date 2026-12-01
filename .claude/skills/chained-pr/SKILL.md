@@ -34,3 +34,11 @@ Usa esta capacidad cuando el cambio abarque capas o unidades separables que pued
 
 ## Output contract
 Entrega el orden de PRs, rama base/cabeza prevista, objetivo de cada slice, dependencias, pruebas y estado. Distingue PR propuesto de PR realmente creado.
+
+## ODD lifecycle activation
+
+**Primary phase:** PLAN / ROUTE, after the authorized work has been explored and decomposed, but before creating delivery branches or pull requests.
+
+Activate only when a SUBSTANTIAL change has multiple cohesive, independently reviewable slices with real dependency ordering, or when staged integration materially reduces review or integration risk. A large but cohesive change is not sufficient by itself; prefer one PR when it remains understandable and safely reviewable.
+
+This skill may be used read-only to propose a chain. Creating/updating PRs or merging remains subject to explicit authorization and repository policy. Do not invoke it during ordinary implementation or for a single localized fix.
