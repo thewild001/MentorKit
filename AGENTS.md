@@ -97,3 +97,9 @@ Agent-specific files are adapters; ODD semantics live in this contract and `odd/
 - Codex: consumes `AGENTS.md` from repository root and nested directories.
 - Claude Code: may use `CLAUDE.md` and `.claude/skills/`.
 - OpenCode: consumes `AGENTS.md`, `CLAUDE.md`, `.opencode/skills/`, and `.opencode/agents/`.
+
+## Skill discovery and routing
+
+Specialized capabilities are indexed in `.mentor/skills/REGISTRY.md`. Consult that registry when a task has a relevant specialized workflow or when creating, improving, or routing skills. Load only the skills needed for the current task; do not turn the catalog into mandatory ceremony.
+
+The canonical skill definitions live in `.mentor/skills/<name>/SKILL.md`. Runtime-native copies are distributed under `.agents/skills/`, `.claude/skills/`, `.opencode/skills/`, `.cursor/skills/`, and `.github/skills/`. Update canonical files first and keep adapters synchronized. ODD retains authority over authorization, scope, SMALL/SUBSTANTIAL classification, persistence, verification, and delivery.

@@ -12,3 +12,7 @@ Follow the repository-level contract in `AGENTS.md` and the canonical methodolog
 - Push, pull request, merge, and deployment remain separate delivery decisions.
 
 Use the native `MentorKit` custom agent and the `mentorkit` skill when they are available. The ODD contract remains authoritative if any editor-specific instruction conflicts with it.
+
+## Specialized capabilities
+
+Discover optional capabilities through `.mentor/skills/REGISTRY.md` and the native `.github/skills/` directory. Load only relevant skills. ODD remains authoritative for authorization, proportionality, scope, and delivery; a skill cannot grant permission for external side effects.

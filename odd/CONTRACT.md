@@ -424,3 +424,16 @@ A change is complete when:
 - the delivery state is clear.
 
 Completion never means “merge automatically”.
+
+## Skill discovery and routing
+
+Specialized skills are optional engineering capabilities, not additional mandatory ODD phases. Discover them through `.mentor/skills/REGISTRY.md` and load only the smallest relevant set.
+
+- `cognitive-doc-design`: technical documentation design and review.
+- `work-unit-commits`: atomic, verified commits linked to ODD T# units.
+- `chained-pr`: planning dependent, reviewable pull-request slices.
+- `skill-creator`: authoring new operational skills.
+- `skill-improver`: auditing and improving existing skills.
+- `skill-registry`: discovery, selection, and catalog maintenance.
+
+A skill may refine how a capability is performed; it cannot override this contract, grant authorization, expand scope, or infer permission to push, open/merge PRs, or deploy. SMALL work must not invoke skills unless their specific capability is genuinely useful. Missing runtime skills must be treated as unavailable; continue with ODD and available tools rather than pretending they were loaded.

@@ -20,3 +20,7 @@ Use this skill when the task requires MentorKit's engineering workflow:
 9. Close with status, verification, and risks.
 
 Do not duplicate or redefine ODD semantics in Claude-specific instructions.
+
+## Specialized capabilities
+
+Discover optional capabilities in `.mentor/skills/REGISTRY.md`. Load only those relevant to the task. ODD remains authoritative for authorization, scope, proportionality, verification, and delivery. The canonical definitions are under `.mentor/skills/<name>/SKILL.md`.

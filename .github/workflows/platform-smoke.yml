@@ -174,6 +174,16 @@ jobs:
             pi) test -f .pi/README.md; test -f .agents/skills/mentorkit/SKILL.md; test ! -e .opencode; test ! -e .claude; test ! -e .cursor; test ! -e .github/copilot-instructions.md ;;
             vscode) test -f .github/copilot-instructions.md; test -f .github/agents/mentorkit.agent.md; test ! -e .opencode; test ! -e .claude; test ! -e .cursor; test ! -e .agents; test ! -e .pi ;;
           esac
+          case "${{ matrix.context }}" in
+            claude) skill_root=".claude/skills" ;;
+            opencode) skill_root=".opencode/skills" ;;
+            codex|pi) skill_root=".agents/skills" ;;
+            cursor) skill_root=".cursor/skills" ;;
+            vscode) skill_root=".github/skills" ;;
+          esac
+          for skill in cognitive-doc-design work-unit-commits chained-pr skill-creator skill-improver skill-registry; do
+            test -f "$skill_root/$skill/SKILL.md"
+          done
 
   windows-context-selection:
     name: Windows selective installation
@@ -195,6 +205,12 @@ jobs:
           if (($manifest.contexts -join ",") -ne "claude,codex,pi") { throw "Unexpected selected contexts in manifest." }
           foreach ($path in @("CLAUDE.md",".claude/skills/mentorkit/SKILL.md",".agents/skills/mentorkit/SKILL.md",".pi/README.md","odd/CONTRACT.md")) {
             if (-not (Test-Path $path)) { throw "Missing selected artifact: $path" }
+          }
+          foreach ($skill in @("cognitive-doc-design","work-unit-commits","chained-pr","skill-creator","skill-improver","skill-registry")) {
+            foreach ($root in @(".claude/skills",".agents/skills")) {
+              $path = Join-Path $root (Join-Path $skill "SKILL.md")
+              if (-not (Test-Path $path)) { throw "Missing specialized skill: $path" }
+            }
           }
           foreach ($path in @(".opencode",".cursor",".github/copilot-instructions.md","Makefile")) {
             if (Test-Path $path) { throw "Unselected artifact was installed: $path" }

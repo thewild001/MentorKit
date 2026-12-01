@@ -20,3 +20,7 @@ Use ODD proportionally:
 9. CLOSE — report status, verification, and remaining risks.
 
 A finding is not authorization. A plan is not authorization to implement. Never redefine the canonical ODD semantics in this skill.
+
+## Specialized capabilities
+
+Discover optional capabilities in `.mentor/skills/REGISTRY.md`. Load only those relevant to the task. ODD remains authoritative for authorization, scope, proportionality, verification, and delivery. The canonical definitions are under `.mentor/skills/<name>/SKILL.md`.

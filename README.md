@@ -453,6 +453,9 @@ MentorKit/
 ├── .github/workflows/
 │   └── platform-smoke.yml
 ├── .mentor/
+│   └── skills/
+│       ├── REGISTRY.md
+│       └── <name>/SKILL.md
 ├── .opencode/
 │   ├── agents/
 │   ├── skills/
@@ -503,6 +506,23 @@ La rama `main` integra ODD y los seis adaptadores de agente: Claude Code, OpenCo
 La rama `main` contiene la integración de ODD y los adaptadores para los seis agentes. Las capacidades pendientes de validación se identifican explícitamente en la tabla anterior; consulta las verificaciones disponibles y evalúa los requisitos de tu entorno antes de incorporarlo a tus flujos de trabajo.
 
 ---
+
+## Skills especializadas
+
+MentorKit incorpora un catálogo de capacidades operativas especializadas, activadas según la necesidad de cada tarea y siempre subordinadas al contrato ODD.
+
+| Skill | Propósito |
+|---|---|
+| `cognitive-doc-design` | Diseñar y revisar documentación técnica orientada a comprensión y tareas |
+| `work-unit-commits` | Crear commits atómicos y verificables vinculados a tareas `T#` |
+| `chained-pr` | Planificar PRs dependientes cuando un cambio no se pueda revisar bien como una sola unidad |
+| `skill-creator` | Crear nuevas skills con activación, reglas y salidas verificables |
+| `skill-improver` | Auditar y mejorar skills existentes |
+| `skill-registry` | Descubrir, seleccionar y enrutar capacidades |
+
+El registro canónico está en [`.mentor/skills/REGISTRY.md`](.mentor/skills/REGISTRY.md), y las definiciones fuente en `.mentor/skills/<name>/SKILL.md`. Los instaladores distribuyen adaptadores nativos para Codex/Pi (`.agents/skills/`), Claude Code (`.claude/skills/`), OpenCode (`.opencode/skills/`), Cursor (`.cursor/skills/`) y VS Code Copilot (`.github/skills/`).
+
+Las copias de runtime deben permanecer idénticas a su definición canónica. Para mantenerlas, modifica primero `.mentor/skills/` y sincroniza las rutas nativas. ODD decide cuándo invocarlas: no son pasos obligatorios y no deben añadir ceremonia a cambios `SMALL`.
 
 ## Contribuir
 
