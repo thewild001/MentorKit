@@ -522,7 +522,20 @@ MentorKit incorpora un catálogo de capacidades operativas especializadas, activ
 
 El registro canónico está en [`.mentor/skills/REGISTRY.md`](.mentor/skills/REGISTRY.md), y las definiciones fuente en `.mentor/skills/<name>/SKILL.md`. Los instaladores distribuyen adaptadores nativos para Codex/Pi (`.agents/skills/`), Claude Code (`.claude/skills/`), OpenCode (`.opencode/skills/`), Cursor (`.cursor/skills/`) y VS Code Copilot (`.github/skills/`).
 
-Las copias de runtime deben permanecer idénticas a su definición canónica. Para mantenerlas, modifica primero `.mentor/skills/` y sincroniza las rutas nativas. ODD decide cuándo invocarlas: no son pasos obligatorios y no deben añadir ceremonia a cambios `SMALL`.
+Las copias de runtime deben permanecer idénticas a su definición canónica. Para mantenerlas, modifica primero `.mentor/skills/` y sincroniza las rutas nativas.
+
+### Cuándo se activa cada skill
+
+| Momento del flujo ODD | Skill | Condición |
+|---|---|---|
+| EXPLORE / UNCERTAINTY | `skill-improver` | Auditoría solicitada de skills; por defecto solo lectura |
+| PLAN / ROUTE | `skill-registry` | Búsqueda ligera cuando una capacidad especializada pueda aportar valor; carga completa solo ante ambigüedad o mantenimiento |
+| PLAN / ROUTE | `chained-pr` | Cambio SUBSTANTIAL con slices dependientes y revisables por separado |
+| PLAN / ROUTE → IMPLEMENT | `skill-creator` | Existe una necesidad reutilizable y el usuario autorizó crear la skill |
+| IMPLEMENT → VERIFY / REVIEW | `cognitive-doc-design` | Se crea o reestructura documentación técnica dentro del alcance |
+| VERIFY → COMMIT | `work-unit-commits` | Cada T# SUBSTANTIAL superado por sus verificaciones está listo para commit |
+
+La matriz completa, incluidas las exclusiones, está en [`.mentor/skills/REGISTRY.md`](.mentor/skills/REGISTRY.md). No es una secuencia obligatoria: ODD selecciona la mínima combinación necesaria. Los cambios `SMALL` normalmente no activan ninguna de estas skills. Consultar el índice no obliga a cargar la skill `skill-registry`.
 
 ## Contribuir
 
