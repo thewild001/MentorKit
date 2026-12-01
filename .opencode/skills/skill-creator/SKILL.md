@@ -41,3 +41,11 @@ Cada skill debe incluir:
 
 ## Output contract
 Reporta nombre, ruta, problema que resuelve, triggers, exclusiones, referencias y pruebas. No declares registrada una skill hasta actualizar el registry.
+
+## ODD lifecycle activation
+
+**Primary phase:** PLAN / ROUTE when exploration identifies a repeatable capability gap and the user has authorized creating a reusable skill; **execution:** IMPLEMENT the skill and its registry/tests.
+
+Activate only for an explicit request to create a skill or an authorized decision to extract a genuinely reusable workflow. Do not create a skill merely because one task is unfamiliar, complex, or could benefit from a one-off instruction. Check for an existing capability first.
+
+A proposal or design can be produced read-only when requested, but writing files requires change authorization. Register and distribute the skill before declaring it available to runtimes.
