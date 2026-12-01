@@ -425,15 +425,19 @@ A change is complete when:
 
 Completion never means “merge automatically”.
 
-## Skill discovery and routing
+## Skill discovery and phase-aware routing
 
-Specialized skills are optional engineering capabilities, not additional mandatory ODD phases. Discover them through `.mentor/skills/REGISTRY.md` and load only the smallest relevant set.
+Specialized skills are optional capabilities, not additional ODD phases. ODD remains responsible for deciding whether a capability is needed and at which lifecycle point it is safe to activate. The canonical phase matrix is `.mentor/skills/REGISTRY.md`.
 
-- `cognitive-doc-design`: technical documentation design and review.
-- `work-unit-commits`: atomic, verified commits linked to ODD T# units.
-- `chained-pr`: planning dependent, reviewable pull-request slices.
-- `skill-creator`: authoring new operational skills.
-- `skill-improver`: auditing and improving existing skills.
-- `skill-registry`: discovery, selection, and catalog maintenance.
+| ODD phase | Skill | When to activate |
+|---|---|---|
+| EXPLORE / UNCERTAINTY | `skill-improver` | Only for an explicit skill audit or authorized skill-quality work; audit remains read-only by default. |
+| PLAN / ROUTE | `skill-registry` | Consult the index when specialist routing may materially help; load full instructions only for ambiguous routing or catalog maintenance. |
+| PLAN / ROUTE | `chained-pr` | Only after decomposition, when a SUBSTANTIAL change has genuinely dependent, independently reviewable delivery slices. |
+| PLAN / ROUTE → IMPLEMENT | `skill-creator` | When an authorized, reusable capability gap is established; create and register the skill during implementation. |
+| IMPLEMENT → VERIFY / REVIEW | `cognitive-doc-design` | When in-scope technical documentation is created or materially changed; validate it against actual behavior. |
+| IMPLEMENT → VERIFY → COMMIT | `work-unit-commits` | After each verified SUBSTANTIAL T# is ready for an atomic commit. |
 
-A skill may refine how a capability is performed; it cannot override this contract, grant authorization, expand scope, or infer permission to push, open/merge PRs, or deploy. SMALL work must not invoke skills unless their specific capability is genuinely useful. Missing runtime skills must be treated as unavailable; continue with ODD and available tools rather than pretending they were loaded.
+The matrix is conditional, not a checklist. Never invoke all skills at the start of a task. For SMALL work, skip them unless the specific capability is genuinely useful or explicitly requested. The registry index may be consulted without loading the `skill-registry` skill itself.
+
+A skill may refine how a capability is performed; it cannot override this contract, grant authorization, expand scope, change classification, reduce required verification, or infer permission to push, open/merge PRs, or deploy. Missing runtime skills must be treated as unavailable; continue with ODD and available tools rather than pretending they were loaded.
