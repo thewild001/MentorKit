@@ -29,6 +29,18 @@ REQUIRED = [
     ".opencode/skills/llm-council/SKILL.md",
     ".opencode/agents/MentorKit5.0.md",
     ".opencode/mentorkit.py",
+    ".opencode/capabilities_mcp.py",
+    "capabilities/__init__.py",
+    "capabilities/catalog.py",
+    "capabilities/discovery.py",
+    "capabilities/evidence.py",
+    "capabilities/execution.py",
+    "capabilities/lifecycle.py",
+    "capabilities/mcp.py",
+    "capabilities/models.py",
+    "capabilities/resolution.py",
+    "capabilities/runtime.py",
+    "capabilities/selection.py",
     ".opencode/prd_extract.py",
     ".opencode/mentorkit-odd-task.sh",
     ".opencode/mentorkit-verify.sh",
@@ -423,10 +435,38 @@ def selected_clients():
             f"(válidos: {', '.join(MCP_CLIENTS)})")
     return wanted
 
+def configure_capabilities_mcp():
+    """Configures the read-only capability bridge in OpenCode without replacing other MCP entries."""
+    if "opencode" not in selected_clients():
+        return 0
+    py = python_exe()
+    script = OPENCODE / "capabilities_mcp.py"
+    if not py or not script.is_file():
+        log("  x MentorKit capabilities MCP: Python o entrypoint no disponible")
+        return 1
+    catalog = ROOT / ".mentor" / "capabilities"
+    catalog.mkdir(parents=True, exist_ok=True)
+    entry = {
+        "type": "local",
+        "command": [str(py), str(script)],
+        "environment": {
+            "MENTORKIT_CAPABILITY_CATALOG": str(catalog),
+            "MENTORKIT_CAPABILITY_ENTRYPOINTS": "{}",
+        },
+        "enabled": True,
+    }
+    failed = 0
+    for path in opencode_config_paths():
+        status, detail = _merge_json(path, "mcp", entry)
+        log(f"  {'+' if status == 'ok' else 'x'} capabilities MCP: {detail}")
+        failed += status != "ok"
+    return 1 if failed else 0
+
+
 def configure_mcp(install=True):
-    """Installs (pinned + checksum) and configures codebase-memory-mcp. 0 = all good."""
+    """Installs pinned MCP tooling and configures the read-only capability bridge."""
     if os.environ.get("MENTORKIT_SKIP_MCP"):
-        log("  i MENTORKIT_SKIP_MCP activo: se omite codebase-memory-mcp")
+        log("  i MENTORKIT_SKIP_MCP activo: se omiten los servidores MCP")
         return 0
     clients = selected_clients()
     binary = install_mcp_binary() if install else find_mcp_binary()
@@ -438,6 +478,7 @@ def configure_mcp(install=True):
         status, detail = configure_client(client, binary)
         log(f"  {'+' if status == 'ok' else 'x'} {client}: {detail}")
         failed += status != "ok"
+    failed += configure_capabilities_mcp() != 0
     return 1 if failed else 0
 
 # --- verification -------------------------------------------------------------
