@@ -13,7 +13,7 @@ from .resolution import (
     TrustedEntrypointRegistry, compute_plan_digest,
 )
 from .execution import (
-    AdapterOutcome, AuthorizationDecision, CapabilityExecutor, ExecutionFailure,
+    AdapterOutcome, AuthorizationDecision, CapabilityExecutor, ExecutionAdapter, ExecutionFailure,
     ExecutionFailureCode, ExecutionResult, ExecutionScope, ExecutionStatus,
     ExecutionStepResult, HMACAuthorizationAuthority, HMACAuthorizationVerifier,
     RecordingExecutionAdapter,
@@ -27,7 +27,7 @@ __all__ = [
     "compute_plan_digest", "DiagnosticCode", "DiscoveryDiagnostic", "DiscoveryProvider",
     "DiscoveryResult", "DiscoveryStatus", "ExcludedCandidate", "InventorySnapshot",
     "SelectionCandidate", "SelectionRequest", "SelectionResult", "StaticCapabilitySource",
-    "AdapterOutcome", "AuthorizationDecision", "CapabilityExecutor", "ExecutionFailure",
+    "AdapterOutcome", "AuthorizationDecision", "CapabilityExecutor", "ExecutionAdapter", "ExecutionFailure",
     "ExecutionFailureCode", "ExecutionResult", "ExecutionScope", "ExecutionStatus",
     "ExecutionStepResult", "HMACAuthorizationAuthority", "HMACAuthorizationVerifier",
     "RecordingExecutionAdapter",
