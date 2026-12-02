@@ -25,7 +25,7 @@ Extend the Phase 3 execution boundary into an explicit, observable lifecycle wit
 2. **Cooperative cancellation.** A thread-safe cancellation token and execution context are passed to each adapter. Adapters must poll/check cancellation and deadline. The executor checks before and after each invocation. Python cannot safely force-stop an arbitrary blocking adapter; timeout is cooperative, not hard preemption.
 3. **Deadline budget.** One monotonic deadline covers the whole plan, not a fresh timeout per step. Invalid, non-finite, boolean, zero, or negative timeout values are rejected. No wall-clock timestamps are used for elapsed-time measurement.
 4. **Bounded retries.** Retries are opt-in and bounded. An adapter outcome must explicitly mark a failure retryable; only a capability explicitly declared idempotent and an adapter that declares idempotency support may be retried. Default attempts = 1. Cancellation, timeout, authorization, validation, and non-retryable failures are never retried.
-5. **Stable idempotency key.** Every invocation attempt for the same capability in the same plan receives the same opaque key derived from the canonical plan digest and capability identity. The adapter is responsible for enforcing it at the external effect boundary. This key is not authorization and does not grant permission.
+5. **Stable idempotency key.** Every invocation attempt for the same capability within one execution of a plan receives the same opaque key derived from a unique execution ID, canonical plan digest, and capability identity. A separate execution receives a new key. The adapter is responsible for enforcing it at the external effect boundary. This key is not authorization and does not grant permission.
 6. **Authorization remains one-shot.** Phase 3 authorization is validated and consumed once before the lifecycle begins. Retry attempts occur only inside that single authorized execution and exact plan scope; no new authorization is inferred or minted.
 7. **No false guarantees.** The lifecycle records requested cancellation and terminal outcomes. It does not claim rollback, exactly-once effects, or hard cancellation. A timeout/cancel racing with an adapter's irreversible effect is reported honestly.
 8. **Deterministic observability.** Immutable transition history records state, step identity, attempt number, and monotonic elapsed offset; it excludes input values, credentials, adapter exception text, and raw idempotency keys.
@@ -36,7 +36,7 @@ Extend the Phase 3 execution boundary into an explicit, observable lifecycle wit
 - S2: The plan has one validated monotonic deadline; cancellation is observable before and after every adapter call.
 - S3: A timeout/cancellation prevents subsequent steps and produces the correct terminal result.
 - S4: Retry policy is bounded and defaults to no retries; only explicitly idempotent capabilities and idempotency-aware adapters can retry retryable failures.
-- S5: A stable per-plan/per-capability idempotency key is passed to all attempts; it is never exposed in results/logging.
+- S5: A stable per-execution/per-plan/per-capability idempotency key is passed to all attempts; separate executions receive distinct keys; it is never exposed in results/logging.
 - S6: Authorization remains plan-scoped and is consumed once; no retry path bypasses it or consumes another decision.
 - S7: Structured immutable lifecycle events/results preserve partial execution and never echo sensitive inputs or adapter exceptions.
 - S8: No hard-preemption, rollback, exactly-once, or durable cross-process guarantees are claimed.
@@ -86,10 +86,11 @@ L5. ODD remains the authority for scope and authorization; lifecycle controls ex
 L6. Added `idempotent` as a strict boolean descriptor declaration, propagated into the resolved plan and canonical plan digest. The digest rejects malformed non-boolean values.
 L7. Added `CapabilityLifecycleExecutor`, `LifecycleState`, `RetryPolicy`, `CancellationToken`, `ExecutionContext`, immutable lifecycle events, and a lifecycle adapter protocol. Retries require a retryable outcome, descriptor idempotency, and adapter idempotency support.
 L8. Lifecycle results use fixed safe summaries rather than adapter-supplied summaries; input values, exception text, and raw idempotency keys are not copied into result/event objects.
-L9. Cross-platform CI initially exposed a timing-sensitive timeout test on Windows (a 1 ms sleep-based assertion). The implementation was not changed to weaken timeout semantics; the test was made deterministic by waiting against the actual monotonic deadline and asserting that the adapter was entered.
-L10. Final run `46792355908` passed on Ubuntu, macOS, and Windows: 100 tests per platform, 1 intentionally skipped. All six agent context-selection jobs and Windows selective installation passed.
-L11. The final malformed-plan regression confirms non-boolean idempotency flags fail closed before adapter invocation.
-L12. Closed this ODD work unit after final cross-platform CI evidence.
+L9. Idempotency keys were further scoped to a unique execution ID plus plan digest and capability identity. This preserves a stable key across retries while preventing a separately authorized execution of the same plan from being mistaken for a replay by the adapter.
+L10. Cross-platform CI initially exposed a timing-sensitive timeout test on Windows (a 1 ms sleep-based assertion). The implementation was not changed to weaken timeout semantics; the test was made deterministic by waiting against the actual monotonic deadline and asserting that the adapter was entered.
+L11. Final run `46792355908` passed on Ubuntu, macOS, and Windows: 100 tests per platform, 1 intentionally skipped. All six agent context-selection jobs and Windows selective installation passed.
+L12. The malformed-plan regression confirms non-boolean idempotency flags fail closed before adapter invocation.
+L13. Added a separate regression proving distinct executions of the same plan receive different idempotency keys while retries within one execution share the same key. Final cross-platform CI for this additional behavior is pending.
 
 ## Delivery
 

@@ -156,7 +156,7 @@ result = CapabilityLifecycleExecutor().execute(
 )
 ```
 
-Retries are disabled by default (`max_attempts=1`) and capped at five attempts. A retry occurs only when the adapter reports a retryable failure, the resolved descriptor declares `idempotent: true`, and the adapter declares `supports_idempotency = True`. Every attempt for one capability in one plan receives the same key. The adapter must enforce deduplication at the external effect boundary.
+Retries are disabled by default (`max_attempts=1`) and capped at five attempts. A retry occurs only when the adapter reports a retryable failure, the resolved descriptor declares `idempotent: true`, and the adapter declares `supports_idempotency = True`. Every attempt for one capability within a single execution of a plan receives the same key; a separate execution receives a distinct key. The adapter must enforce deduplication at the external effect boundary.
 
 Timeouts and cancellation are cooperative, not forced preemption. A non-cooperative blocking adapter may continue running after the deadline; a timeout does not imply rollback. The lifecycle returns immutable state-transition events and does not copy adapter summaries, raw idempotency keys, inputs, or exception text into its result. Authorization is still consumed once before execution; retries do not bypass or renew it.
 

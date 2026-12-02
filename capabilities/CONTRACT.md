@@ -205,7 +205,7 @@ Phase 4 implements a runtime-neutral lifecycle around an already resolved and ex
 - A single monotonic deadline applies to the entire plan. A thread-safe cancellation token is checked before and after adapter invocations and during retry waits.
 - Cancellation and timeout are cooperative. Adapters must poll the supplied execution context. The host does not claim it can safely preempt arbitrary blocking Python code; a non-cooperative adapter may continue after the caller's deadline.
 - Retries are opt-in (default one attempt, maximum five). An outcome must explicitly be retryable, the descriptor must declare `idempotent: true`, and the adapter must declare `supports_idempotency = True`.
-- Every attempt for the same capability in the same plan receives the same opaque idempotency key. The adapter must enforce deduplication at its effect boundary. This does not guarantee exactly-once effects and is not authorization.
+- Every attempt for the same capability within one execution of one plan receives the same opaque idempotency key; a separate execution receives a distinct key. The adapter must enforce deduplication at its effect boundary. This does not guarantee exactly-once effects and is not authorization.
 - Authorization is verified and consumed once before lifecycle execution. Retries remain inside that authorization and do not mint or consume another decision.
 - Immutable lifecycle events expose state, step identity, attempt and elapsed offset, but not input values, raw idempotency keys, adapter summaries, credentials, or exception text.
 
