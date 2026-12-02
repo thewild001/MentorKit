@@ -112,6 +112,8 @@ class ApprovalRequest:
             raise ValueError("approval scope contains an invalid item")
         if self.odd_summary:
             _bounded_text("ODD summary", self.odd_summary, 512)
+        if self.odd_summary:
+            _bounded_text("ODD summary", self.odd_summary, 512)
 
 
 @dataclass(frozen=True, slots=True)
