@@ -1,6 +1,6 @@
 # Capability discovery, selection, resolution, authorized execution, and lifecycle
 
-This package implements Phases 1–7 of [the capability-system contract](CONTRACT.md), plus Phase 8's foreground ODD approval broker, append-only approval-event ledger, and durable replay-claim integration. The core remains runtime-neutral and uses only the Python standard library. The premium terminal approval renderer uses optional Rich; a plain standard-library fallback remains available. Phase 7 adds an OpenCode MCP bridge for read-only discovery, selection, and resolution; execution remains unavailable through the runtime.
+This package implements Phases 1–7 of [the capability-system contract](CONTRACT.md), Phase 8's foreground ODD approval broker and durable replay ledger, and Phase 9's broker-to-executor integration restricted to the side-effect-free recording adapter. The core remains runtime-neutral and uses only the Python standard library. The premium terminal approval renderer uses optional Rich; a plain standard-library fallback remains available. Phase 7 adds an OpenCode MCP bridge for read-only discovery, selection, and resolution; execution remains unavailable through the runtime.
 
 ## Current boundary
 
@@ -24,6 +24,7 @@ Implemented:
 - a foreground approval broker that rebuilds the inventory, re-resolves requests, derives the OS principal, and owns an ephemeral signing key;
 - a SQLite ODD approval-event ledger with schema versioning, append-only rows, and a tamper-evident hash chain;
 - broker-owned DurableHMACAuthorizationVerifier integration with atomic SQLite single-use claims;
+- broker-to-executor handoff through `CapabilityExecutor`, restricted to the broker-owned `RecordingExecutionAdapter` and the exact `recording` adapter namespace;
 - one-time in-process authorization consumption and replay rejection;
 - a narrow execution adapter protocol, structured outcomes, and a side-effect-free recording adapter;
 - an explicit lifecycle state machine with cooperative cancellation and monotonic deadlines;
@@ -33,14 +34,14 @@ Implemented:
 Not implemented:
 - cryptographic protection of the local approval ledger against a compromised same-user account (explicitly out of scope);
 - a persistent or cross-process authorization grant (broker grants are ephemeral and die with the process);
-- runtime execution adapters or external invocation;
+- real runtime execution adapters or external invocation (the only broker integration is recording-only and has no external effects);
 - dependency installation or network resolution;
 - hard preemption of non-cooperative adapters;
 - rollback or exactly-once effect guarantees;
 - remote/distributed evidence storage or automatic feedback-driven policy updates;
 - automatic scanning of the skills registry or agent runtime directories.
 
-The low-level HMAC authority is now held by CapabilityApprovalBroker, never by the agent-facing MCP process. The broker accepts a bounded request envelope, validates an ODD task reference, re-discovers a complete catalog, resolves the selected capability and dependencies against a host-owned entrypoint registry, and constructs the approval display itself. The OS principal and policy version are broker-derived. A confirmed decision is persisted as an ODD approval event and bound to a short-lived HMAC decision; the broker's DurableHMACAuthorizationVerifier claims each decision/nonce atomically in SQLite before any future effect. The CLI currently records approval only: it does not execute capabilities, and its in-memory grant is invalidated when the process exits. The event ledger's hash chain detects corruption/partial edits but is not a trust anchor against a same-user attacker. Discovery, selection, and resolution remain read-only; a resolved plan is not permission to execute. See the [authorization threat model](AUTHORIZATION-THREAT-MODEL.md) and [ODD implementation task](../odd/tasks/capability-trusted-authorization.md).
+The low-level HMAC authority is now held by CapabilityApprovalBroker, never by the agent-facing MCP process. The broker accepts a bounded request envelope, validates an ODD task reference, re-discovers a complete catalog, resolves the selected capability and dependencies against a host-owned entrypoint registry, and constructs the approval display itself. The OS principal and policy version are broker-derived. A confirmed decision is persisted as an ODD approval event and bound to a short-lived HMAC decision; the broker's DurableHMACAuthorizationVerifier claims each decision/nonce atomically in SQLite before any future effect. The default CLI remains approval-only: it does not execute capabilities, and its in-memory grant is invalidated when the process exits. The separate trusted-host API method `CapabilityApprovalBroker.approve_and_record()` proves the in-process handoff to `CapabilityExecutor`, but accepts no caller-supplied adapter and rejects all adapter namespaces except `recording` before prompting. It uses the broker-owned `RecordingExecutionAdapter` and durable verifier; the SQLite claim is committed before invocation. This adapter records entrypoint keys and input field names only, performs no external effects, and is not a production execution adapter. The event ledger's hash chain detects corruption/partial edits but is not a trust anchor against a same-user attacker. Discovery, selection, and resolution remain read-only; a resolved plan is not permission to execute. See the [authorization threat model](AUTHORIZATION-THREAT-MODEL.md) and [ODD implementation task](../odd/tasks/capability-trusted-authorization.md).
 
 ## Premium terminal approval interface
 
@@ -424,3 +425,21 @@ foreground broker from a separately opened terminal; the broker must rebuild
 and validate the request, derive the principal independently, and persist the
 ODD approval event before issuing any authorization. No broker, signer, or
 execution path is implemented by this CLI increment.
+
+
+## Recording-only broker/executor integration (Phase 9)
+
+The integration is intentionally a narrow host-side API, not a new CLI or MCP operation. A trusted host test or integration can construct `CapabilityApprovalBroker` and call:
+
+```python
+result = broker.approve_and_record(command)
+
+if result.approval.approved and result.execution is not None:
+    print(result.execution.status)
+```
+
+The broker itself creates and owns the only permitted adapter. The resolved plan must use the literal adapter namespace `recording`; otherwise the operation fails before requesting approval. After approval, `CapabilityExecutor` verifies the exact plan and consumes the grant through `DurableHMACAuthorizationVerifier`, which commits the decision/nonce claim in SQLite before the recording adapter is invoked.
+
+The method returns the approval receipt and, only for an approved request, a structured execution result. A denial returns `execution=None`. The recording adapter stores only the entrypoint key and sorted input field names. It does not store input values or perform the declared external effect.
+
+**The normal `python -m capabilities.approve` command remains approval-only.** It does not call this method, does not expose an execution flag, and continues to print `Execution: DISABLED`. The OpenCode MCP bridge remains read-only. This phase does not ship real adapters, permission enforcement for external effects, retries, rollback, exactly-once guarantees, or agent-callable execution.
