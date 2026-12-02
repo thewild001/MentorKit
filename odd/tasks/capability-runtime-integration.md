@@ -22,7 +22,7 @@ Integrate the runtime-neutral capability control plane with the first real agent
 - OpenCode is the first reference runtime because MentorKit already ships its primary cross-platform helper, native skills, and agent configuration for it.
 - Integrate through OpenCode's native MCP client/server boundary rather than adding OpenCode dependencies to the runtime-neutral `capabilities` package.
 - Keep the MCP transport and protocol layer isolated from the capability domain API.
-- Use a pinned, supported MCP implementation only if the existing dependency/tooling can support it reproducibly; otherwise document the protocol implementation decision before adding a dependency.
+- Implement only the OpenCode-required MCP JSON-RPC subset (`initialize`, `ping`, `tools/list`, `tools/call`) with the Python standard library. This avoids a new runtime dependency; protocol behavior is locked by transport tests. Do not claim broader MCP server support than this subset.
 
 ### S3 — Read-only capability control plane
 
@@ -84,7 +84,7 @@ Required:
 
 - Initial repository state: `feat/capability-system-contract` at `12d9a94fcfdc5c97bb8be09e6ffc5f54748bd0df`; 47 commits ahead of `main`, 0 behind.
 - Work is isolated on `feat/capability-runtime-integration`.
-- The existing executor has a plan-scoped HMAC authorization boundary, but no trusted ODD approval-to-signing integration or durable cross-process replay store. Therefore the first runtime bridge is intentionally read-only.
+- The existing executor has a plan-scoped HMAC authorization boundary, but no trusted ODD approval-to-signing integration or durable cross-process replay store. Therefore the first runtime bridge is intentionally read-only.\n- The installer configuration merge was hardened to preserve both the existing codebase-memory MCP entry and user-defined capability MCP environment values.\n- CI run `46799736603` passed on the earlier bridge state (Ubuntu, macOS, Windows, six selective context jobs, and Windows selective installation). New installer preservation and additional adversarial tests are awaiting the latest CI run.\n- Recent corrective commits: `32b93a1` (isolate config key), `73d2bad` (valid JSON newline), `7bb8f27` (config preservation tests), `55efac1` (decouple bridge setup from codebase-memory), `3d4ebc1` (partial inventory and dependency tests).
 
 ## Delivery
 
