@@ -146,3 +146,16 @@ No existe un confirmation gate universal para cada write.
 - No ampliar scope por hallazgos.
 - No presentar un TODO como sustituto de persistencia.
 - No convertir un PRD directamente en tareas sin analizar el repositorio.
+
+
+## Capability discovery through MCP
+
+When a reusable specialist capability may materially help an authorized task, use the local `mentorkit-capabilities` MCP tools conditionally:
+
+1. Call `capabilities_discover` to obtain an inventory snapshot.
+2. Call `capabilities_select` with that exact `snapshot_id`, the task query, and only the input names actually available.
+3. If a candidate is relevant, call `capabilities_resolve` with the same snapshot and explicit inputs. For dependencies, use `inputs_by_capability`.
+
+Keep the same snapshot ID across selection and resolution. If the snapshot expires, discover again rather than reusing stale selections. If the catalog or MCP server is unavailable, continue through the normal ODD route without inventing a capability.
+
+**Security boundary:** these tools are read-only. A resolved plan is neither approval nor permission to execute. Never infer authorization from discovery, ranking, resolution, tool availability, or a runtime confirmation prompt. This bridge exposes no `execute` or `authorize` operation; ODD remains responsible for scope, authorization, execution decisions, verification, and closure. Do not attempt to invoke an entrypoint directly.
