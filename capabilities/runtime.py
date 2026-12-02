@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import platform as host_platform
-from typing import Any, Mapping
+from typing import Any, Mapping, Protocol, runtime_checkable
 
 from .discovery import CapabilitySource, DiscoveryProvider
 from .models import SelectionRequest
@@ -67,6 +67,17 @@ def _descriptor_view(descriptor: object) -> dict[str, Any]:
         "idempotent": descriptor.idempotent,
         "outputs": dict(descriptor.outputs),
     }
+
+
+@runtime_checkable
+class CapabilityRuntimeAdapter(Protocol):
+    """Transport-independent read-only adapter contract for agent runtimes."""
+
+    def discover(self) -> dict[str, Any]: ...
+
+    def select(self, arguments: Mapping[str, Any]) -> dict[str, Any]: ...
+
+    def resolve(self, arguments: Mapping[str, Any]) -> dict[str, Any]: ...
 
 
 class OpenCodeCapabilityBridge:
