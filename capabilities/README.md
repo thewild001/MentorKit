@@ -1,6 +1,6 @@
 # Capability discovery, selection, resolution, authorized execution, and lifecycle
 
-This package implements Phases 1–6 of [the capability-system contract](CONTRACT.md). It is runtime-neutral and uses only the Python standard library. The execution and lifecycle interfaces are available to explicitly integrated callers but are not wired into the bootstrap installer or any agent runtime.
+This package implements Phases 1–7 of [the capability-system contract](CONTRACT.md). The core remains runtime-neutral and uses only the Python standard library. Phase 7 adds an OpenCode MCP bridge for read-only discovery, selection, and resolution; execution remains unavailable through the runtime.
 
 ## Current boundary
 
@@ -28,7 +28,7 @@ Implemented:
 
 Not implemented:
 - authorization decisions or permission grants;
-- real agent/runtime adapters or external invocation;
+- runtime execution adapters or external invocation;
 - dependency installation or network resolution;
 - hard preemption of non-cooperative adapters;
 - durable cross-process replay or idempotency storage;
@@ -38,7 +38,7 @@ Not implemented:
 
 Discovery, selection, and resolution never invoke entrypoints, install dependencies, mutate the repository, access credentials, or authorize work. Execution requires a valid signed decision bound to the exact plan digest and complete ordered scope. The signing authority must be held only by trusted ODD/policy integration; creating a resolved plan never grants permission.
 
-## Minimal example
+## OpenCode MCP bridge (Phase 7)\n\nThe installer configures the local `mentorkit-capabilities` MCP server for OpenCode without replacing other MCP entries. The server is started with the project Python interpreter and `.opencode/capabilities_mcp.py`. It advertises exactly three read-only tools:\n\n- `capabilities_discover`: reads explicitly configured JSON descriptors.\n- `capabilities_select`: applies deterministic eligibility and ranking to a pinned inventory snapshot.\n- `capabilities_resolve`: validates inputs, dependencies, and adapter/key references and returns a non-executable plan.\n\nBy default, descriptors are read from `.mentor/capabilities/*.json`; each file contains one descriptor object. The installer creates the directory but does not invent or register capabilities. The source is opt-in and does not scan `.mentor/skills`, runtime skill folders, or arbitrary repository files. Set `MENTORKIT_CAPABILITY_CATALOG` to use another explicit directory.\n\nThe server also receives `MENTORKIT_CAPABILITY_ENTRYPOINTS`, a JSON object mapping trusted adapter IDs to allowed entrypoint keys. The installer initializes it as `{}`; populate it only with reviewed identifiers that exist in a trusted host integration. This allowlist is not an execution permission. With an empty or mismatched allowlist, resolution fails closed.\n\nExample OpenCode configuration (the installer writes the equivalent entry):\n\n```json\n{\n  "mcp": {\n    "mentorkit-capabilities": {\n      "type": "local",\n      "command": ["/path/to/python", "/path/to/project/.opencode/capabilities_mcp.py"],\n      "environment": {\n        "MENTORKIT_CAPABILITY_CATALOG": "/path/to/project/.mentor/capabilities",\n        "MENTORKIT_CAPABILITY_ENTRYPOINTS": "{}"\n      },\n      "enabled": true\n    }\n  }\n}\n```\n\nThe MCP bridge deliberately has no `execute` or `authorize` tool and does not load `HMACAuthorizationAuthority`. OpenCode approval prompts, skill activation, and model intent are not authorization decisions. Runtime execution requires a separate reviewed design for trusted ODD approval, key custody, and durable replay protection.\n\n## Minimal example
 
 ```python
 from capabilities import (
