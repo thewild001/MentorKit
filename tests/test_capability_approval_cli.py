@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+from contextlib import redirect_stderr
 import sys
 import unittest
 from pathlib import Path
@@ -13,6 +14,7 @@ from capabilities.approval import (
     ApprovalRequest, ApprovalScopeItem, InputDisclosure,
 )
 from capabilities.approval_cli import CLIApprovalSurface
+from capabilities.approve import main as approval_cli_main
 
 
 class TTYStringIO(io.StringIO):
@@ -126,6 +128,14 @@ class ApprovalCLITests(unittest.TestCase):
         ).request_approval(malicious)
         self.assertNotIn("\x1b", stdout.getvalue())
         self.assertIn("repo:[31minspect", stdout.getvalue())
+
+    def test_cli_has_no_confirmation_flag(self):
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            with self.assertRaises(SystemExit) as raised:
+                approval_cli_main(["--yes"])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("unrecognized arguments", stderr.getvalue())
 
     def test_contract_rejects_non_integer_schema_version(self):
         with self.assertRaises(ValueError):
