@@ -14,6 +14,7 @@ import sqlite3
 from typing import Any
 
 from .lifecycle import LifecycleExecutionResult, LifecycleState
+from .models import CapabilityFeedbackSignal, RankingProfile
 from .resolution import ResolutionPlan, compute_plan_digest
 
 
@@ -47,6 +48,7 @@ class FeedbackReceipt:
     actor: str
     category: str
     record_hash: str
+    capability_id: str | None = None
 
 
 class EvidenceIntegrityError(ValueError):
@@ -101,6 +103,12 @@ class SQLiteEvidenceStore:
             CREATE TRIGGER IF NOT EXISTS feedback_no_update BEFORE UPDATE ON feedback BEGIN SELECT RAISE(ABORT, 'feedback evidence is append-only'); END;
             CREATE TRIGGER IF NOT EXISTS feedback_no_delete BEFORE DELETE ON feedback BEGIN SELECT RAISE(ABORT, 'feedback evidence is append-only'); END;
         """)
+
+        feedback_columns = {row[1] for row in self._db.execute("PRAGMA table_info(feedback)")}
+        if "capability_id" not in feedback_columns:
+            self._db.execute("ALTER TABLE feedback ADD COLUMN capability_id TEXT")
+        if "schema_version" not in feedback_columns:
+            self._db.execute("ALTER TABLE feedback ADD COLUMN schema_version INTEGER NOT NULL DEFAULT 1")
 
     def close(self) -> None:
         self._db.close()
@@ -214,6 +222,7 @@ class SQLiteEvidenceStore:
 
     def append_feedback(
         self, execution_id: str, *, actor: str, category: str, rationale: str,
+        capability_id: str | None = None,
     ) -> FeedbackReceipt:
         execution_id = _bounded(execution_id, "execution_id", 128)
         actor = _bounded(actor, "actor", 128)
@@ -222,6 +231,8 @@ class SQLiteEvidenceStore:
         allowed = {"useful", "incorrect", "incomplete", "unsafe", "other"}
         if category not in allowed:
             raise ValueError("unsupported feedback category")
+        if capability_id is not None:
+            capability_id = _bounded(capability_id, "capability_id", 255)
         feedback_id = secrets.token_hex(16)
         try:
             self._db.execute("BEGIN IMMEDIATE")
@@ -231,6 +242,8 @@ class SQLiteEvidenceStore:
             ).fetchone()
             if exists is None:
                 raise KeyError(execution_id)
+            if capability_id is not None and capability_id not in self._execution_capability_ids(execution_id):
+                raise ValueError("feedback capability_id is not part of the referenced execution")
             previous_row = self._db.execute(
                 "SELECT record_hash FROM feedback ORDER BY rowid DESC LIMIT 1"
             ).fetchone()
@@ -238,11 +251,12 @@ class SQLiteEvidenceStore:
             payload = _canonical({
                 "feedback_id": feedback_id, "execution_id": execution_id,
                 "actor": actor, "category": category, "rationale": rationale,
+                "capability_id": capability_id,
             })
             record_hash = _digest(previous + payload)
             self._db.execute(
-                "INSERT INTO feedback VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (feedback_id, execution_id, actor, category, rationale, previous, record_hash),
+                "INSERT INTO feedback (feedback_id, execution_id, actor, category, rationale, previous_hash, record_hash, capability_id, schema_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 2)",
+                (feedback_id, execution_id, actor, category, rationale, previous, record_hash, capability_id),
             )
             self._db.execute(
                 "UPDATE feedback_chain_state SET record_count=record_count+1, final_hash=? WHERE singleton=1",
@@ -252,11 +266,11 @@ class SQLiteEvidenceStore:
         except Exception:
             self._db.execute("ROLLBACK")
             raise
-        return FeedbackReceipt(feedback_id, execution_id, actor, category, record_hash)
+        return FeedbackReceipt(feedback_id, execution_id, actor, category, record_hash, capability_id)
 
     def verify_feedback_chain(self) -> int:
         rows = self._db.execute(
-            "SELECT feedback_id, execution_id, actor, category, rationale, previous_hash, record_hash FROM feedback ORDER BY rowid"
+            "SELECT feedback_id, execution_id, actor, category, rationale, previous_hash, record_hash, capability_id, schema_version FROM feedback ORDER BY rowid"
         ).fetchall()
         previous = "0" * 64
         state = self._db.execute(
@@ -265,13 +279,18 @@ class SQLiteEvidenceStore:
         if state is None or state[0] != len(rows):
             raise EvidenceIntegrityError("feedback event count mismatch")
         for row in rows:
-            feedback_id, execution_id, actor, category, rationale, previous_hash, record_hash = row
+            feedback_id, execution_id, actor, category, rationale, previous_hash, record_hash, capability_id, schema_version = row
             if previous_hash != previous:
                 raise EvidenceIntegrityError("feedback previous hash mismatch")
-            payload = _canonical({
+            payload_data = {
                 "feedback_id": feedback_id, "execution_id": execution_id,
                 "actor": actor, "category": category, "rationale": rationale,
-            })
+            }
+            if schema_version == 2:
+                payload_data["capability_id"] = capability_id
+            elif schema_version != 1:
+                raise EvidenceIntegrityError("unsupported feedback schema version")
+            payload = _canonical(payload_data)
             if _digest(previous + payload) != record_hash:
                 raise EvidenceIntegrityError("feedback record hash mismatch")
             previous = record_hash
@@ -279,10 +298,47 @@ class SQLiteEvidenceStore:
             raise EvidenceIntegrityError("feedback final hash mismatch")
         return len(rows)
 
+    def _execution_capability_ids(self, execution_id: str) -> set[str]:
+        self.verify_execution(execution_id)
+        row = self._db.execute(
+            "SELECT payload FROM evidence_events WHERE execution_id=? ORDER BY sequence DESC LIMIT 1",
+            (execution_id,),
+        ).fetchone()
+        try:
+            terminal = json.loads(row[0]) if row else {}
+            if terminal.get("kind") != "execution_terminal":
+                raise ValueError("terminal event missing")
+            return {step["capability_id"] for step in terminal["steps"]}
+        except (TypeError, KeyError, ValueError) as exc:
+            raise EvidenceIntegrityError("execution terminal evidence has no valid capability list") from exc
+
+    def ranking_profile(self) -> RankingProfile:
+        """Build a ranking-only profile from verified capability-targeted feedback."""
+        self.verify_feedback_chain()
+        rows = self._db.execute(
+            "SELECT DISTINCT execution_id FROM feedback WHERE capability_id IS NOT NULL"
+        ).fetchall()
+        valid_capabilities = {execution_id: self._execution_capability_ids(execution_id) for (execution_id,) in rows}
+        feedback_rows = self._db.execute(
+            "SELECT execution_id, category, capability_id FROM feedback WHERE capability_id IS NOT NULL ORDER BY rowid"
+        ).fetchall()
+        aggregates: dict[str, dict[str, int]] = {}
+        for execution_id, category, capability_id in feedback_rows:
+            if capability_id not in valid_capabilities.get(execution_id, set()):
+                raise EvidenceIntegrityError("feedback target is absent from execution evidence")
+            counts = aggregates.setdefault(capability_id, {key: 0 for key in ("useful", "incorrect", "incomplete", "unsafe", "other")})
+            if category not in counts:
+                raise EvidenceIntegrityError("feedback category is invalid")
+            counts[category] += 1
+        return RankingProfile(feedback=tuple(
+            CapabilityFeedbackSignal(capability_id=capability_id, **counts)
+            for capability_id, counts in sorted(aggregates.items(), key=lambda item: item[0].casefold())
+        )).validated()
+
     def list_feedback(self, execution_id: str) -> tuple[FeedbackReceipt, ...]:
         execution_id = _bounded(execution_id, "execution_id", 128)
         rows = self._db.execute(
-            "SELECT feedback_id, actor, category, record_hash FROM feedback WHERE execution_id=? ORDER BY rowid",
+            "SELECT feedback_id, actor, category, record_hash, capability_id FROM feedback WHERE execution_id=? ORDER BY rowid",
             (execution_id,),
         ).fetchall()
-        return tuple(FeedbackReceipt(row[0], execution_id, row[1], row[2], row[3]) for row in rows)
+        return tuple(FeedbackReceipt(row[0], execution_id, row[1], row[2], row[3], row[4]) for row in rows)

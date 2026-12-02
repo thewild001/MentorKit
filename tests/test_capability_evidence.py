@@ -123,6 +123,25 @@ class EvidenceTests(unittest.TestCase):
                 self.assertEqual(feedback.actor, "reviewer-1")
                 self.assertEqual(len(store.list_feedback(result.execution_id)), 1)
                 self.assertEqual(store.verify_feedback_chain(), 1)
+                self.assertEqual(store.ranking_profile().feedback, ())
+                targeted = store.append_feedback(
+                    result.execution_id, actor="reviewer-2", category="useful",
+                    rationale="Capability result was useful.", capability_id="evidence:root",
+                )
+                self.assertEqual(targeted.capability_id, "evidence:root")
+                profile = store.ranking_profile()
+                self.assertEqual(profile.feedback[0].capability_id, "evidence:root")
+                self.assertEqual(profile.feedback[0].useful, 1)
+                self.assertEqual(store.verify_feedback_chain(), 2)
+
+    def test_feedback_target_must_exist_in_execution_plan(self):
+        result = self.run_execution({"count": 1, "ok": True})
+        with tempfile.TemporaryDirectory() as tmp:
+            with SQLiteEvidenceStore(str(Path(tmp) / "evidence.sqlite")) as store:
+                store.append_execution(result, self.plan)
+                with self.assertRaisesRegex(ValueError, "not part"):
+                    store.append_feedback(result.execution_id, actor="reviewer", category="useful",
+                        rationale="Wrong target", capability_id="unrelated:capability")
 
     def test_storage_api_rejects_updates_and_deletes(self):
         result = self.run_execution({"count": 1, "ok": True})

@@ -5,7 +5,7 @@ import re
 
 from .models import (
     ExcludedCandidate, InventorySnapshot, SelectionCandidate, SelectionRequest,
-    SelectionResult,
+    SelectionResult, RankingProfile,
 )
 
 
@@ -16,14 +16,20 @@ def _tokens(value: str) -> set[str]:
 class CapabilitySelector:
     """Applies hard eligibility filters before deterministic relevance ranking."""
 
-    VERSION = "1"
+    VERSION = "2"
 
-    def select(self, inventory: InventorySnapshot, request: SelectionRequest) -> SelectionResult:
+    def select(
+        self, inventory: InventorySnapshot, request: SelectionRequest,
+        *, ranking_profile: RankingProfile | None = None,
+    ) -> SelectionResult:
         if not isinstance(inventory, InventorySnapshot):
             raise ValueError("inventory must be an InventorySnapshot")
         normalized = request.validated()
         query_tokens = _tokens(normalized.query)
         available_inputs = set(normalized.available_inputs)
+        preferred_tags = set(normalized.preferred_tags)
+        profile = ranking_profile.validated() if ranking_profile is not None else RankingProfile()
+        feedback_by_id = {item.capability_id.casefold(): item for item in profile.feedback}
         candidates: list[SelectionCandidate] = []
         excluded: list[ExcludedCandidate] = []
 
@@ -37,9 +43,24 @@ class CapabilitySelector:
             if not matched:
                 excluded.append(ExcludedCandidate(descriptor.id, "no query-term overlap"))
                 continue
-            score = len(matched)
-            reasons = (f"matched terms: {', '.join(sorted(matched))}",)
-            candidates.append(SelectionCandidate(descriptor, score, reasons))
+            lexical_score = len(matched) * 100
+            tag_matches = sorted(preferred_tags.intersection(descriptor.tags))
+            context_bonus = min(30, len(tag_matches) * 10)
+            signal = feedback_by_id.get(descriptor.id.casefold())
+            feedback_adjustment = 0
+            if signal is not None:
+                numerator = signal.useful - signal.incorrect - signal.incomplete - (2 * signal.unsafe)
+                denominator = 4 + signal.useful + signal.incorrect + signal.incomplete + signal.unsafe
+                feedback_adjustment = min(20, (20 * abs(numerator)) // denominator)
+                if numerator < 0:
+                    feedback_adjustment = -feedback_adjustment
+            score = lexical_score + context_bonus + feedback_adjustment
+            reasons = [f"matched terms (+{lexical_score}): {', '.join(sorted(matched))}"]
+            if tag_matches:
+                reasons.append(f"preferred tags (+{context_bonus}): {', '.join(tag_matches)}")
+            if signal is not None and any((signal.useful, signal.incorrect, signal.incomplete, signal.unsafe)):
+                reasons.append(f"verified feedback ({feedback_adjustment:+d}; useful={signal.useful}, incorrect={signal.incorrect}, incomplete={signal.incomplete}, unsafe={signal.unsafe})")
+            candidates.append(SelectionCandidate(descriptor, score, tuple(reasons)))
 
         candidates.sort(key=lambda item: (
             -item.score, item.descriptor.id.casefold(),

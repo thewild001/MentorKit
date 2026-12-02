@@ -4,7 +4,7 @@ from .models import (
     CapabilityDescriptor, DependencySpec, EntrypointRef, InputSpec, validate_capability_output,
     DiagnosticCode, DiscoveryDiagnostic, DiscoveryResult,
     DiscoveryStatus, ExcludedCandidate, InventorySnapshot, SelectionCandidate,
-    SelectionRequest, SelectionResult,
+    SelectionRequest, SelectionResult, CapabilityFeedbackSignal, RankingProfile,
 )
 from .selection import CapabilitySelector
 from .resolution import (
@@ -34,7 +34,7 @@ __all__ = [
     "ResolvedCapability", "ResolvedEntrypoint", "TrustedEntrypointRegistry",
     "compute_plan_digest", "DiagnosticCode", "DiscoveryDiagnostic", "DiscoveryProvider",
     "DiscoveryResult", "DiscoveryStatus", "ExcludedCandidate", "InventorySnapshot",
-    "SelectionCandidate", "SelectionRequest", "SelectionResult", "StaticCapabilitySource",
+    "SelectionCandidate", "SelectionRequest", "SelectionResult", "CapabilityFeedbackSignal", "RankingProfile", "StaticCapabilitySource",
     "AdapterOutcome", "AuthorizationDecision", "CapabilityExecutor", "ExecutionAdapter", "ExecutionFailure",
     "ExecutionFailureCode", "ExecutionResult", "ExecutionScope", "ExecutionStatus",
     "ExecutionStepResult", "HMACAuthorizationAuthority", "HMACAuthorizationVerifier",

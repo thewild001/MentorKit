@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from capabilities import (
     CapabilitySelector, DiagnosticCode, DiscoveryProvider, DiscoveryStatus,
-    SelectionRequest, StaticCapabilitySource,
+    SelectionRequest, StaticCapabilitySource, RankingProfile, CapabilityFeedbackSignal,
 )
 
 
@@ -159,6 +159,45 @@ class CapabilitySelectionTests(unittest.TestCase):
             item.descriptor.version.casefold(), item.descriptor.source.casefold(),
         ))
         self.assertEqual(first.candidates, tuple(expected))
+
+    def test_preferred_tags_only_change_order_not_eligibility(self):
+        request = SelectionRequest(query="quality review", available_inputs=("diff", "source"))
+        baseline = self.selector.select(self.inventory, request)
+        contextual = self.selector.select(self.inventory, SelectionRequest(
+            query="quality review", available_inputs=("diff", "source"), preferred_tags=("docs",)
+        ))
+        self.assertEqual({x.descriptor.id for x in baseline.candidates}, {x.descriptor.id for x in contextual.candidates})
+        self.assertEqual(contextual.candidates[0].descriptor.id, "mentorkit:docs")
+        self.assertTrue(any("preferred tags (+10)" in reason for reason in contextual.candidates[0].reasons))
+
+    def test_feedback_adjustment_is_bounded_and_explainable(self):
+        profile = RankingProfile(feedback=(
+            CapabilityFeedbackSignal("mentorkit:code-review", useful=1000),
+            CapabilityFeedbackSignal("mentorkit:docs", unsafe=1000),
+        ))
+        result = self.selector.select(self.inventory, SelectionRequest(
+            query="quality review", available_inputs=("diff", "source")
+        ), ranking_profile=profile)
+        scores = {x.descriptor.id: x.score for x in result.candidates}
+        self.assertLessEqual(scores["mentorkit:code-review"] - 200, 20)
+        self.assertGreaterEqual(scores["mentorkit:docs"] - 100, -20)
+        self.assertTrue(any("verified feedback" in reason for x in result.candidates for reason in x.reasons))
+
+    def test_feedback_cannot_create_candidate_or_bypass_hard_filters(self):
+        profile = RankingProfile(feedback=(CapabilityFeedbackSignal("mentorkit:code-review", useful=100000),))
+        result = self.selector.select(self.inventory, SelectionRequest(query="unrelated", available_inputs=("diff",)), ranking_profile=profile)
+        self.assertEqual(result.candidates, ())
+        filtered = self.selector.select(self.inventory, SelectionRequest(
+            query="review quality", runtime="cursor", available_inputs=("diff",)
+        ), ranking_profile=profile)
+        self.assertNotIn("mentorkit:code-review", [x.descriptor.id for x in filtered.candidates])
+
+    def test_invalid_ranking_profile_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.selector.select(self.inventory, SelectionRequest(query="review", available_inputs=("diff",)),
+                ranking_profile=RankingProfile(version=2))
+        with self.assertRaises(ValueError):
+            RankingProfile(feedback=(CapabilityFeedbackSignal("x", useful=True),)).validated()
 
     def test_zero_relevance_candidates_are_not_returned(self):
         result = self.selector.select(self.inventory, SelectionRequest(query="unrelated-term"))

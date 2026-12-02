@@ -348,6 +348,7 @@ class SelectionRequest:
     platform: str | None = None
     repository: str | None = None
     available_inputs: tuple[str, ...] = ()
+    preferred_tags: tuple[str, ...] = ()
     max_results: int = 10
 
     def validated(self) -> "SelectionRequest":
@@ -363,6 +364,8 @@ class SelectionRequest:
             raise ValueError("max_results must be between 1 and 100")
         if not isinstance(self.available_inputs, tuple) or any(not isinstance(x, str) or not x.strip() for x in self.available_inputs):
             raise ValueError("available_inputs must be a tuple of non-empty strings")
+        if not isinstance(self.preferred_tags, tuple) or any(not isinstance(x, str) or not x.strip() for x in self.preferred_tags):
+            raise ValueError("preferred_tags must be a tuple of non-empty strings")
         return SelectionRequest(
             query=self.query.strip().casefold(),
             kind=self.kind.strip().casefold() if self.kind else None,
@@ -370,8 +373,45 @@ class SelectionRequest:
             platform=self.platform.strip().casefold() if self.platform else None,
             repository=self.repository.strip().casefold() if self.repository else None,
             available_inputs=tuple(sorted({x.strip().casefold() for x in self.available_inputs})),
+            preferred_tags=tuple(sorted({x.strip().casefold() for x in self.preferred_tags})),
             max_results=self.max_results,
         )
+
+
+@dataclass(frozen=True, slots=True)
+class CapabilityFeedbackSignal:
+    capability_id: str
+    useful: int = 0
+    incorrect: int = 0
+    incomplete: int = 0
+    unsafe: int = 0
+    other: int = 0
+
+    def validated(self) -> "CapabilityFeedbackSignal":
+        if not isinstance(self.capability_id, str) or not self.capability_id.strip():
+            raise ValueError("feedback signal capability_id must be non-empty")
+        for field in ("useful", "incorrect", "incomplete", "unsafe", "other"):
+            value = getattr(self, field)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0 or value > 1_000_000:
+                raise ValueError(f"feedback signal {field} must be an integer between 0 and 1000000")
+        return self
+
+
+@dataclass(frozen=True, slots=True)
+class RankingProfile:
+    version: int = 1
+    feedback: tuple[CapabilityFeedbackSignal, ...] = ()
+
+    def validated(self) -> "RankingProfile":
+        if isinstance(self.version, bool) or self.version != 1:
+            raise ValueError("unsupported ranking profile version")
+        if not isinstance(self.feedback, tuple) or any(not isinstance(x, CapabilityFeedbackSignal) for x in self.feedback):
+            raise ValueError("ranking feedback must be a tuple of capability feedback signals")
+        normalized = tuple(x.validated() for x in self.feedback)
+        ids = [x.capability_id.casefold() for x in normalized]
+        if len(ids) != len(set(ids)):
+            raise ValueError("ranking profile cannot repeat capability ids")
+        return RankingProfile(1, tuple(sorted(normalized, key=lambda x: x.capability_id.casefold())))
 
 
 @dataclass(frozen=True, slots=True)
