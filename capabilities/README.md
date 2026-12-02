@@ -300,7 +300,7 @@ Hard filters run before ranking: kind, runtime, platform, repository, and requir
 - Evidence: `SQLiteEvidenceStore`, `EvidenceReceipt`, `FeedbackReceipt`, `EvidenceIntegrityError`.
 - Output validation: `validate_capability_output`.
 - Lifecycle: `CapabilityLifecycleExecutor`, `LifecycleAdapter`, `LifecycleAdapterOutcome`, `LifecycleExecutionResult`, `LifecycleState`, `LifecycleEvent`, `ExecutionContext`, `CancellationToken`, `RetryPolicy`.
-- Authorization: `AuthorizationDecision`, `ExecutionScope`, `HMACAuthorizationAuthority`, `HMACAuthorizationVerifier`.
+- Authorization: `AuthorizationDecision`, `ExecutionScope`, `HMACAuthorizationAuthority`, `HMACAuthorizationVerifier`, `SQLiteAuthorizationClaimStore`, `DurableHMACAuthorizationVerifier` (Phase 8 host-side primitive).
 - Entrypoints: `EntrypointRef`, `TrustedEntrypointRegistry`, `ResolvedEntrypoint`.
 - Declarations: `CapabilityDescriptor`, `DependencySpec`, `InputSpec`.
 
