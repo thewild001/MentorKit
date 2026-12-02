@@ -446,10 +446,14 @@ The method returns the approval receipt and, only for an approved request, a str
 
 ## Manual end-to-end validation
 
-The automated suite validates the real approval renderer through a TTY-like
-test stream, broker-to-executor integration, denial, replay, redaction, and
-cross-platform behavior. A human-operated terminal run remains necessary to
-validate the experience in an actual terminal session. Follow
+The automated suite validates the real approval renderer through TTY-like
+test streams: exact-challenge approval and explicit denial both traverse the
+interactive prompt; expiry is rejected by the same CLI surface before rendering
+a prompt. The broker tests assert that denial and expiry produce no recording
+invocation, while retaining the ODD event-chain checks. Broker-to-executor
+integration, replay protection, redaction, and cross-platform behavior are also
+covered. A human-operated terminal run remains necessary to validate the
+experience in an actual terminal session. Follow
 [`SECURITY_GATE_MANUAL_TEST.md`](SECURITY_GATE_MANUAL_TEST.md).
 
 The procedure is recording-only and does not enable real adapters or external
