@@ -58,7 +58,8 @@ Extend the Phase 3 execution boundary into an explicit, observable lifecycle wit
   - Commits: `0dec2d553c2ee95cda557b218b44f2e78ffe4235`, `74c163a7280fedb862991dbc2e0e8a5666c35b83`, `eb0de2ddadec6d9fdc1e5d7107998a533d76b24f`.
 - [x] T7 — Update package exports, capability contract, package guide, and root README.
   - Commits: `af3bcb33691aa629567f8e7d6cd7a39a93750436`, `71c00cd52012891ed89502f8d7bc5b0b9da3082e`.
-- [ ] T8 — Run full cross-platform CI, record evidence, and close ODD task.
+- [x] T8 — Run full cross-platform CI, record evidence, and close ODD task.
+  - Evidence: [GitHub Actions run 46792355908](https://github.com/thewild001/MentorKit/actions/runs/46792355908).
 
 ## Verification
 
@@ -72,8 +73,8 @@ Extend the Phase 3 execution boundary into an explicit, observable lifecycle wit
 - [x] S8 — Cooperative cancellation limitations are explicit; no hard preemption, rollback, exactly-once, or durable distributed guarantee is claimed.
 - [x] S9 — Tests cover state transitions, cancellation, timeout, retries, idempotency declaration/integrity, authorization, partial execution, and redaction.
 - [x] S10 — Capability contract, package guide, root README, and public package exports updated.
-- [x] Tests/checks: first complete lifecycle CI run [46792057883](https://github.com/thewild001/MentorKit/actions/runs/46792057883) passed 99 tests (1 intentionally skipped) on Ubuntu; final run pending after digest-hardening test.
-- [x] Regressions: Ubuntu/macOS/Windows smoke, six context-selection jobs, and Windows selective installation passed in run 46792057883; final run pending.
+- [x] Tests/checks: final run [46792355908](https://github.com/thewild001/MentorKit/actions/runs/46792355908) — 100 tests passed, 1 intentionally skipped, independently on Ubuntu, macOS, and Windows.
+- [x] Regressions: all three platform smoke jobs, all six context-selection jobs (Claude, OpenCode, Codex, Cursor, Pi, VS Code), and Windows selective installation passed.
 
 ## Log
 
@@ -85,12 +86,17 @@ L5. ODD remains the authority for scope and authorization; lifecycle controls ex
 L6. Added `idempotent` as a strict boolean descriptor declaration, propagated into the resolved plan and canonical plan digest. The digest rejects malformed non-boolean values.
 L7. Added `CapabilityLifecycleExecutor`, `LifecycleState`, `RetryPolicy`, `CancellationToken`, `ExecutionContext`, immutable lifecycle events, and a lifecycle adapter protocol. Retries require a retryable outcome, descriptor idempotency, and adapter idempotency support.
 L8. Lifecycle results use fixed safe summaries rather than adapter-supplied summaries; input values, exception text, and raw idempotency keys are not copied into result/event objects.
-L9. Initial full CI run 46792057883 passed 99 tests (1 skipped) on Ubuntu and all six agent-context plus Windows selective-install jobs; macOS/Windows platform jobs were still running when recorded. A final CI run is required after the additional malformed-plan regression test.
+L9. Cross-platform CI initially exposed a timing-sensitive timeout test on Windows (a 1 ms sleep-based assertion). The implementation was not changed to weaken timeout semantics; the test was made deterministic by waiting against the actual monotonic deadline and asserting that the adapter was entered.
+L10. Final run `46792355908` passed on Ubuntu, macOS, and Windows: 100 tests per platform, 1 intentionally skipped. All six agent context-selection jobs and Windows selective installation passed.
+L11. The final malformed-plan regression confirms non-boolean idempotency flags fail closed before adapter invocation.
+L12. Closed this ODD work unit after final cross-platform CI evidence.
 
 ## Delivery
 
-- Status: active
+- Status: complete
 - Branch: `feat/capability-system-contract`
+- Final implementation commit: `c64312e7945b1ecf90d84f94eaf4d48130b34d4a`
+- CI: [46792355908](https://github.com/thewild001/MentorKit/actions/runs/46792355908) — success
 - PR: not created
 - Merge: not authorized
-- Next step: implement T2-T7, verify on all supported CI platforms, and close this task.
+- Next step: Phase 5 — evidence and feedback, under a separate ODD task.
