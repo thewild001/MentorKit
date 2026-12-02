@@ -17,7 +17,7 @@ from .approval import ApprovalOutcome, ApprovalRequest, ApprovalSurface
 def _terminal_text(value: str, *, limit: int = 240) -> str:
     """Strip terminal control/format characters from untrusted display text."""
     safe = "".join(
-        " " if char in "\\r\\n\\t" else char
+        " " if char in "\r\n\t" else char
         for char in value
         if unicodedata.category(char) not in {"Cc", "Cf", "Cs"}
     )
@@ -58,9 +58,9 @@ class CLIApprovalSurface(ApprovalSurface):
             response = self._stdin.readline(160)
         except (OSError, ValueError):
             return self._outcome(request, False, "approval input could not be read")
-        if not isinstance(response, str) or not response.endswith("\\n"):
+        if not isinstance(response, str) or not response.endswith("\n"):
             return self._outcome(request, False, "approval input was incomplete")
-        if response.rstrip("\\r\\n") != challenge:
+        if response.rstrip("\r\n") != challenge:
             return self._outcome(request, False, "human approval was not confirmed")
         if request.expires_at <= int(time.time()):
             return self._outcome(request, False, "approval request expired while awaiting confirmation")
@@ -138,7 +138,7 @@ class CLIApprovalSurface(ApprovalSurface):
                         f"[{_terminal_text(field.value_type, limit=32)}; "
                         f"length={field.length}; fingerprint={field.fingerprint[:12]}]"
                     )
-                details.add_row("Inputs", Text("\\n".join(disclosures)))
+                details.add_row("Inputs", Text("\n".join(disclosures)))
             scope_panels.append(Panel(
                 details,
                 title=f"[bold]SCOPE {index:02d} · {_terminal_text(item.name, limit=160)}[/]",
@@ -147,7 +147,7 @@ class CLIApprovalSurface(ApprovalSurface):
             ))
 
         challenge_note = Text("Approval challenge", style="dim")
-        challenge_note.append("\\nType the exact phrase below. Any other input denies the request.")
+        challenge_note.append("\nType the exact phrase below. Any other input denies the request.")
         content = Group(
             brand,
             intro,
@@ -170,8 +170,8 @@ class CLIApprovalSurface(ApprovalSurface):
             from rich.text import Text
         except ImportError:
             self._stdout.write(
-                "\\nTo approve this exact plan, type the following phrase: "
-                f"{challenge}\\nAnything else denies the request. No default approval is available.\\n> "
+                "\nTo approve this exact plan, type the following phrase: "
+                f"{challenge}\nAnything else denies the request. No default approval is available.\n> "
             )
             self._stdout.flush()
             return
@@ -183,7 +183,7 @@ class CLIApprovalSurface(ApprovalSurface):
             highlight=False,
             markup=False,
         )
-        prompt = Text("\\n> ")
+        prompt = Text("\n> ")
         prompt.append(challenge, style="bold green")
         prompt.append("  ·  anything else denies", style="dim")
         console.print(prompt, end="")
@@ -192,37 +192,37 @@ class CLIApprovalSurface(ApprovalSurface):
 
     def _write_plain_request(self, request: ApprovalRequest) -> None:
         out = self._stdout
-        out.write("\\n=== MENTORKIT · SECURITY GATE ===\\n")
-        out.write("Review this operation before granting authorization.\\n\\n")
-        out.write(f"ODD scope: {_terminal_text(request.odd_reference, limit=256)}\\n")
+        out.write("\n=== MENTORKIT · SECURITY GATE ===\n")
+        out.write("Review this operation before granting authorization.\n\n")
+        out.write(f"ODD scope: {_terminal_text(request.odd_reference, limit=256)}\n")
         if request.odd_summary:
-            out.write(f"ODD task: {_terminal_text(request.odd_summary, limit=512)}\\n")
-        out.write(f"Principal: {_terminal_text(request.principal, limit=256)}\\n")
-        out.write(f"Policy version: {_terminal_text(request.policy_version, limit=128)}\\n")
-        out.write(f"Request: {_terminal_text(request.request_id, limit=128)}\\n")
-        out.write(f"Expires (Unix): {request.expires_at}\\n")
-        out.write(f"Plan SHA-256: {request.plan_digest}\\n")
-        out.write("Input values: REDACTED (only metadata is shown)\\n\\n")
+            out.write(f"ODD task: {_terminal_text(request.odd_summary, limit=512)}\n")
+        out.write(f"Principal: {_terminal_text(request.principal, limit=256)}\n")
+        out.write(f"Policy version: {_terminal_text(request.policy_version, limit=128)}\n")
+        out.write(f"Request: {_terminal_text(request.request_id, limit=128)}\n")
+        out.write(f"Expires (Unix): {request.expires_at}\n")
+        out.write(f"Plan SHA-256: {request.plan_digest}\n")
+        out.write("Input values: REDACTED (only metadata is shown)\n\n")
         for index, item in enumerate(request.scope, start=1):
             out.write(f"{index}. {_terminal_text(item.name, limit=160)}")
-            out.write(f" [{_terminal_text(item.capability_id, limit=192)} @ {_terminal_text(item.version, limit=64)}]\\n")
-            out.write(f"   Purpose: {_terminal_text(item.description, limit=512)}\\n")
-            out.write(f"   Source: {_terminal_text(item.source, limit=128)}\\n")
-            out.write(f"   Descriptor SHA-256: {item.descriptor_fingerprint}\\n")
+            out.write(f" [{_terminal_text(item.capability_id, limit=192)} @ {_terminal_text(item.version, limit=64)}]\n")
+            out.write(f"   Purpose: {_terminal_text(item.description, limit=512)}\n")
+            out.write(f"   Source: {_terminal_text(item.source, limit=128)}\n")
+            out.write(f"   Descriptor SHA-256: {item.descriptor_fingerprint}\n")
             out.write(f"   Adapter / entrypoint: {_terminal_text(item.adapter, limit=128)} / ")
-            out.write(f"{_terminal_text(item.entrypoint_key, limit=128)}\\n")
-            out.write(f"   Permissions: {self._list(item.permissions)}\\n")
-            out.write(f"   Effects: {self._list(item.effects)}\\n")
-            out.write(f"   Outputs: {self._list(tuple(f'{name}:{kind}' for name, kind in item.outputs))}\\n")
+            out.write(f"{_terminal_text(item.entrypoint_key, limit=128)}\n")
+            out.write(f"   Permissions: {self._list(item.permissions)}\n")
+            out.write(f"   Effects: {self._list(item.effects)}\n")
+            out.write(f"   Outputs: {self._list(tuple(f'{name}:{kind}' for name, kind in item.outputs))}\n")
             if item.inputs:
-                out.write("   Inputs (values redacted):\\n")
+                out.write("   Inputs (values redacted):\n")
                 for field in item.inputs:
                     out.write(
                         f"     - {_terminal_text(field.name, limit=128)} "
                         f"[{_terminal_text(field.value_type, limit=32)}; "
-                        f"length={field.length}; fingerprint={field.fingerprint[:12]}]\\n"
+                        f"length={field.length}; fingerprint={field.fingerprint[:12]}]\n"
                     )
-        out.write("\\nReview the declared purpose and effects before approving.\\n")
+        out.write("\nReview the declared purpose and effects before approving.\n")
         out.flush()
 
     @staticmethod
