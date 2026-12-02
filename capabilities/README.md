@@ -124,6 +124,8 @@ The command has no `--yes`, confirmation flag, or environment-based approval pat
 
 The default state database is stored outside the project workspace under the user's OS-specific state directory. `--state-dir` can override it, but it must remain outside the workspace. The entrypoint registry must also be outside the workspace. Windows relies on the user's OS-protected local profile/ACLs; the CLI does not claim to audit NTFS ACL correctness.
 
+**Sensitive input warning:** the request file contains raw input values. Keep it outside the workspace with restrictive permissions and remove it when no longer needed. Never put passwords, API tokens, credentials, or low-entropy secrets in capability inputs: the plan digest and field fingerprints are integrity identifiers, not encryption, and can permit offline guessing. If the human cannot understand the relevant input values from the declared purpose and metadata, deny approval.
+
 **Important limitations:** this is an approval broker, not an execution command. The CLI prints the event receipt and discards its in-memory grant when it exits; a broker restart rotates the signing key and invalidates outstanding grants. The event hash chain detects accidental corruption and partial modification, not a malicious same-user attacker able to rewrite the entire database. No capability is executed and the MCP bridge remains read-only.
 
 ## Minimal example

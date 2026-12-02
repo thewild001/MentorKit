@@ -287,14 +287,14 @@ class CapabilityApprovalBroker:
             "policy_version": POLICY_VERSION,
             "plan_digest": plan.plan_id,
             "decision": "approved" if outcome.approved else "denied",
-            "reason": outcome.reason[:160],
+            "reason": "human confirmation accepted" if outcome.approved else "human approval denied or unavailable",
             "broker_instance_id": self.broker_instance_id,
             "created_at": created_at,
             "scope": _scope_payload(tuple(scope)),
         }
         event = self.event_store.append(payload)
         if not outcome.approved:
-            return BrokerApprovalResult(False, plan, plan.plan_id, event, None, outcome.reason)
+            return BrokerApprovalResult(False, plan, plan.plan_id, event, None, "human approval denied or unavailable")
         ttl = min(3600, request.expires_at - created_at)
         if ttl < 1:
             raise RuntimeError("approval expired before authorization could be issued")
@@ -302,4 +302,4 @@ class CapabilityApprovalBroker:
             plan, principal=principal, policy_version=POLICY_VERSION,
             approval_reference=event.event_id, issued_at=created_at, ttl_seconds=ttl,
         )
-        return BrokerApprovalResult(True, plan, plan.plan_id, event, decision, "approved; execution remains disabled")
+        return BrokerApprovalResult(True, plan, plan.plan_id, event, decision, "human confirmation accepted; execution remains disabled")

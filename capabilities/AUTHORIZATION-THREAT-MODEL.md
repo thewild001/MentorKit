@@ -67,7 +67,7 @@ An agent may prepare an untrusted request file, but there is no MCP approval too
 ### Approval rendering and inputs
 
 - Show capability ID/name/version, source and descriptor fingerprint, dependency order, adapter/entrypoint key, permissions, effects, declared outputs, ODD task/scope reference, and plan digest.
-- Never print raw input values by default. Show field names, declared types, bounded lengths, and stable short fingerprints. The plan digest binds the actual values.
+- Never print raw input values by default. Show field names, declared types, bounded lengths, and stable short fingerprints. The plan digest binds the actual values, but hashes are not encryption: low-entropy inputs may be guessed offline. Credentials and low-entropy secrets are prohibited as request-file inputs.
 - Escape terminal control characters and cap all descriptor-authored display text; treat it as untrusted.
 - Clearly state that input values are redacted. If the user cannot meaningfully approve the capability from its reviewed purpose/effects/source, deny it rather than treating a digest as informed consent.
 
