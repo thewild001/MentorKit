@@ -497,6 +497,12 @@ MentorKit/
 │   ├── evidence.py                # evidencia y feedback SQLite
 │   ├── execution.py               # autorización y executor host-side
 │   ├── replay.py                  # claims SQLite durables (Fase 8)
+│   ├── approval.py                # contrato de presentación de aprobaciones
+│   ├── approval_cli.py            # MENTORKIT · SECURITY GATE (Rich opcional)
+│   ├── approval_store.py          # ledger ODD de aprobaciones
+│   ├── broker.py                  # broker host-side de autorización
+│   ├── approve.py                 # CLI de aprobación foreground
+│   ├── requirements-ui.txt        # dependencia opcional Rich
 │   ├── lifecycle.py               # ciclo de ejecución cooperativo
 │   ├── models.py                  # contratos inmutables y validación
 │   ├── discovery.py               # fuentes e inventarios
