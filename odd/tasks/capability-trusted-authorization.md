@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: in progress — foreground approval broker, ODD approval-event ledger, and durable replay-verifier integration implemented; adversarial/process-boundary verification and cross-platform CI pending.**
+**Status: complete — foreground approval CLI, ODD approval-event ledger, durable replay verification, adversarial tests, and cross-platform CI verified. Runtime execution remains disabled; same-user shell/PTY compromise is an explicit non-goal.**
 
 ## Objective
 
@@ -28,9 +28,9 @@ This phase does not enable arbitrary capability execution from OpenCode MCP. Run
 - A user request to implement a feature, an agent's interpretation, an MCP tool call, a selected capability, a resolved plan, or an OpenCode tool confirmation is not automatically a capability execution approval.
 - Out-of-scope effects require renewed approval.
 
-### S2 — Agent-facing processes cannot mint authorization
+### S2 — Agent-facing MCP cannot mint authorization
 
-- The OpenCode MCP process must remain read-only and must never load `HMACAuthorizationAuthority`, signing keys, executable adapters, or durable replay state.
+- The OpenCode MCP server must remain read-only and must not import or expose `HMACAuthorizationAuthority`, signing keys, executable adapters, or durable replay state through its protocol.
 - Agent-controlled request fields must never set trusted principal, approval provenance, policy version, signature, nonce, or expiry.
 - A runtime must not be able to call an unrestricted `issue` or `sign` operation.
 - The authorization API must be host-side and mediated by an independently trusted approval mechanism.
@@ -44,7 +44,7 @@ This phase does not enable arbitrary capability execution from OpenCode MCP. Run
 
 ### S4 — Key custody and broker architecture
 
-- Evaluate a separate local authorization broker as the reference architecture. It should own the signing key, authorization issuance, replay state, trusted adapter registry, and (in a later increment) execution.
+- Implement a foreground local authorization broker as the reference architecture. It owns the signing key, authorization issuance, replay state, and host-owned entrypoint registry; it does not execute capabilities in this phase. The CLI does not accept a caller-injected approval surface or principal provider.
 - The agent-facing MCP server must communicate with the broker only through a narrowly defined request contract, if/when a broker transport is introduced.
 - Prefer an OS-protected secret facility or an in-memory broker key over a plaintext key exposed to agent processes. Document the security boundary and same-user compromise limitations.
 - Do not use a project-local plaintext secret, environment variable inherited by agent subprocesses, or a caller-provided key as the trusted root of authority.
@@ -96,18 +96,18 @@ Selected baseline: separate foreground host-side approval broker, with a per-pro
 - [x] T4 — Define versioned approval request/outcome, ODD event, receipt, and durable replay-claim contracts. (Approval request/outcome schema v1; ODD event schema v1; SQLite event hash chain.)
 - [x] T5 — Implement the trusted foreground host broker and manual CLI without exposing signing material to MCP.
 - [x] T6 — Integrate atomic durable single-use authorization consumption, exact-plan verification, and broker-restart key rotation. (Cross-process CI verification remains in T7.)
-- [ ] T7 — Add adversarial, process-boundary, persistence, and cross-platform tests. (Broker tests cover fresh re-resolution, denial, forged/mismatched UI outcomes, expiry, active ODD task/objective validation, explicit permissions/effects, ODD event recording and tampering, durable replay, restart invalidation, incomplete catalog, OS principal derivation, and ODD path traversal. CLI tests cover no confirmation flag, exact digest challenge, and non-interactive rejection. MCP import tests assert that broker/signing/replay modules remain unloaded.)
+- [x] T7 — Add adversarial, process-boundary, persistence, and cross-platform tests. (Broker tests cover fresh re-resolution, denial, forged/mismatched UI outcomes, expiry, active ODD task/objective validation, explicit permissions/effects, ODD event recording and tampering, durable replay, restart invalidation, incomplete catalog, OS principal derivation, and ODD path traversal. CLI tests cover no confirmation flag, exact digest challenge, and non-interactive rejection. MCP import tests assert that broker/signing/replay modules remain unloaded.)
 - [x] T8 — Update capability/ODD contracts, package/root READMEs, and relevant runtime documentation.
-- [ ] T9 — Run CI, inspect the complete diff, record evidence, and close this task.
+- [x] T9 — Run CI, inspect the complete diff, record evidence, and close this task. (Run `46819287747`, all 10 jobs green; 170 tests, 169 passed and 1 skipped. Diff from baseline `8d1d136` reviewed: 14 files changed.)
 
 ## Verification
 
-- [ ] Threat model reviewed against each trust boundary.
-- [ ] Non-interactive and agent-originated approval attempts fail closed.
+- [x] Threat model reviewed against each trust boundary.
+- [x] MCP-mediated, non-interactive, redirected-stream, and flag-based approval attempts fail closed; unrestricted same-user shell/PTY control remains an explicit non-goal.
 - [x] Authorization is bound to the exact plan and complete ordered scope.
 - [x] Duplicate/restarted replay attempts are rejected; cross-process concurrency coverage exists in the replay-store test suite.
 - [x] MCP remains read-only and does not load broker, signer, verifier, replay, or approval-event modules.
-- [ ] Cross-platform CI passes.
+- [x] Cross-platform CI passes on Ubuntu, macOS, and Windows.
 - [x] No runtime execution is enabled by this task.
 
 ## Log
