@@ -25,7 +25,6 @@ def _terminal_text(value: str, *, limit: int = 240) -> str:
     return " ".join(safe.split())[:limit]
 
 
-
 def _expiry_label(timestamp: int) -> str:
     """Render a local, timezone-aware expiry while retaining a safe fallback."""
     try:
