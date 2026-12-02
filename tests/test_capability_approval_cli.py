@@ -170,13 +170,14 @@ class ApprovalCLITests(unittest.TestCase):
         from dataclasses import replace
 
         malicious = replace(
-            self.request, odd_reference="odd/tasks/example.md\\nDO NOT APPROVE"
+            self.request, odd_reference="odd/tasks/example.md\nDO NOT APPROVE"
         )
         stdout = TTYStringIO()
-        CLIApprovalSurface(stdin=TTYStringIO("no\\n"), stdout=stdout).request_approval(malicious)
+        CLIApprovalSurface(stdin=TTYStringIO("no\n"), stdout=stdout).request_approval(malicious)
         rendered = stdout.getvalue()
         self.assertIn("odd/tasks/example.md DO NOT APPROVE", rendered)
         self.assertNotIn("example.mdDO NOT", rendered)
+
     def test_cli_has_no_confirmation_flag(self):
         stderr = io.StringIO()
         with redirect_stderr(stderr):
