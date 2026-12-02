@@ -101,14 +101,14 @@ class CLIApprovalSurface(ApprovalSurface):
         metadata = Table.grid(padding=(0, 1))
         metadata.add_column(style="dim", no_wrap=True)
         metadata.add_column(overflow="fold")
-        metadata.add_row("ODD scope", Text(_terminal_text(request.odd_reference, limit=256)))
+        metadata.add_row("ODD scope:", Text(_terminal_text(request.odd_reference, limit=256)))
         if request.odd_summary:
-            metadata.add_row("ODD task", Text(_terminal_text(request.odd_summary, limit=512)))
-        metadata.add_row("Principal", Text(_terminal_text(request.principal, limit=256)))
-        metadata.add_row("Policy", Text(_terminal_text(request.policy_version, limit=128)))
-        metadata.add_row("Request", Text(_terminal_text(request.request_id, limit=128)))
-        metadata.add_row("Expires (Unix)", str(request.expires_at))
-        metadata.add_row("Plan SHA-256", request.plan_digest)
+            metadata.add_row("ODD task:", Text(_terminal_text(request.odd_summary, limit=512)))
+        metadata.add_row("Principal:", Text(_terminal_text(request.principal, limit=256)))
+        metadata.add_row("Policy:", Text(_terminal_text(request.policy_version, limit=128)))
+        metadata.add_row("Request:", Text(_terminal_text(request.request_id, limit=128)))
+        metadata.add_row("Expires (Unix):", str(request.expires_at))
+        metadata.add_row("Plan SHA-256:", request.plan_digest)
         metadata.add_row("Input values:", "REDACTED (metadata only)")
 
         scope_panels = []
@@ -116,18 +116,18 @@ class CLIApprovalSurface(ApprovalSurface):
             details = Table.grid(padding=(0, 1))
             details.add_column(style="dim", no_wrap=True)
             details.add_column(overflow="fold")
-            details.add_row("Capability", Text(_terminal_text(item.capability_id, limit=192)))
-            details.add_row("Purpose", Text(_terminal_text(item.description, limit=512)))
-            details.add_row("Version / source", Text(
+            details.add_row("Capability:", Text(_terminal_text(item.capability_id, limit=192)))
+            details.add_row("Purpose:", Text(_terminal_text(item.description, limit=512)))
+            details.add_row("Version / source:", Text(
                 f"{_terminal_text(item.version, limit=64)} / {_terminal_text(item.source, limit=128)}"
             ))
-            details.add_row("Descriptor SHA-256", item.descriptor_fingerprint)
-            details.add_row("Adapter / entrypoint", Text(
+            details.add_row("Descriptor SHA-256:", item.descriptor_fingerprint)
+            details.add_row("Adapter / entrypoint:", Text(
                 f"{_terminal_text(item.adapter, limit=128)} / {_terminal_text(item.entrypoint_key, limit=128)}"
             ))
-            details.add_row("Permissions", Text(self._list(item.permissions)))
-            details.add_row("Effects", Text(self._list(item.effects)))
-            details.add_row("Outputs", Text(self._list(tuple(
+            details.add_row("Permissions:", Text(self._list(item.permissions)))
+            details.add_row("Effects:", Text(self._list(item.effects)))
+            details.add_row("Outputs:", Text(self._list(tuple(
                 f"{name}:{kind}" for name, kind in item.outputs
             ))))
             if item.inputs:
@@ -138,7 +138,7 @@ class CLIApprovalSurface(ApprovalSurface):
                         f"[{_terminal_text(field.value_type, limit=32)}; "
                         f"length={field.length}; fingerprint={field.fingerprint[:12]}]"
                     )
-                details.add_row("Inputs", Text("\n".join(disclosures)))
+                details.add_row("Inputs:", Text("\n".join(disclosures)))
             scope_panels.append(Panel(
                 details,
                 title=Text(f"SCOPE {index:02d} · {_terminal_text(item.name, limit=160)}", style="bold"),
