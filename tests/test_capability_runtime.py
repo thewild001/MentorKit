@@ -154,7 +154,13 @@ class OpenCodeCapabilityBridgeTests(unittest.TestCase):
             "import sys; import capabilities.runtime; "
             "assert 'capabilities.execution' not in sys.modules; "
             "assert 'capabilities.lifecycle' not in sys.modules; "
-            "assert 'capabilities.evidence' not in sys.modules"
+            "assert 'capabilities.evidence' not in sys.modules; "
+            "assert 'capabilities.replay' not in sys.modules; "
+            "assert 'capabilities.approval' not in sys.modules; "
+            "assert 'capabilities.approval_cli' not in sys.modules; "
+            "assert 'capabilities.approval_store' not in sys.modules; "
+            "assert 'capabilities.broker' not in sys.modules; "
+            "assert 'capabilities.approve' not in sys.modules"
         )
         completed = subprocess.run(
             [sys.executable, "-c", script],

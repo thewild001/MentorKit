@@ -106,7 +106,7 @@ Selected baseline: separate foreground host-side approval broker, with a per-pro
 - [ ] Non-interactive and agent-originated approval attempts fail closed.
 - [x] Authorization is bound to the exact plan and complete ordered scope.
 - [x] Duplicate/restarted replay attempts are rejected; cross-process concurrency coverage exists in the replay-store test suite.
-- [ ] MCP remains read-only and has no signing or execution authority.
+- [x] MCP remains read-only and does not load broker, signer, verifier, replay, or approval-event modules.
 - [ ] Cross-platform CI passes.
 - [x] No runtime execution is enabled by this task.
 
