@@ -10,7 +10,7 @@ The contract is normative. Phase 1 implements descriptor validation, immutable i
 
 ## Authorization maturity and trusted boundary
 
-The current `HMACAuthorizationAuthority` is a low-level host-side signer, not an ODD approval integration. Its `principal`, `policy_version`, and `approval_reference` arguments are caller-supplied metadata and must not be interpreted as proof of human identity or approval. `HMACAuthorizationVerifier` currently consumes decisions only in process memory; it does not provide durable cross-process replay protection. The OpenCode MCP process must not instantiate either authority or verifier for agent-facing authorization.
+The current `HMACAuthorizationAuthority` is a low-level host-side signer, not an ODD approval integration. Its `principal`, `policy_version`, and `approval_reference` arguments are caller-supplied metadata and must not be interpreted as proof of human identity or approval. `HMACAuthorizationVerifier` currently consumes decisions only in process memory; it does not provide durable cross-process replay protection. The OpenCode MCP process must not load or instantiate either authority or verifier for agent-facing authorization. The package root defers execution, lifecycle, and evidence modules through lazy exports so importing the read-only runtime does not load privileged execution code.
 
 The planned trusted host boundary is specified in [the authorization threat model and architecture decision](AUTHORIZATION-THREAT-MODEL.md) and tracked in [the ODD task](../odd/tasks/capability-trusted-authorization.md). Until that work is implemented and verified, no runtime may mint an execution authorization or expose capability execution. A resolved plan remains non-authorizing.
 
