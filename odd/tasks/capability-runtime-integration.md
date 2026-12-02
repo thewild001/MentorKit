@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: in progress — architecture and OpenCode reference adapter.**
+**Status: complete — OpenCode read-only reference adapter implemented and cross-platform CI passed.**
 
 ## Objective
 
@@ -66,8 +66,16 @@ This is a deliberate security boundary, not a temporary success claim. A later e
 - [x] T5 — Add protocol, domain, security-boundary, and cross-platform conformance tests.
 - [x] T6 — Add opt-in OpenCode MCP configuration/verification without overwriting user settings.
 - [x] T7 — Update capability contract, package README, root README, and runtime documentation.
-- [ ] T8 — Run all applicable unit, integration, and platform CI checks; inspect the final diff.
-- [ ] T9 — Record commit and CI evidence; close this ODD task.
+- [x] T8 — Run all applicable unit, integration, and platform CI checks; inspect the final diff.
+- [x] T9 — Record commit and CI evidence; close this ODD task.
+
+## Verification evidence
+
+- Implementation head: `9827f07ba5625fa6b547eca0d14a29c4b76ad9f5`.
+- GitHub Actions: [run 46800244467](https://github.com/thewild001/MentorKit/actions/runs/46800244467) — success across all ten jobs.
+- Ubuntu unit suite: 140 tests, 139 passed, 1 intentionally skipped.
+- MCP subprocess smoke passed on Ubuntu, macOS, and Windows.
+- Six selective context installation jobs and Windows selective installation passed.
 
 ## Verification
 
