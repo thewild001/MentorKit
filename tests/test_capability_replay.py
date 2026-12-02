@@ -108,6 +108,19 @@ class DurableAuthorizationReplayTests(unittest.TestCase):
             self.assertFalse(errors)
             self.assertEqual(sorted(results), [False, True])
 
+    def test_symlink_database_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "target.sqlite3"
+            link = root / "link.sqlite3"
+            target.touch()
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks unavailable on this platform")
+            with self.assertRaisesRegex(ValueError, "cannot be a symlink"):
+                SQLiteAuthorizationClaimStore(link)
+
     def test_in_memory_database_is_rejected(self):
         with self.assertRaises(ValueError):
             SQLiteAuthorizationClaimStore(":memory:")
