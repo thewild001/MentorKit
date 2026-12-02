@@ -1,0 +1,126 @@
+# Trusted ODD Authorization Boundary — Phase 8
+
+## Status
+
+**Status: planned — architecture decision and security contract required before implementation.**
+
+## Objective
+
+Define and implement a trusted host-side authorization boundary between ODD and the capability executor. The boundary must ensure that an agent runtime can request work and inspect a resolved plan, but cannot mint approval, access signing material, forge approval provenance, or replay an authorization.
+
+This phase does not enable arbitrary capability execution from OpenCode MCP. Runtime execution remains closed until the broker and its security properties are verified.
+
+## Context and observed gaps
+
+- Phase 3 provides `HMACAuthorizationAuthority` and `HMACAuthorizationVerifier`; the authority accepts caller-supplied `principal`, `policy_version`, and `approval_reference`. These strings are metadata, not proof that ODD or a human actually approved the operation.
+- Replay protection currently lives in an in-memory set inside one verifier instance. It does not survive process restart and does not coordinate multiple processes.
+- The OpenCode MCP server is intentionally read-only and must not receive a signing authority, key, or executable adapter registry.
+- ODD defines user intent and scope authorization, but it does not currently define a machine-verifiable approval event or an approval transport for capability execution.
+- A process running as the same OS user cannot be made cryptographically isolated from that user's other processes by a file permission alone. The design must not claim protection against a compromised same-user host.
+
+## Specs
+
+### S1 — ODD is the only policy authority
+
+- Authorization must derive from an explicit ODD approval event for a concrete resolved plan.
+- The approval must bind to the exact plan digest and the complete ordered scope: capability IDs, adapter IDs, entrypoint keys, permissions, and effects.
+- Approval is single-use, short-lived, and limited to the declared plan.
+- A user request to implement a feature, an agent's interpretation, an MCP tool call, a selected capability, a resolved plan, or an OpenCode tool confirmation is not automatically a capability execution approval.
+- Out-of-scope effects require renewed approval.
+
+### S2 — Agent-facing processes cannot mint authorization
+
+- The OpenCode MCP process must remain read-only and must never load `HMACAuthorizationAuthority`, signing keys, executable adapters, or durable replay state.
+- Agent-controlled request fields must never set trusted principal, approval provenance, policy version, signature, nonce, or expiry.
+- A runtime must not be able to call an unrestricted `issue` or `sign` operation.
+- The authorization API must be host-side and mediated by an independently trusted approval mechanism.
+
+### S3 — Trusted approval interaction
+
+- Design an explicit human-visible approval step that presents a bounded, unambiguous summary of the exact plan, inputs classification, permissions, effects, and target entrypoints before confirmation.
+- Approval must require a deliberate affirmative action by the human at the trusted host boundary; non-interactive calls, piped input, agent-generated strings, and default/implicit confirmations must fail closed.
+- The approval record must identify the ODD task or authorized scope and the human principal using a trustworthy source, not arbitrary agent-supplied strings.
+- If the current OpenCode/runtime APIs cannot provide a verifiable human approval event, do not pretend they can. Keep the operation host-side and interactive until a supported approval transport is proven.
+
+### S4 — Key custody and broker architecture
+
+- Evaluate a separate local authorization broker as the reference architecture. It should own the signing key, authorization issuance, replay state, trusted adapter registry, and (in a later increment) execution.
+- The agent-facing MCP server must communicate with the broker only through a narrowly defined request contract, if/when a broker transport is introduced.
+- Prefer an OS-protected secret facility or an in-memory broker key over a plaintext key exposed to agent processes. Document the security boundary and same-user compromise limitations.
+- Do not use a project-local plaintext secret, environment variable inherited by agent subprocesses, or a caller-provided key as the trusted root of authority.
+- Avoid opening a network listener. If IPC is required, use local OS IPC with restrictive access controls, authenticated peer identity where supported, bounded messages, and explicit protocol versioning.
+- Do not introduce a broker daemon or dependency until the threat model and lifecycle/installation impact are justified.
+
+### S5 — Durable replay protection
+
+- Replace process-local-only replay tracking for broker-authorized operations with an atomic durable claim, scoped to a unique authorization ID/nonce.
+- Claim must be committed before the first external side effect. Concurrent duplicate claims must result in exactly one winner.
+- Expired, denied, malformed, wrong-plan, wrong-scope, wrong-policy-version, and previously consumed decisions must fail closed.
+- The durable store must use explicit storage location, transactions, schema versioning, and corruption handling.
+- State guarantees precisely: at-most-once authorization consumption is not exactly-once external effects; crash-after-claim may require manual recovery and must not silently replay.
+- Test process restart, concurrent claim races, tampering/corruption, clock boundaries, and crash windows.
+
+### S6 — Execution remains separately gated
+
+- This phase may implement authorization issuance/verification and durable consumption, but must not enable an agent-facing `execute` MCP tool by default.
+- Do not ship real external execution adapters as part of the authorization broker foundation.
+- The existing recording adapter remains the only default test adapter.
+- Any later runtime execution integration requires a separate ODD task, per-adapter threat model, permissions enforcement, and end-to-end tests.
+
+### S7 — Backward compatibility and migration
+
+- Preserve existing host-side APIs where safe, but clearly mark direct construction/use of `HMACAuthorizationAuthority` as a low-level trusted-host primitive, not an ODD approval integration.
+- Do not silently reinterpret legacy `approval_reference` strings as trusted approval evidence.
+- Version authorization payloads and durable replay schema explicitly.
+- Document migration behavior for existing tests and any persisted data (currently replay state is in-memory only).
+
+### S8 — Verification and documentation
+
+- Add threat-model and abuse-case tests covering agent forgery, untrusted principal/provenance, replay, concurrency, restart, tampering, and non-interactive approval.
+- Verify that the MCP process cannot import or instantiate signing authority or execution adapters.
+- Update `capabilities/CONTRACT.md`, `capabilities/README.md`, root `README.md`, and runtime/installer docs to state the real security boundary and supported lifecycle.
+- Run cross-platform CI (Ubuntu, macOS, Windows) and inspect the final diff.
+- Keep all runtime execution paths closed unless a subsequent task explicitly authorizes and verifies them.
+
+## Architecture decision to resolve during Explore
+
+Compare at least these approaches before implementation:
+
+1. **In-process host callback:** smallest surface, but only safe if the runtime can supply a verifiable human approval event and keep authority outside the agent-facing process.
+2. **Interactive local broker:** separate trusted host process, human approval in its own TTY/UI, key held by the broker, and durable replay store. This is the leading candidate, subject to IPC, lifecycle, OS support, and human identity constraints.
+3. **OS-native authorization service:** stronger key custody where supported, but likely introduces platform-specific implementations and dependencies.
+
+Do not select an approach solely for implementation convenience. State which attacker each approach resists and which same-user/host compromise cases remain out of scope.
+
+## Tasks
+
+- [ ] T1 — Reconcile ODD authorization semantics, capability executor behavior, MCP process boundary, and installer lifecycle.
+- [ ] T2 — Produce a threat model with assets, trust boundaries, attackers, abuse cases, and explicit non-goals.
+- [ ] T3 — Compare approval transport and key-custody options; record the selected architecture and rejected alternatives.
+- [ ] T4 — Define versioned approval, authorization, and durable replay-claim contracts.
+- [ ] T5 — Implement the trusted host authorization broker or the safer justified alternative, without exposing signing material to MCP.
+- [ ] T6 — Implement atomic durable single-use authorization consumption and restart/concurrency protections.
+- [ ] T7 — Add adversarial, process-boundary, persistence, and cross-platform tests.
+- [ ] T8 — Update capability/ODD contracts and all affected READMEs and installer documentation.
+- [ ] T9 — Run CI, inspect the complete diff, record evidence, and close this task.
+
+## Verification
+
+- [ ] Threat model reviewed against each trust boundary.
+- [ ] Non-interactive and agent-originated approval attempts fail closed.
+- [ ] Authorization is bound to the exact plan and complete ordered scope.
+- [ ] Duplicate/concurrent/restarted replay attempts cannot consume the same authorization twice.
+- [ ] MCP remains read-only and has no signing or execution authority.
+- [ ] Cross-platform CI passes.
+- [ ] No runtime execution is enabled by this task.
+
+## Log
+
+L1. Initial exploration confirms that the current HMAC authority is a low-level signer, not proof of ODD approval; verifier replay tracking is process-local. ODD currently describes user intent authorization but has no machine-verifiable approval event contract.
+
+## Delivery
+
+- Status: active
+- Branch: `feat/capability-runtime-integration`
+- Review candidate: pending
+- Next step: complete threat model and architecture decision before implementation
