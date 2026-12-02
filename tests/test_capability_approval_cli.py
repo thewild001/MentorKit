@@ -40,7 +40,7 @@ class ApprovalCLITests(unittest.TestCase):
         )
 
     def test_exact_digest_challenge_approves_ui_request(self):
-        stdin = TTYStringIO(f"APPROVE {self.digest[:12]}\\n")
+        stdin = TTYStringIO(f"APPROVE {self.digest[:12]}\n")
         stdout = TTYStringIO()
         outcome = CLIApprovalSurface(stdin=stdin, stdout=stdout).request_approval(self.request)
         self.assertTrue(outcome.approved)
@@ -50,13 +50,13 @@ class ApprovalCLITests(unittest.TestCase):
 
     def test_wrong_phrase_denies(self):
         outcome = CLIApprovalSurface(
-            stdin=TTYStringIO("yes\\n"), stdout=TTYStringIO()
+            stdin=TTYStringIO("yes\n"), stdout=TTYStringIO()
         ).request_approval(self.request)
         self.assertFalse(outcome.approved)
 
     def test_non_interactive_stdin_fails_closed(self):
         outcome = CLIApprovalSurface(
-            stdin=io.StringIO(f"APPROVE {self.digest[:12]}\\n"),
+            stdin=io.StringIO(f"APPROVE {self.digest[:12]}\n"),
             stdout=TTYStringIO(),
         ).request_approval(self.request)
         self.assertFalse(outcome.approved)
@@ -64,7 +64,7 @@ class ApprovalCLITests(unittest.TestCase):
 
     def test_non_interactive_stdout_fails_closed(self):
         outcome = CLIApprovalSurface(
-            stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\\n"),
+            stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\n"),
             stdout=io.StringIO(),
         ).request_approval(self.request)
         self.assertFalse(outcome.approved)
@@ -80,10 +80,10 @@ class ApprovalCLITests(unittest.TestCase):
         malicious = ApprovalRequest(
             schema_version=1,
             request_id="req-123",
-            odd_reference="odd\\x1b[2J/tasks/example.md",
+            odd_reference="odd\x1b[2J/tasks/example.md",
             plan_digest=self.digest,
             scope=(ApprovalScopeItem(
-                capability_id="repo:\\x1b[31minspect",
+                capability_id="repo:\x1b[31minspect",
                 version="1.2.3",
                 adapter="host-readonly",
                 entrypoint_key="inspect",
@@ -93,9 +93,9 @@ class ApprovalCLITests(unittest.TestCase):
         )
         stdout = TTYStringIO()
         CLIApprovalSurface(
-            stdin=TTYStringIO("no\\n"), stdout=stdout
+            stdin=TTYStringIO("no\n"), stdout=stdout
         ).request_approval(malicious)
-        self.assertNotIn("\\x1b", stdout.getvalue())
+        self.assertNotIn("\x1b", stdout.getvalue())
         self.assertIn("repo:[31minspect", stdout.getvalue())
 
     def test_contract_rejects_oversized_scope(self):

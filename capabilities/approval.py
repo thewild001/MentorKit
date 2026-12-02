@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import re
+from typing import Protocol
 
 
-_DIGEST = re.compile(r"[0-9a-f]{64}\\Z")
+_DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,11 +98,11 @@ class ApprovalOutcome:
         _bounded_text("outcome reason", self.reason, 160)
 
 
-class ApprovalSurface:
+class ApprovalSurface(Protocol):
     """Presentation port implemented by trusted host-side interaction adapters."""
 
     def request_approval(self, request: ApprovalRequest) -> ApprovalOutcome:
-        raise NotImplementedError
+        ...
 
 
 def _bounded_text(label: str, value: str, limit: int) -> None:
