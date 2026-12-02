@@ -15,9 +15,6 @@ from .resolution import (
     ResolutionResult, ResolvedCapability, ResolvedEntrypoint,
     TrustedEntrypointRegistry, compute_plan_digest,
 )
-from .evidence import (
-    EvidenceIntegrityError, EvidenceReceipt, FeedbackReceipt, SQLiteEvidenceStore,
-)
 
 import importlib
 
@@ -26,6 +23,9 @@ _EXECUTION_EXPORTS = {
     "ExecutionFailure", "ExecutionFailureCode", "ExecutionResult", "ExecutionScope",
     "ExecutionStatus", "ExecutionStepResult", "HMACAuthorizationAuthority",
     "HMACAuthorizationVerifier", "RecordingExecutionAdapter",
+}
+_EVIDENCE_EXPORTS = {
+    "EvidenceIntegrityError", "EvidenceReceipt", "FeedbackReceipt", "SQLiteEvidenceStore",
 }
 _LIFECYCLE_EXPORTS = {
     "CancellationToken", "CapabilityLifecycleExecutor", "ExecutionContext",
@@ -38,6 +38,9 @@ def __getattr__(name: str):
     """Load privileged execution code only when a host explicitly requests it."""
     if name in _EXECUTION_EXPORTS:
         module = importlib.import_module(".execution", __name__)
+        return getattr(module, name)
+    if name in _EVIDENCE_EXPORTS:
+        module = importlib.import_module(".evidence", __name__)
         return getattr(module, name)
     if name in _LIFECYCLE_EXPORTS:
         module = importlib.import_module(".lifecycle", __name__)
