@@ -57,6 +57,13 @@ class EvidenceTests(unittest.TestCase):
             verifier=self.verifier, now=1010,
         )
 
+    def test_descriptor_output_contract_is_fingerprinted(self):
+        original = self.plan.steps[0]
+        altered_step = __import__("dataclasses").replace(original, outputs=(("count", "string"), ("ok", "boolean")))
+        altered = __import__("dataclasses").replace(self.plan, steps=(altered_step,))
+        from capabilities.resolution import compute_plan_digest
+        self.assertNotEqual(compute_plan_digest(self.plan), compute_plan_digest(altered))
+
     def test_declared_output_is_validated_and_only_digest_is_persisted(self):
         result = self.run_execution({"count": 3, "ok": True})
         self.assertTrue(result.success)
@@ -126,6 +133,17 @@ class EvidenceTests(unittest.TestCase):
                     store._db.execute("DELETE FROM evidence_events")
                 with self.assertRaises(Exception):
                     store._db.execute("UPDATE executions SET terminal_state='FAILED'")
+
+    def test_feedback_chain_detects_removal_of_last_record(self):
+        result = self.run_execution({"count": 1, "ok": True})
+        with tempfile.TemporaryDirectory() as tmp:
+            with SQLiteEvidenceStore(str(Path(tmp) / "evidence.sqlite")) as store:
+                store.append_execution(result, self.plan)
+                store.append_feedback(result.execution_id, actor="reviewer", category="useful", rationale="Good")
+                store._db.execute("DROP TRIGGER feedback_no_delete")
+                store._db.execute("DELETE FROM feedback")
+                with self.assertRaises(EvidenceIntegrityError):
+                    store.verify_feedback_chain()
 
     def test_feedback_rejects_unbounded_or_unknown_values(self):
         result = self.run_execution({"count": 1, "ok": True})

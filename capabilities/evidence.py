@@ -79,6 +79,12 @@ class SQLiteEvidenceStore:
                 record_hash TEXT NOT NULL,
                 PRIMARY KEY (execution_id, sequence)
             );
+            CREATE TABLE IF NOT EXISTS feedback_chain_state (
+                singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+                record_count INTEGER NOT NULL,
+                final_hash TEXT NOT NULL
+            );
+            INSERT OR IGNORE INTO feedback_chain_state VALUES (1, 0, '0000000000000000000000000000000000000000000000000000000000000000');
             CREATE TABLE IF NOT EXISTS feedback (
                 feedback_id TEXT PRIMARY KEY,
                 execution_id TEXT NOT NULL REFERENCES executions(execution_id),
@@ -230,6 +236,10 @@ class SQLiteEvidenceStore:
                 "INSERT INTO feedback VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (feedback_id, execution_id, actor, category, rationale, previous, record_hash),
             )
+            self._db.execute(
+                "UPDATE feedback_chain_state SET record_count=record_count+1, final_hash=? WHERE singleton=1",
+                (record_hash,),
+            )
             self._db.execute("COMMIT")
         except Exception:
             self._db.execute("ROLLBACK")
@@ -241,6 +251,11 @@ class SQLiteEvidenceStore:
             "SELECT feedback_id, execution_id, actor, category, rationale, previous_hash, record_hash FROM feedback ORDER BY rowid"
         ).fetchall()
         previous = "0" * 64
+        state = self._db.execute(
+            "SELECT record_count, final_hash FROM feedback_chain_state WHERE singleton=1"
+        ).fetchone()
+        if state is None or state[0] != len(rows):
+            raise EvidenceIntegrityError("feedback event count mismatch")
         for row in rows:
             feedback_id, execution_id, actor, category, rationale, previous_hash, record_hash = row
             if previous_hash != previous:
@@ -252,6 +267,8 @@ class SQLiteEvidenceStore:
             if _digest(previous + payload) != record_hash:
                 raise EvidenceIntegrityError("feedback record hash mismatch")
             previous = record_hash
+        if previous != state[1]:
+            raise EvidenceIntegrityError("feedback final hash mismatch")
         return len(rows)
 
     def list_feedback(self, execution_id: str) -> tuple[FeedbackReceipt, ...]:
