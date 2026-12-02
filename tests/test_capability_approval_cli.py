@@ -78,6 +78,24 @@ class ApprovalCLITests(unittest.TestCase):
         self.assertIn("Effects", rendered)
         self.assertIn("APPROVE", rendered)
 
+    def test_plain_fallback_works_without_rich(self):
+        import builtins
+        real_import = builtins.__import__
+
+        def import_without_rich(name, *args, **kwargs):
+            if name == "rich" or name.startswith("rich."):
+                raise ImportError("Rich intentionally unavailable in this test")
+            return real_import(name, *args, **kwargs)
+
+        stdout = TTYStringIO()
+        with unittest.mock.patch("builtins.__import__", side_effect=import_without_rich):
+            outcome = CLIApprovalSurface(
+                stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\\n"), stdout=stdout
+            ).request_approval(self.request)
+        self.assertTrue(outcome.approved)
+        self.assertIn("MENTORKIT · SECURITY GATE", stdout.getvalue())
+        self.assertIn("Plan SHA-256", stdout.getvalue())
+
     def test_expired_request_is_denied_before_prompt(self):
         import dataclasses
         expired = dataclasses.replace(self.request, expires_at=1)
