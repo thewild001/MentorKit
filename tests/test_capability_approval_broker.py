@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -123,6 +124,21 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             self.assertEqual(failure.code.value, "AUTHORIZATION_INVALID")
         finally:
             second.close()
+
+    def test_expired_confirmation_is_recorded_as_denied(self):
+        broker = self._broker(FakeApprovalSurface())
+        try:
+            with patch("capabilities.broker.time.time", side_effect=[1000, 1200]):
+                result = broker.approve(self._command())
+            self.assertFalse(result.approved)
+            self.assertIsNone(result.authorization)
+            row = broker.event_store._db.execute(
+                "SELECT payload FROM odd_approval_events WHERE event_id=?",
+                (result.event.event_id,),
+            ).fetchone()
+            self.assertEqual(json.loads(row[0])["decision"], "denied")
+        finally:
+            broker.close()
 
     def test_denial_is_persisted_without_authorization(self):
         broker = self._broker(FakeApprovalSurface(approve=False))

@@ -293,6 +293,8 @@ class CapabilityApprovalBroker:
         if outcome.request_id != request_id or outcome.plan_digest != plan.plan_id:
             outcome = ApprovalOutcome(request_id, plan.plan_id, False, "approval result did not match the current request")
         created_at = int(time.time())
+        if outcome.approved and request.expires_at <= created_at:
+            outcome = ApprovalOutcome(request_id, plan.plan_id, False, "approval request expired before grant issuance")
         payload = {
             "schema_version": SQLiteODDApprovalEventStore.SCHEMA_VERSION,
             "event_type": "odd.capability.approval",
