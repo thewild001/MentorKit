@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: Phases 1–5 implemented; intelligent ranking and runtime integration remain proposed.**
+**Status: Phases 1–6 implemented; runtime integration remains proposed.**
 
 This document defines the runtime-neutral contract for reusable capabilities in MentorKit. It is subordinate to [the ODD core contract](../odd/CONTRACT.md), consumes repository knowledge as defined by [the Codebase Knowledge Contract](../odd/knowledge/CONTRACT.md), and may use the optional skills catalog at [`.mentor/skills/REGISTRY.md`](../.mentor/skills/REGISTRY.md).
 
@@ -349,7 +349,7 @@ Implementation proceeds in independently reviewable phases:
 | 3. Execution interface | Plan digest verification, plan-scoped signed authorization, one-time verifier, adapter protocol, structured outcomes, and recording adapter. | Implemented: all preflight checks fail closed; no adapter invocation without a valid, unexpired, matching, unconsumed authorization. |
 | 4. Execution lifecycle | State machine, cooperative timeout/cancellation, bounded retry policy, idempotency boundaries. | Implemented: invalid transitions rejected; one monotonic deadline; retries require explicit idempotency and adapter support. |
 | 5. Evidence and feedback | Correlation, provenance, flat output contracts, redacted SQLite evidence, integrity verification, attributable feedback. | Implemented: output contracts are bound to plans; local evidence is transactional and hash-chained; feedback is append-only and cannot mutate policy/capability state. |
-| 6. Intelligent ranking | Optional contextual ranking signals and feedback-derived relevance. | Hard filters remain deterministic; ranking is explainable and cannot authorize. |
+| 6. Intelligent ranking | Optional contextual ranking signals and verified capability-targeted feedback. | Implemented: deterministic, bounded, explainable ranking modifies candidate order only; legacy execution-level feedback is excluded. |
 | 7. Runtime integration | Incremental adapters for supported agents. | Contract conformance tests pass per runtime; unsupported guarantees are declared. |
 
 Do not implement all phases in one change. Each phase must update its ODD task, tests, relevant documentation, and README when user-facing behavior or architecture changes.
@@ -374,3 +374,26 @@ Changes to this contract are architectural changes. They require:
 4. review against ODD and runtime-adapter compatibility.
 
 A proposed capability must never redefine this contract through its own metadata or output.
+
+
+## 15. Intelligent ranking (Phase 6)
+
+Ranking is an optional, deterministic ordering layer applied only after the existing hard eligibility filters and lexical query-match requirement. It cannot add candidates, restore excluded candidates, change descriptors, grant trust, authorize, or execute.
+
+The selector accepts two optional inputs:
+
+- `SelectionRequest.preferred_tags`: explicit caller context. Each matching preferred tag contributes 10 integer points, capped at +30.
+- `RankingProfile`: immutable versioned aggregate counts. The supported profile is derived by `SQLiteEvidenceStore.ranking_profile()` after verifying the feedback hash chain and the referenced execution evidence.
+
+Only feedback that explicitly targets a capability contributes to its profile. Execution-level feedback without a capability target remains auditable but is not attributed to every capability in the execution. The target must appear in the terminal evidence for that execution and is included in the feedback hash-chain payload. Existing version-1 feedback records remain verifiable after the additive SQLite migration; new records use schema version 2.
+
+The scoring formula uses integer arithmetic:
+
+- Lexical relevance: 100 points per distinct matched query token.
+- Context: +10 per matching preferred tag, capped at +30.
+- Feedback: `numerator = useful - incorrect - incomplete - 2 × unsafe`; `adjustment = sign(numerator) × min(20, floor(20 × abs(numerator) / (4 + useful + incorrect + incomplete + unsafe)))`.
+- `other` feedback is retained for audit but does not affect ranking.
+
+The smoothing prior (4) and ±20 cap limit small-sample influence. Feedback never acts as a hard exclusion, including `unsafe`; it is only a bounded negative ranking signal. Explanations report matched terms, contextual tag matches, and aggregate feedback counts/adjustment. Actor identities and rationale text are not exposed to the ranking layer.
+
+Stable tie-breaking remains capability ID, version, then source. With no contextual tags and no ranking profile, the relative order remains the same as lexical-only selection. Ranking profile values are signals, not trusted policy; callers must obtain them from verified evidence where provenance matters.

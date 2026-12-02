@@ -1,6 +1,6 @@
 # Capability discovery, selection, resolution, authorized execution, and lifecycle
 
-This package implements Phases 1–5 of [the capability-system contract](CONTRACT.md). It is runtime-neutral and uses only the Python standard library. The execution and lifecycle interfaces are available to explicitly integrated callers but are not wired into the bootstrap installer or any agent runtime.
+This package implements Phases 1–6 of [the capability-system contract](CONTRACT.md). It is runtime-neutral and uses only the Python standard library. The execution and lifecycle interfaces are available to explicitly integrated callers but are not wired into the bootstrap installer or any agent runtime.
 
 ## Current boundary
 
@@ -9,7 +9,10 @@ Implemented:
 - explicit capability sources, provenance, and immutable inventory snapshots;
 - visible invalid-descriptor and source-failure diagnostics;
 - partial/unavailable inventory states and duplicate-identity conflict handling;
-- deterministic hard eligibility filters and relevance ranking;
+- deterministic hard eligibility filters and explainable lexical/contextual ranking;
+- optional preferred-tag context with a bounded additive score;
+- verified, capability-targeted feedback aggregates with a bounded, smoothed ranking adjustment;
+- backward-compatible SQLite feedback migration with legacy hash-chain verification;
 - strict dependency declarations and stable version-constraint evaluation;
 - dependency-graph resolution with cycle detection and stable topological ordering;
 - typed scalar input validation, defaults, enumerations, and bounds;
@@ -30,7 +33,7 @@ Not implemented:
 - hard preemption of non-cooperative adapters;
 - durable cross-process replay or idempotency storage;
 - rollback or exactly-once effect guarantees;
-- remote/distributed evidence storage, cross-process replay guarantees, or feedback-driven policy/ranking updates;
+- remote/distributed evidence storage, cross-process replay guarantees, or automatic feedback-driven policy updates;
 - automatic scanning of the skills registry or agent runtime directories.
 
 Discovery, selection, and resolution never invoke entrypoints, install dependencies, mutate the repository, access credentials, or authorize work. Execution requires a valid signed decision bound to the exact plan digest and complete ordered scope. The signing authority must be held only by trusted ODD/policy integration; creating a resolved plan never grants permission.
@@ -221,6 +224,31 @@ store.verify_feedback_chain()
 ```
 
 Allowed categories: useful, incorrect, incomplete, unsafe, other. Feedback requires an existing execution and is append-only. The rationale is caller-authored; do not include credentials, secrets, or sensitive payloads (the library bounds length but does not perform semantic secret detection). It is stored as an observation only: it cannot change descriptors, trust, policy, ranking, permissions, or authorization. No raw inputs, credentials, adapter summaries, exceptions, idempotency keys, or output payloads are written to evidence.
+
+## Intelligent ranking (Phase 6)
+
+Ranking is optional and only changes the order of candidates that already pass hard filters and lexical query matching. It cannot add candidates, bypass eligibility, authorize, or execute.
+
+Use caller-provided context and, where available, a verified profile from the evidence store:
+
+```python
+from capabilities import CapabilitySelector, SelectionRequest, SQLiteEvidenceStore
+
+with SQLiteEvidenceStore(".mentor/evidence.sqlite3") as store:
+    profile = store.ranking_profile()
+
+selection = CapabilitySelector().select(
+    inventory,
+    SelectionRequest(query="review", available_inputs=("diff",), preferred_tags=("quality",)),
+    ranking_profile=profile,
+)
+```
+
+Only feedback explicitly targeted to a capability contributes. Feedback about an entire execution without a target remains auditable but is excluded from ranking. The store verifies the feedback chain and each referenced execution before producing aggregate counts; actor identities and rationale text are not passed to the selector.
+
+Scoring is deterministic integer arithmetic: 100 points per matched query token; +10 per preferred-tag match (maximum +30); feedback adjustment bounded to ±20 and smoothed by a prior of 4. The numerator is useful − incorrect − incomplete − 2×unsafe. The other category is audit-only. Every applied signal appears in candidate reasons. Even unsafe feedback is only a ranking signal, never an eligibility exclusion.
+
+Legacy version-1 feedback rows remain verifiable after schema migration. New feedback rows use schema version 2 and bind the optional capability target into the hash chain.
 
 ## Selection semantics
 

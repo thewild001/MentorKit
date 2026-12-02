@@ -32,25 +32,25 @@ Improve candidate ordering with explicit, bounded contextual signals and verifie
 
 ## Acceptance criteria
 
-- [ ] E1 — Feedback records optionally identify a capability and validate it against the referenced execution evidence.
-- [ ] E2 — Feedback schema migration preserves existing databases and verifies legacy and new hash-chain records.
-- [ ] E3 — Evidence store exposes verified, immutable aggregate feedback signals by capability; execution-level feedback is excluded.
-- [ ] E4 — Selection requests support explicit preferred tags without changing hard eligibility.
-- [ ] E5 — Ranking profile is immutable, validated, versioned, and contains aggregate counts only.
-- [ ] E6 — Scoring is deterministic, integer-based, bounded, smoothed, and explainable.
-- [ ] E7 — Feedback cannot create or remove eligible candidates, alter authorization, or mutate descriptors/policy.
-- [ ] E8 — No-feedback/no-context behavior remains backward-compatible.
-- [ ] E9 — Tests cover migration, tampering, invalid targets, aggregation, bounds, tie-breaks, and eligibility isolation.
+- [x] E1 — Feedback records optionally identify a capability and validate it against the referenced execution evidence.
+- [x] E2 — Feedback schema migration preserves existing databases and verifies legacy and new hash-chain records.
+- [x] E3 — Evidence store exposes verified, immutable aggregate feedback signals by capability; execution-level feedback is excluded.
+- [x] E4 — Selection requests support explicit preferred tags without changing hard eligibility.
+- [x] E5 — Ranking profile is immutable, validated, versioned, and contains aggregate counts only.
+- [x] E6 — Scoring is deterministic, integer-based, bounded, smoothed, and explainable.
+- [x] E7 — Feedback cannot create or remove eligible candidates, alter authorization, or mutate descriptors/policy.
+- [x] E8 — No-feedback/no-context behavior remains backward-compatible.
+- [x] E9 — Tests cover migration, tampering, invalid targets, aggregation, bounds, tie-breaks, and eligibility isolation.
 - [ ] E10 — Contract, package guide, root README, and this ODD task are consistent.
 
 ## Tasks
 
-- [ ] T1 — Inspect existing selection, evidence, and model contracts; finalize compatibility design.
-- [ ] T2 — Add backward-compatible capability-targeted feedback and database migration.
-- [ ] T3 — Add verified feedback aggregation and immutable ranking profile.
-- [ ] T4 — Add explicit contextual preferences and deterministic explainable scoring.
-- [ ] T5 — Add adversarial and regression tests.
-- [ ] T6 — Update capability contract, package guide, and root README.
+- [x] T1 — Inspect existing selection, evidence, and model contracts; finalize compatibility design.
+- [x] T2 — Add backward-compatible capability-targeted feedback and database migration.
+- [x] T3 — Add verified feedback aggregation and immutable ranking profile.
+- [x] T4 — Add explicit contextual preferences and deterministic explainable scoring.
+- [x] T5 — Add adversarial and regression tests.
+- [x] T6 — Update capability contract, package guide, and root README.
 - [ ] T7 — Run cross-platform CI and inspect the final diff.
 - [ ] T8 — Record evidence and close this ODD task.
 
