@@ -374,7 +374,12 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             self.assertEqual(broker._recording_adapter.invocations, [])
             self.assertIn("SECURITY GATE", output.getvalue())
             self.assertIn("ACTION REVIEW", output.getvalue())
-            self.assertIn("human approval was not confirmed", result.approval.reason)
+            self.assertEqual(result.approval.reason, "human approval denied or unavailable")
+            event = broker._event_store._db.execute(
+                "SELECT payload FROM odd_approval_events WHERE event_id=?",
+                (result.approval.event.event_id,),
+            ).fetchone()
+            self.assertEqual(json.loads(event[0])["decision"], "denied")
             self.assertTrue(broker._event_store.verify_chain())
         finally:
             broker.close()
@@ -390,7 +395,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
         surface = CLIApprovalSurface(stdin=_FixedTTYInput(""), stdout=output)
         with patch("capabilities.broker.CLIApprovalSurface", return_value=surface), patch(
             "capabilities.broker.current_os_principal", return_value="test-os-user:1000"
-        ), patch("capabilities.broker.time.time", side_effect=[1000, 2000, 2000]):
+        ), patch("capabilities.broker.REQUEST_TTL_SECONDS", 0):
             broker = CapabilityApprovalBroker(
                 project_root=self.root,
                 catalog_dir=self.catalog,
@@ -402,8 +407,13 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
                 self.assertFalse(result.approval.approved)
                 self.assertIsNone(result.execution)
                 self.assertEqual(broker._recording_adapter.invocations, [])
-                self.assertIn("approval request has expired", result.approval.reason)
+                self.assertEqual(result.approval.reason, "human approval denied or unavailable")
                 self.assertEqual(output.getvalue(), "")
+                event = broker._event_store._db.execute(
+                    "SELECT payload FROM odd_approval_events WHERE event_id=?",
+                    (result.approval.event.event_id,),
+                ).fetchone()
+                self.assertEqual(json.loads(event[0])["decision"], "denied")
                 self.assertTrue(broker._event_store.verify_chain())
             finally:
                 broker.close()
