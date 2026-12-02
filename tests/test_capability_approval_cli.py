@@ -133,7 +133,7 @@ class ApprovalCLITests(unittest.TestCase):
         stderr = io.StringIO()
         with redirect_stderr(stderr):
             with self.assertRaises(SystemExit) as raised:
-                approval_cli_main(["--yes"])
+                approval_cli_main(["--entrypoints", "registry.json", "--request", "request.json", "--yes"])
         self.assertEqual(raised.exception.code, 2)
         self.assertIn("unrecognized arguments", stderr.getvalue())
 
