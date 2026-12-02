@@ -80,15 +80,15 @@ Add focused tests proving:
 
 ## Tasks
 
-- [ ] T1 — Inspect executor, broker, replay verifier, MCP import boundary, and current tests; confirm no contract conflict.
-- [ ] T2 — Implement the broker-owned recording-only approval/execution operation and structured result.
-- [ ] T3 — Add adversarial tests for denial, unsupported adapter, altered plan, replay, and redaction.
-- [ ] T4 — Update capability contract, capability guide, root README, and this ODD task.
+- [x] T1 — Inspected executor, broker, durable replay verifier, MCP import boundary, and current tests; confirmed the host-only handoff can reuse existing plan verification.
+- [x] T2 — Added `CapabilityApprovalBroker.approve_and_record()` and `BrokerRecordingExecutionResult`; the broker owns the sole recording adapter.
+- [x] T3 — Added focused tests for approved invocation, denial, unsupported adapter rejection before prompting, one-shot replay rejection, and raw-input redaction. Existing executor tests cover altered/invalid plan rejection.
+- [x] T4 — Updated the capability contract, capability guide, root README, and this ODD task.
 - [ ] T5 — Run focused and full tests, cross-platform CI, inspect final diff, and record evidence.
 
 ## Verification log
 
-Implementation and verification evidence will be appended here. A green test suite does not authorize real execution adapters or external effects.
+Implementation evidence: commits `f5fa201` (broker integration), `554565a` (focused tests), `aa72a94` (broker boundary documentation), `a44bf17` / `1832350` / `c380039` (contract and README updates). The broker method rejects unsupported adapter namespaces before showing the approval UI, uses only its internally constructed `RecordingExecutionAdapter`, and passes the durable verifier to `CapabilityExecutor`. Verification remains pending. A green test suite does not authorize real execution adapters or external effects.
 
 ## Delivery
 
