@@ -161,10 +161,15 @@ class CapabilitySelectionTests(unittest.TestCase):
         self.assertEqual(first.candidates, tuple(expected))
 
     def test_preferred_tags_only_change_order_not_eligibility(self):
-        request = SelectionRequest(query="quality review", available_inputs=("diff", "source"))
-        baseline = self.selector.select(self.inventory, request)
-        contextual = self.selector.select(self.inventory, SelectionRequest(
-            query="quality review", available_inputs=("diff", "source"), preferred_tags=("docs",)
+        local_inventory = DiscoveryProvider([StaticCapabilitySource("local", [
+            descriptor(),
+            descriptor(id="mentorkit:docs", name="Docs", description="Review documentation",
+                       kind="workflow", tags=["docs"], runtimes=[], required_inputs=[]),
+        ])]).discover().inventory
+        request = SelectionRequest(query="review", available_inputs=("diff",))
+        baseline = self.selector.select(local_inventory, request)
+        contextual = self.selector.select(local_inventory, SelectionRequest(
+            query="review", available_inputs=("diff",), preferred_tags=("docs",)
         ))
         self.assertEqual({x.descriptor.id for x in baseline.candidates}, {x.descriptor.id for x in contextual.candidates})
         self.assertEqual(contextual.candidates[0].descriptor.id, "mentorkit:docs")
@@ -173,14 +178,14 @@ class CapabilitySelectionTests(unittest.TestCase):
     def test_feedback_adjustment_is_bounded_and_explainable(self):
         profile = RankingProfile(feedback=(
             CapabilityFeedbackSignal("mentorkit:code-review", useful=1000),
-            CapabilityFeedbackSignal("mentorkit:docs", unsafe=1000),
+            CapabilityFeedbackSignal("mentorkit:universal", unsafe=1000),
         ))
         result = self.selector.select(self.inventory, SelectionRequest(
             query="quality review", available_inputs=("diff", "source")
         ), ranking_profile=profile)
         scores = {x.descriptor.id: x.score for x in result.candidates}
         self.assertLessEqual(scores["mentorkit:code-review"] - 200, 20)
-        self.assertGreaterEqual(scores["mentorkit:docs"] - 100, -20)
+        self.assertGreaterEqual(scores["mentorkit:universal"] - 200, -20)
         self.assertTrue(any("verified feedback" in reason for x in result.candidates for reason in x.reasons))
 
     def test_feedback_cannot_create_candidate_or_bypass_hard_filters(self):
