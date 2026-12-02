@@ -1,6 +1,6 @@
 # Capability Intelligent Ranking
 
-- Status: active
+- Status: complete
 - Phase: 6 — Intelligent ranking
 - Branch: `feat/capability-system-contract`
 - Parent work: `odd/tasks/capability-evidence-feedback.md`
@@ -41,7 +41,7 @@ Improve candidate ordering with explicit, bounded contextual signals and verifie
 - [x] E7 — Feedback cannot create or remove eligible candidates, alter authorization, or mutate descriptors/policy.
 - [x] E8 — No-feedback/no-context behavior remains backward-compatible.
 - [x] E9 — Tests cover migration, tampering, invalid targets, aggregation, bounds, tie-breaks, and eligibility isolation.
-- [ ] E10 — Contract, package guide, root README, and this ODD task are consistent.
+- [x] E10 — Contract, package guide, root README, and this ODD task are consistent.
 
 ## Tasks
 
@@ -51,8 +51,8 @@ Improve candidate ordering with explicit, bounded contextual signals and verifie
 - [x] T4 — Add explicit contextual preferences and deterministic explainable scoring.
 - [x] T5 — Add adversarial and regression tests.
 - [x] T6 — Update capability contract, package guide, and root README.
-- [ ] T7 — Run cross-platform CI and inspect the final diff.
-- [ ] T8 — Record evidence and close this ODD task.
+- [x] T7 — Run cross-platform CI and inspect the final diff.
+- [x] T8 — Record evidence and close this ODD task.
 
 ## Verification evidence
 
