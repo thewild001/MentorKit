@@ -435,6 +435,25 @@ def selected_clients():
             f"(válidos: {', '.join(MCP_CLIENTS)})")
     return wanted
 
+def _merge_capabilities_mcp(path, entry):
+    """Refreshes the launch command while preserving user-supplied bridge environment."""
+    data, error = _read_json_object(path)
+    if error:
+        return "error", error
+    mcp = data.get("mcp", {})
+    if mcp is not None and not isinstance(mcp, dict):
+        return "error", f"{path}: 'mcp' no es un objeto; no se modifica"
+    existing = (mcp or {}).get("mentorkit-capabilities")
+    if existing is not None and not isinstance(existing, dict):
+        return "error", f"{path}: 'mentorkit-capabilities' no es un objeto; no se modifica"
+    environment = (existing or {}).get("environment", {})
+    if not isinstance(environment, dict):
+        return "error", f"{path}: environment de capabilities MCP no es un objeto; no se modifica"
+    merged = dict(entry)
+    merged["environment"] = {**entry["environment"], **environment}
+    return _merge_json(path, "mcp", merged)
+
+
 def configure_capabilities_mcp():
     """Configures the read-only capability bridge in OpenCode without replacing other MCP entries."""
     if "opencode" not in selected_clients():
@@ -457,7 +476,7 @@ def configure_capabilities_mcp():
     }
     failed = 0
     for path in opencode_config_paths():
-        status, detail = _merge_json(path, "mcp", entry)
+        status, detail = _merge_capabilities_mcp(path, entry)
         log(f"  {'+' if status == 'ok' else 'x'} capabilities MCP: {detail}")
         failed += status != "ok"
     return 1 if failed else 0
