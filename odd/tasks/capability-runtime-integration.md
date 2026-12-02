@@ -84,7 +84,10 @@ Required:
 
 - Initial repository state: `feat/capability-system-contract` at `12d9a94fcfdc5c97bb8be09e6ffc5f54748bd0df`; 47 commits ahead of `main`, 0 behind.
 - Work is isolated on `feat/capability-runtime-integration`.
-- The existing executor has a plan-scoped HMAC authorization boundary, but no trusted ODD approval-to-signing integration or durable cross-process replay store. Therefore the first runtime bridge is intentionally read-only.\n- The installer configuration merge was hardened to preserve both the existing codebase-memory MCP entry and user-defined capability MCP environment values.\n- CI run `46799736603` passed on the earlier bridge state (Ubuntu, macOS, Windows, six selective context jobs, and Windows selective installation). New installer preservation and additional adversarial tests are awaiting the latest CI run.\n- Recent corrective commits: `32b93a1` (isolate config key), `73d2bad` (valid JSON newline), `7bb8f27` (config preservation tests), `55efac1` (decouple bridge setup from codebase-memory), `3d4ebc1` (partial inventory and dependency tests).
+- The existing executor has a plan-scoped HMAC authorization boundary, but no trusted ODD approval-to-signing integration or durable cross-process replay store. Therefore the first runtime bridge is intentionally read-only.
+- The installer configuration merge was hardened to preserve both the existing codebase-memory MCP entry and user-defined capability MCP environment values.
+- CI run `46799736603` passed on the earlier bridge state (Ubuntu, macOS, Windows, six selective context jobs, and Windows selective installation). New installer preservation and additional adversarial tests are awaiting the latest CI run.
+- Recent corrective commits: `32b93a1` (isolate config key), `73d2bad` (valid JSON newline), `7bb8f27` (config preservation tests), `55efac1` (decouple bridge setup from codebase-memory), `3d4ebc1` (partial inventory and dependency tests).
 
 ## Delivery
 
