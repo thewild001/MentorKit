@@ -205,7 +205,8 @@ class ExecutionBoundaryTests(unittest.TestCase):
         ])]).discover().inventory
         root = next(item for item in inventory.descriptors if item.id == "tests:root")
         resolved = CapabilityResolver().resolve(
-            inventory, root, inputs_by_capability={"tests:root": {"prompt": "root input"}},\n            entrypoints=TrustedEntrypointRegistry({"recording": ["run"]})
+            inventory, root, inputs_by_capability={"tests:root": {"prompt": "root input"}},
+            entrypoints=TrustedEntrypointRegistry({"recording": ["run"]})
         )
         plan = resolved.plan
         decision = self.authority.issue(
