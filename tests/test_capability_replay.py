@@ -1,0 +1,84 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from capabilities import HMACAuthorizationAuthority
+from capabilities.replay import DurableHMACAuthorizationVerifier, SQLiteAuthorizationClaimStore
+from test_capability_execution import make_plan
+
+
+class DurableAuthorizationReplayTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = make_plan()
+        self.key = b"durable-replay-test-key-material-32-bytes-minimum"
+        self.authority = HMACAuthorizationAuthority(self.key)
+
+    def decision(self):
+        return self.authority.issue(
+            self.plan,
+            principal="test-user",
+            policy_version="test-policy-v1",
+            approval_reference="ODD-test-scope",
+            issued_at=1000,
+            ttl_seconds=120,
+        )
+
+    def test_claim_survives_verifier_recreation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "claims.sqlite3"
+            decision = self.decision()
+            with SQLiteAuthorizationClaimStore(database) as store:
+                verifier = DurableHMACAuthorizationVerifier(
+                    self.key, store, broker_instance_id="broker-test"
+                )
+                self.assertIsNone(verifier.verify_and_consume(decision, self.plan, now=1010))
+            with SQLiteAuthorizationClaimStore(database) as store:
+                verifier = DurableHMACAuthorizationVerifier(
+                    self.key, store, broker_instance_id="broker-test"
+                )
+                failure = verifier.verify_and_consume(decision, self.plan, now=1011)
+                self.assertEqual(failure.code.value, "AUTHORIZATION_REPLAYED")
+
+    def test_different_broker_key_rejects_old_decision_after_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "claims.sqlite3"
+            decision = self.decision()
+            with SQLiteAuthorizationClaimStore(database) as store:
+                verifier = DurableHMACAuthorizationVerifier(
+                    self.key, store, broker_instance_id="broker-before-restart"
+                )
+                self.assertIsNone(verifier.verify_and_consume(decision, self.plan, now=1010))
+            with SQLiteAuthorizationClaimStore(database) as store:
+                verifier = DurableHMACAuthorizationVerifier(
+                    b"rotated-broker-key-material-at-least-32-bytes",
+                    store,
+                    broker_instance_id="broker-after-restart",
+                )
+                failure = verifier.verify_and_consume(decision, self.plan, now=1011)
+                self.assertEqual(failure.code.value, "AUTHORIZATION_INVALID")
+
+    def test_claim_store_rejects_duplicate_decision_or_nonce(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with SQLiteAuthorizationClaimStore(Path(directory) / "claims.sqlite3") as store:
+                self.assertTrue(store.claim(
+                    "decision-1", "nonce-1", broker_instance_id="broker",
+                    claimed_at=10, expires_at=20,
+                ))
+                self.assertFalse(store.claim(
+                    "decision-1", "nonce-2", broker_instance_id="broker",
+                    claimed_at=11, expires_at=21,
+                ))
+                self.assertFalse(store.claim(
+                    "decision-2", "nonce-1", broker_instance_id="broker",
+                    claimed_at=11, expires_at=21,
+                ))
+
+    def test_in_memory_database_is_rejected(self):
+        with self.assertRaises(ValueError):
+            SQLiteAuthorizationClaimStore(":memory:")
+
+
+if __name__ == "__main__":
+    unittest.main()
