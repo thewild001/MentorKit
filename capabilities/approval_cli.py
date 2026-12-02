@@ -6,6 +6,7 @@ approval event, sign an authorization decision, or enable capability execution.
 from __future__ import annotations
 
 import sys
+import time
 import unicodedata
 from typing import TextIO
 
@@ -46,6 +47,8 @@ class CLIApprovalSurface(ApprovalSurface):
             return ApprovalOutcome(False, "invalid approval request")
         if not _is_tty(self._stdin) or not _is_tty(self._stdout):
             return ApprovalOutcome(False, "interactive terminal required; redirected streams are rejected")
+        if request.expires_at <= int(time.time()):
+            return ApprovalOutcome(False, "approval request has expired")
 
         self._write_request(request)
         challenge = f"APPROVE {request.plan_digest[:12]}"
@@ -62,22 +65,31 @@ class CLIApprovalSurface(ApprovalSurface):
             return ApprovalOutcome(False, "approval input was incomplete")
         if response.rstrip("\r\n") != challenge:
             return ApprovalOutcome(False, "human approval was not confirmed")
+        if request.expires_at <= int(time.time()):
+            return ApprovalOutcome(False, "approval request expired while awaiting confirmation")
         return ApprovalOutcome(True, "interactive confirmation received; broker validation still required")
 
     def _write_request(self, request: ApprovalRequest) -> None:
         out = self._stdout
         out.write("\n=== MENTORKIT CAPABILITY APPROVAL ===\n")
         out.write(f"ODD scope: {_terminal_text(request.odd_reference, limit=256)}\n")
+        out.write(f"Principal: {_terminal_text(request.principal, limit=256)}\n")
+        out.write(f"Policy version: {_terminal_text(request.policy_version, limit=128)}\n")
         out.write(f"Request: {_terminal_text(request.request_id, limit=128)}\n")
+        out.write(f"Expires (Unix): {request.expires_at}\n")
         out.write(f"Plan SHA-256: {request.plan_digest}\n")
         out.write("Input values: REDACTED (only metadata is shown)\n\n")
         for index, item in enumerate(request.scope, start=1):
-            out.write(f"{index}. {_terminal_text(item.capability_id, limit=192)}")
-            out.write(f" @ {_terminal_text(item.version, limit=64)}\n")
+            out.write(f"{index}. {_terminal_text(item.name, limit=160)}")
+            out.write(f" [{_terminal_text(item.capability_id, limit=192)} @ {_terminal_text(item.version, limit=64)}]\n")
+            out.write(f"   Purpose: {_terminal_text(item.description, limit=512)}\n")
+            out.write(f"   Source: {_terminal_text(item.source, limit=128)}\n")
+            out.write(f"   Descriptor SHA-256: {item.descriptor_fingerprint}\n")
             out.write(f"   Adapter / entrypoint: {_terminal_text(item.adapter, limit=128)} / ")
             out.write(f"{_terminal_text(item.entrypoint_key, limit=128)}\n")
             out.write(f"   Permissions: {self._list(item.permissions)}\n")
             out.write(f"   Effects: {self._list(item.effects)}\n")
+            out.write(f"   Outputs: {self._list(tuple(f'{name}:{kind}' for name, kind in item.outputs))}\n")
             if item.inputs:
                 out.write("   Inputs (values redacted):\n")
                 for field in item.inputs:

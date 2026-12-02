@@ -27,9 +27,16 @@ class ApprovalCLITests(unittest.TestCase):
             schema_version=1,
             request_id="req-123",
             odd_reference="odd/tasks/example.md#T4",
+            principal="local-user",
+            policy_version="policy-v1",
+            expires_at=4_000_000_000,
             plan_digest=self.digest,
             scope=(ApprovalScopeItem(
                 capability_id="repo:inspect",
+                name="Repository inspection",
+                description="Read the current repository state and summarize tracked changes.",
+                source="project-catalog",
+                descriptor_fingerprint="c" * 64,
                 version="1.2.3",
                 adapter="host-readonly",
                 entrypoint_key="inspect",
@@ -45,6 +52,8 @@ class ApprovalCLITests(unittest.TestCase):
         outcome = CLIApprovalSurface(stdin=stdin, stdout=stdout).request_approval(self.request)
         self.assertTrue(outcome.approved)
         self.assertIn("Plan SHA-256", stdout.getvalue())
+        self.assertIn("Purpose: Read the current repository state", stdout.getvalue())
+        self.assertIn("Principal: local-user", stdout.getvalue())
         self.assertIn("values: REDACTED", stdout.getvalue())
         self.assertNotIn("private input", stdout.getvalue())
 
@@ -100,12 +109,12 @@ class ApprovalCLITests(unittest.TestCase):
 
     def test_contract_rejects_non_integer_schema_version(self):
         with self.assertRaises(ValueError):
-            ApprovalRequest(1.0, "req", "odd-task", self.digest, self.request.scope)
+            ApprovalRequest(1.0, "req", "odd-task", "local-user", "policy-v1", 4_000_000_000, self.digest, self.request.scope)
 
     def test_contract_rejects_oversized_scope(self):
         with self.assertRaises(ValueError):
-            ApprovalRequest(1, "req", "odd-task", self.digest, tuple(
-                ApprovalScopeItem("cap", "1.0.0", "adapter", "key", (), ())
+            ApprovalRequest(1, "req", "odd-task", "local-user", "policy-v1", 4_000_000_000, self.digest, tuple(
+                ApprovalScopeItem("cap", "Cap", "Description", "source", "c" * 64, "1.0.0", "adapter", "key", (), ())
                 for _ in range(129)
             ))
 

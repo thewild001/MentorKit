@@ -25,8 +25,8 @@ class InputDisclosure:
     def __post_init__(self) -> None:
         _bounded_text("input name", self.name, 128)
         _bounded_text("input type", self.value_type, 32)
-        if isinstance(self.length, bool) or not isinstance(self.length, int) or self.length < 0:
-            raise ValueError("input length must be a non-negative integer")
+        if isinstance(self.length, bool) or not isinstance(self.length, int) or not 0 <= self.length <= 2**31 - 1:
+            raise ValueError("input length must be a bounded non-negative integer")
         if not isinstance(self.fingerprint, str) or not re.fullmatch(r"[0-9a-f]{12,64}", self.fingerprint):
             raise ValueError("input fingerprint must be a lowercase SHA-256 prefix")
 
@@ -34,26 +34,44 @@ class InputDisclosure:
 @dataclass(frozen=True, slots=True)
 class ApprovalScopeItem:
     capability_id: str
+    name: str
+    description: str
+    source: str
+    descriptor_fingerprint: str
     version: str
     adapter: str
     entrypoint_key: str
     permissions: tuple[str, ...]
     effects: tuple[str, ...]
+    outputs: tuple[tuple[str, str], ...] = ()
     inputs: tuple[InputDisclosure, ...] = ()
 
     def __post_init__(self) -> None:
         for name, value, limit in (
             ("capability ID", self.capability_id, 192),
+            ("capability name", self.name, 160),
+            ("capability description", self.description, 512),
+            ("capability source", self.source, 128),
             ("capability version", self.version, 64),
             ("adapter", self.adapter, 128),
             ("entrypoint key", self.entrypoint_key, 128),
         ):
             _bounded_text(name, value, limit)
+        if not isinstance(self.descriptor_fingerprint, str) or not _DIGEST.fullmatch(self.descriptor_fingerprint):
+            raise ValueError("descriptor fingerprint must be a lowercase SHA-256 digest")
         for name, values in (("permissions", self.permissions), ("effects", self.effects)):
             if not isinstance(values, tuple) or len(values) > 64:
                 raise ValueError(f"{name} must be a bounded tuple")
             for value in values:
                 _bounded_text(name, value, 160)
+        if not isinstance(self.outputs, tuple) or len(self.outputs) > 64:
+            raise ValueError("outputs must be a bounded tuple")
+        for item in self.outputs:
+            if (not isinstance(item, tuple) or len(item) != 2
+                    or not all(isinstance(part, str) and part.strip() for part in item)):
+                raise ValueError("outputs must contain name/type string pairs")
+            _bounded_text("output name", item[0], 64)
+            _bounded_text("output type", item[1], 32)
         if not isinstance(self.inputs, tuple) or len(self.inputs) > 64:
             raise ValueError("inputs must be a bounded tuple")
         if any(not isinstance(item, InputDisclosure) for item in self.inputs):
@@ -67,6 +85,9 @@ class ApprovalRequest:
     schema_version: int
     request_id: str
     odd_reference: str
+    principal: str
+    policy_version: str
+    expires_at: int
     plan_digest: str
     scope: tuple[ApprovalScopeItem, ...]
 
@@ -78,6 +99,10 @@ class ApprovalRequest:
             raise ValueError("unsupported approval request schema version")
         _bounded_text("request ID", self.request_id, 128)
         _bounded_text("ODD reference", self.odd_reference, 256)
+        _bounded_text("principal", self.principal, 256)
+        _bounded_text("policy version", self.policy_version, 128)
+        if isinstance(self.expires_at, bool) or not isinstance(self.expires_at, int) or self.expires_at <= 0:
+            raise ValueError("expires_at must be a positive Unix timestamp")
         if not isinstance(self.plan_digest, str) or not _DIGEST.fullmatch(self.plan_digest):
             raise ValueError("plan digest must be a lowercase SHA-256 digest")
         if not isinstance(self.scope, tuple) or not 1 <= len(self.scope) <= 128:
