@@ -82,7 +82,7 @@ class CapabilityMCPServer:
         if method == "initialize":
             requested = params.get("protocolVersion", PROTOCOL_VERSION)
             supported = {PROTOCOL_VERSION, "2024-11-05"}
-            version = requested if requested in supported else PROTOCOL_VERSION
+            version = requested if isinstance(requested, str) and requested in supported else PROTOCOL_VERSION
             return {"jsonrpc": "2.0", "id": request_id, "result": {
                 "protocolVersion": version,
                 "capabilities": {"tools": {"listChanged": False}},
