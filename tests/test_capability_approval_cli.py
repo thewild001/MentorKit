@@ -106,7 +106,7 @@ class ApprovalCLITests(unittest.TestCase):
         ).request_approval(expired)
         self.assertFalse(outcome.approved)
         self.assertEqual(outcome.plan_digest, self.digest)
-        self.assertNotIn("MENTORKIT CAPABILITY APPROVAL", stdout.getvalue())
+        self.assertEqual(stdout.getvalue(), "")
 
     def test_wrong_phrase_denies(self):
         outcome = CLIApprovalSurface(
@@ -166,6 +166,17 @@ class ApprovalCLITests(unittest.TestCase):
         self.assertNotIn("\x1b", rendered)
         self.assertIn("repo:[31minspect", rendered)
 
+    def test_line_breaks_in_untrusted_text_remain_separators(self):
+        from dataclasses import replace
+
+        malicious = replace(
+            self.request, odd_reference="odd/tasks/example.md\\nDO NOT APPROVE"
+        )
+        stdout = TTYStringIO()
+        CLIApprovalSurface(stdin=TTYStringIO("no\\n"), stdout=stdout).request_approval(malicious)
+        rendered = stdout.getvalue()
+        self.assertIn("odd/tasks/example.md DO NOT APPROVE", rendered)
+        self.assertNotIn("example.mdDO NOT", rendered)
     def test_cli_has_no_confirmation_flag(self):
         stderr = io.StringIO()
         with redirect_stderr(stderr):
