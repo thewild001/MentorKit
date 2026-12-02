@@ -5,6 +5,7 @@ import re
 from contextlib import redirect_stderr
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,7 +89,7 @@ class ApprovalCLITests(unittest.TestCase):
             return real_import(name, *args, **kwargs)
 
         stdout = TTYStringIO()
-        with unittest.mock.patch("builtins.__import__", side_effect=import_without_rich):
+        with patch("builtins.__import__", side_effect=import_without_rich):
             outcome = CLIApprovalSurface(
                 stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\\n"), stdout=stdout
             ).request_approval(self.request)
