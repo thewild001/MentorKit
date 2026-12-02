@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import os
 from pathlib import Path
@@ -13,9 +14,35 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from capabilities.approval import ApprovalOutcome
+from capabilities.approval_cli import CLIApprovalSurface
 from capabilities.approval_store import SQLiteODDApprovalEventStore
 from capabilities.broker import ApprovalCommand, CapabilityApprovalBroker, current_os_principal
 from capabilities.resolution import TrustedEntrypointRegistry
+
+
+
+class _ChallengeTTYInput:
+    """TTY-like input that confirms only the challenge rendered by the real surface."""
+
+    def __init__(self):
+        self.challenge = None
+
+    def isatty(self):
+        return True
+
+    def readline(self, size=-1):
+        return f"{self.challenge or 'DENY'}\\n"
+
+
+class _TTYOutput(io.StringIO):
+    def isatty(self):
+        return True
+
+
+class _AutoConfirmCLIApprovalSurface(CLIApprovalSurface):
+    def _write_challenge(self, challenge):
+        self._stdin.challenge = challenge
+        super()._write_challenge(challenge)
 
 
 class FakeApprovalSurface:
@@ -261,6 +288,48 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             )
             self.assertIsNotNone(replay)
             self.assertEqual(replay.code.value, "AUTHORIZATION_REPLAYED")
+        finally:
+            broker.close()
+
+    def test_real_cli_surface_drives_recording_execution_end_to_end(self):
+        descriptor_path = self.catalog / "inspect.json"
+        descriptor = json.loads(descriptor_path.read_text(encoding="utf-8"))
+        descriptor["entrypoint"]["adapter"] = "recording"
+        descriptor_path.write_text(json.dumps(descriptor), encoding="utf-8")
+        self.registry = TrustedEntrypointRegistry({"recording": ["inspect"]})
+
+        output = _TTYOutput()
+        surface = _AutoConfirmCLIApprovalSurface(
+            stdin=_ChallengeTTYInput(), stdout=output
+        )
+        with patch("capabilities.broker.CLIApprovalSurface", return_value=surface), patch(
+            "capabilities.broker.current_os_principal", return_value="test-os-user:1000"
+        ):
+            broker = CapabilityApprovalBroker(
+                project_root=self.root,
+                catalog_dir=self.catalog,
+                entrypoints=self.registry,
+                database=self.database,
+            )
+        try:
+            result = broker.approve_and_record(self._command())
+            self.assertTrue(result.approval.approved)
+            self.assertEqual(result.execution.status.value, "SUCCESS")
+            self.assertEqual(
+                broker._recording_adapter.invocations,
+                [("inspect", ("query",))],
+            )
+            rendered = output.getvalue()
+            self.assertIn("SECURITY GATE", rendered)
+            self.assertIn("ACTION REVIEW", rendered)
+            self.assertIn("APPROVE", rendered)
+            self.assertIn("REDACTED", rendered)
+            self.assertNotIn("inspect current repository", rendered)
+            self.assertTrue(broker._event_store.verify_chain())
+            claim_count = broker._claim_store._db.execute(
+                "SELECT COUNT(*) FROM authorization_claims"
+            ).fetchone()[0]
+            self.assertEqual(claim_count, 1)
         finally:
             broker.close()
 
