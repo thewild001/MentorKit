@@ -83,7 +83,7 @@ A material scope change requires renewed authorization.
 A capability approval is a narrow, explicit decision for one freshly resolved capability plan. It does not authorize source changes, widen the user's ODD scope, approve other plans, or grant general execution permission.
 
 The trusted foreground host broker records an `odd.capability.approval` event containing:
-- the ODD task reference and its displayed title;
+- the active ODD task reference and its displayed title (completed/closed tasks are rejected);
 - the OS-derived principal and broker-owned policy version;
 - the exact canonical plan digest and complete ordered capability scope (descriptor fingerprints, versions, adapter/entrypoint keys, permissions, effects, outputs, and redacted input metadata);
 - the decision (`approved` or `denied`), timestamp, and broker instance identity.
