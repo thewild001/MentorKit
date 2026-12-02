@@ -97,10 +97,9 @@ $env:MENTORKIT_APPROVAL_REQUEST = "$HOME\.config\mentorkit\security-gate-request
 $env:MENTORKIT_APPROVAL_REGISTRY = "$HOME\.config\mentorkit\security-gate-entrypoints.json"
 ```
 
-Then run the following Python snippet:
+Then save the following Python snippet as `security_gate_manual.py` in a temporary directory **outside the repository**:
 
-```bash
-python - <<'PY'
+```python
 import json
 import os
 import sys
@@ -164,7 +163,18 @@ try:
     print("External effects: NONE")
 finally:
     broker.close()
-PY
+```
+
+Execute the saved file from the repository root in that same terminal:
+
+```bash
+python /path/to/security_gate_manual.py
+```
+
+On Windows PowerShell, use the corresponding path:
+
+```powershell
+python $HOME\\security_gate_manual.py
 ```
 
 The broker uses the real `CLIApprovalSurface`. Review the complete scope, declared permissions/effects, ODD objective, principal, expiry and plan digest. Approve only if they match the operation you intended by typing the exact `APPROVE <12-character-digest>` challenge. Any other input denies the request.
