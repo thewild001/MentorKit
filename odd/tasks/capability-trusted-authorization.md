@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: in progress — threat model and architecture baseline recorded; broker and durable replay implementation pending.**
+**Status: in progress — threat model and architecture baseline recorded; durable replay-claim primitive implemented; trusted broker and ODD approval integration pending.**
 
 ## Objective
 
@@ -95,7 +95,7 @@ Selected baseline: separate foreground host-side approval broker, with a per-pro
 - [x] T3 — Compare approval transport and key-custody options; record the selected architecture and rejected alternatives.
 - [ ] T4 — Define versioned approval, authorization, and durable replay-claim contracts.
 - [ ] T5 — Implement the trusted host authorization broker or the safer justified alternative, without exposing signing material to MCP.
-- [ ] T6 — Implement atomic durable single-use authorization consumption and restart/concurrency protections.
+- [ ] T6 — Integrate and fully verify atomic durable single-use authorization consumption and restart/concurrency protections (SQLite claim primitive added; broker integration pending).
 - [ ] T7 — Add adversarial, process-boundary, persistence, and cross-platform tests.
 - [ ] T8 — Update capability/ODD contracts and all affected READMEs and installer documentation.
 - [ ] T9 — Run CI, inspect the complete diff, record evidence, and close this task.
@@ -118,10 +118,12 @@ L2. Compared an in-process callback, foreground local broker, background daemon,
 
 L3. Threat model documented in `capabilities/AUTHORIZATION-THREAT-MODEL.md`. Raw inputs are redacted in the approval display; the plan digest binds their exact values. If purpose/effects/source do not provide enough information for informed consent, approval must be denied.
 
+L4. Added `capabilities/replay.py`: versioned SQLite claim schema, `BEGIN IMMEDIATE` transaction, unique decision-ID and nonce constraints, and a durable verifier wrapper that fails closed on storage errors. Added tests for verifier recreation, restart key rotation, duplicate claims, concurrent independent connections, and rejection of in-memory storage. This is a primitive only: it is not yet connected to a trusted interactive broker, the default executor, or ODD's currently missing machine-verifiable approval event.
+
 ## Delivery
 
 - Status: active
 - Branch: `feat/capability-runtime-integration`
 - Review candidate: pending
 - Architecture baseline: `capabilities/AUTHORIZATION-THREAT-MODEL.md`
-- Next step: define versioned request/receipt and SQLite replay contracts, then implement the foreground broker
+- Next step: define the versioned approval request/receipt contract and determine the ODD approval-event source before implementing the foreground broker; integrate and verify durable claims
