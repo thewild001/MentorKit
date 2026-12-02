@@ -104,6 +104,34 @@ class ResolutionResult:
         return self.plan is not None and self.failure is None
 
 
+def compute_plan_digest(plan: ResolutionPlan) -> str:
+    """Return the canonical integrity digest for every execution-relevant plan field."""
+    if not isinstance(plan, ResolutionPlan):
+        raise ValueError("plan must be a ResolutionPlan")
+    payload = {
+        "snapshot_id": plan.snapshot_id,
+        "root_id": plan.root_id,
+        "root_version": plan.root_version,
+        "root_fingerprint": plan.root_fingerprint,
+        "resolver_version": plan.resolver_version,
+        "steps": [
+            {
+                "id": step.capability_id,
+                "version": step.version,
+                "fingerprint": step.fingerprint,
+                "entrypoint": (step.entrypoint.adapter, step.entrypoint.key),
+                "inputs": step.inputs,
+                "dependencies": step.dependencies,
+                "permissions": step.permissions,
+                "effects": step.effects,
+            }
+            for step in plan.steps
+        ],
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=list)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
 class _ResolutionFault(Exception):
     def __init__(self, code: ResolutionCode, message: str, capability_id: str | None = None):
         super().__init__(message)
@@ -323,30 +351,20 @@ class CapabilityResolver:
                     f"input payload supplied for capabilities outside the dependency graph: {', '.join(unknown_input_targets)}",
                     selected.id,
                 )
-            payload = {
-                "snapshot_id": inventory.snapshot_id,
-                "root_id": selected.id,
-                "root_version": selected.version,
-                "root_fingerprint": selected.fingerprint(),
-                "resolver_version": self.VERSION,
-                "steps": [
-                    {
-                        "id": step.capability_id, "version": step.version,
-                        "fingerprint": step.fingerprint,
-                        "entrypoint": (step.entrypoint.adapter, step.entrypoint.key),
-                        "inputs": step.inputs, "dependencies": step.dependencies,
-                        "permissions": step.permissions, "effects": step.effects,
-                    } for step in ordered
-                ],
-            }
-            plan_id = hashlib.sha256(
-                json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=list).encode("utf-8")
-            ).hexdigest()
-            return ResolutionResult(plan=ResolutionPlan(
-                plan_id=plan_id, snapshot_id=inventory.snapshot_id,
+            unsigned_plan = ResolutionPlan(
+                plan_id="", snapshot_id=inventory.snapshot_id,
                 root_id=selected.id, root_version=selected.version,
                 root_fingerprint=selected.fingerprint(),
                 resolver_version=self.VERSION, steps=tuple(ordered),
+            )
+            return ResolutionResult(plan=ResolutionPlan(
+                plan_id=compute_plan_digest(unsigned_plan),
+                snapshot_id=unsigned_plan.snapshot_id,
+                root_id=unsigned_plan.root_id,
+                root_version=unsigned_plan.root_version,
+                root_fingerprint=unsigned_plan.root_fingerprint,
+                resolver_version=unsigned_plan.resolver_version,
+                steps=unsigned_plan.steps,
             ))
         except _ResolutionFault as fault:
             return ResolutionResult(failure=ResolutionFailure(fault.code, str(fault), fault.capability_id))

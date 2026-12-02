@@ -1,4 +1,4 @@
-"""MentorKit capability discovery, selection, and resolution (Phases 1-2)."""
+"""MentorKit capability discovery, selection, resolution, and execution contracts."""
 from .discovery import CapabilitySource, DiscoveryProvider, StaticCapabilitySource
 from .models import (
     CapabilityDescriptor, DependencySpec, EntrypointRef, InputSpec,
@@ -10,7 +10,13 @@ from .selection import CapabilitySelector
 from .resolution import (
     CapabilityResolver, ResolutionCode, ResolutionFailure, ResolutionPlan,
     ResolutionResult, ResolvedCapability, ResolvedEntrypoint,
-    TrustedEntrypointRegistry,
+    TrustedEntrypointRegistry, compute_plan_digest,
+)
+from .execution import (
+    AdapterOutcome, AuthorizationDecision, CapabilityExecutor, ExecutionFailure,
+    ExecutionFailureCode, ExecutionResult, ExecutionScope, ExecutionStatus,
+    ExecutionStepResult, HMACAuthorizationAuthority, HMACAuthorizationVerifier,
+    RecordingExecutionAdapter,
 )
 
 __all__ = [
@@ -18,8 +24,11 @@ __all__ = [
     "DependencySpec", "EntrypointRef", "InputSpec", "ResolutionCode",
     "ResolutionFailure", "ResolutionPlan", "ResolutionResult",
     "ResolvedCapability", "ResolvedEntrypoint", "TrustedEntrypointRegistry",
-    "DiagnosticCode", "DiscoveryDiagnostic", "DiscoveryProvider",
-    "DiscoveryResult", "DiscoveryStatus", "ExcludedCandidate",
-    "InventorySnapshot", "SelectionCandidate", "SelectionRequest",
-    "SelectionResult", "StaticCapabilitySource",
+    "compute_plan_digest", "DiagnosticCode", "DiscoveryDiagnostic", "DiscoveryProvider",
+    "DiscoveryResult", "DiscoveryStatus", "ExcludedCandidate", "InventorySnapshot",
+    "SelectionCandidate", "SelectionRequest", "SelectionResult", "StaticCapabilitySource",
+    "AdapterOutcome", "AuthorizationDecision", "CapabilityExecutor", "ExecutionFailure",
+    "ExecutionFailureCode", "ExecutionResult", "ExecutionScope", "ExecutionStatus",
+    "ExecutionStepResult", "HMACAuthorizationAuthority", "HMACAuthorizationVerifier",
+    "RecordingExecutionAdapter",
 ]
