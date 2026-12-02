@@ -48,6 +48,13 @@ def bridge_for(*descriptors):
     )
 
 
+class BrokenSource:
+    source_id = "broken"
+
+    def list_descriptors(self):
+        raise RuntimeError("private source details must not escape")
+
+
 class OpenCodeInstallerConfigurationTests(unittest.TestCase):
     def _helper(self):
         path = ROOT / ".opencode" / "mentorkit.py"
@@ -187,6 +194,68 @@ class OpenCodeCapabilityBridgeTests(unittest.TestCase):
         self.assertNotIn("private-diff-content", json.dumps(result))
         self.assertFalse(hasattr(bridge, "execute"))
         self.assertFalse(hasattr(bridge, "authorize"))
+
+    def test_partial_inventory_cannot_be_resolved(self):
+        bridge = OpenCodeCapabilityBridge(
+            [
+                StaticCapabilitySource("tests", [descriptor()]),
+                BrokenSource(),
+            ],
+            entrypoints=TrustedEntrypointRegistry({"test-adapter": ["review"]}),
+        )
+        inventory = bridge.discover()
+        self.assertEqual(inventory["status"], "PARTIAL")
+        result = bridge.resolve({
+            "snapshot_id": inventory["snapshot_id"],
+            "capability_id": "tests:review",
+            "inputs": {"diff": "diff"},
+        })
+        self.assertFalse(result["success"])
+        self.assertEqual(result["failure"]["code"], "INVENTORY_INCOMPLETE")
+
+    def test_invalid_typed_input_is_rejected_by_resolver(self):
+        bridge = bridge_for(descriptor())
+        inventory = bridge.discover()
+        result = bridge.resolve({
+            "snapshot_id": inventory["snapshot_id"],
+            "capability_id": "tests:review",
+            "inputs": {"diff": 123},
+        })
+        self.assertFalse(result["success"])
+        self.assertEqual(result["failure"]["code"], "INVALID_INPUT")
+
+    def test_dependency_inputs_are_scoped_by_capability_id(self):
+        dependency = {
+            "id": "tests:dependency",
+            "name": "Dependency",
+            "version": "1.0.0",
+            "description": "A prerequisite capability",
+            "kind": "tool",
+            "inputs": [{"name": "token", "type": "string", "required": True}],
+            "entrypoint": {"adapter": "test-adapter", "key": "dependency"},
+        }
+        root = descriptor(dependencies=[{"id": "tests:dependency", "version": "1.0.0"}])
+        bridge = OpenCodeCapabilityBridge(
+            [StaticCapabilitySource("tests", [root, dependency])],
+            entrypoints=TrustedEntrypointRegistry({"test-adapter": ["review", "dependency"]}),
+        )
+        inventory = bridge.discover()
+        result = bridge.resolve({
+            "snapshot_id": inventory["snapshot_id"],
+            "capability_id": "tests:review",
+            "inputs_by_capability": {
+                "tests:review": {"diff": "private-root-diff"},
+                "tests:dependency": {"token": "private-dependency-token"},
+            },
+        })
+        self.assertTrue(result["success"])
+        self.assertEqual(
+            [step["capability_id"] for step in result["steps"]],
+            ["tests:dependency", "tests:review"],
+        )
+        rendered = json.dumps(result)
+        self.assertNotIn("private-root-diff", rendered)
+        self.assertNotIn("private-dependency-token", rendered)
 
     def test_resolution_fails_closed_for_untrusted_entrypoint(self):
         bridge = OpenCodeCapabilityBridge(
