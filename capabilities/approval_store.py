@@ -137,7 +137,7 @@ class SQLiteODDApprovalEventStore:
                     (previous_hash + "\n" + payload).encode("utf-8")
                 ).hexdigest()
             except (TypeError, ValueError, json.JSONDecodeError) as exc:
-                raise RuntimeError("ODD approval-event payload is corrupt") from exc
+                raise RuntimeError("ODD approval-event payload metadata is corrupt") from exc
             if not hmac.compare_digest(expected, recorded_hash):
                 raise RuntimeError("ODD approval-event hash chain verification failed")
             previous_hash = recorded_hash
