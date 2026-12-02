@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -74,6 +75,33 @@ class DurableAuthorizationReplayTests(unittest.TestCase):
                     "decision-2", "nonce-1", broker_instance_id="broker",
                     claimed_at=11, expires_at=21,
                 ))
+
+    def test_concurrent_claims_have_exactly_one_winner(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "claims.sqlite3"
+            barrier = threading.Barrier(2)
+            results = []
+            errors = []
+
+            def contender():
+                try:
+                    with SQLiteAuthorizationClaimStore(database) as store:
+                        barrier.wait(timeout=5)
+                        results.append(store.claim(
+                            "shared-decision", "shared-nonce",
+                            broker_instance_id="broker",
+                            claimed_at=10, expires_at=20,
+                        ))
+                except Exception as exc:
+                    errors.append(exc)
+
+            workers = [threading.Thread(target=contender) for _ in range(2)]
+            for worker in workers:
+                worker.start()
+            for worker in workers:
+                worker.join(timeout=10)
+            self.assertFalse(errors)
+            self.assertEqual(sorted(results), [False, True])
 
     def test_in_memory_database_is_rejected(self):
         with self.assertRaises(ValueError):
