@@ -149,9 +149,13 @@ class OpenCodeCapabilityBridgeTests(unittest.TestCase):
             bridge.resolve({**args, "inputs": {"diff": object()}})
 
     def test_old_snapshot_is_evicted(self):
-        bridge = bridge_for(descriptor())
+        source = StaticCapabilitySource("tests", [descriptor()])
+        bridge = OpenCodeCapabilityBridge(
+            [source], entrypoints=TrustedEntrypointRegistry({"test-adapter": ["review"]})
+        )
         first = bridge.discover()["snapshot_id"]
-        for _ in range(bridge.MAX_SNAPSHOTS):
+        for index in range(bridge.MAX_SNAPSHOTS):
+            source._descriptors = (descriptor(name=f"Code review {index}"),)
             bridge.discover()
         with self.assertRaisesRegex(ValueError, "unknown or expired"):
             bridge.resolve({"snapshot_id": first, "capability_id": "tests:review"})
