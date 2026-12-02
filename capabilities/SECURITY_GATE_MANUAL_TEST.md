@@ -136,12 +136,13 @@ else:
     state_base = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
     state_dir = state_base / "mentorkit" / "manual-security-gate"
 
-if state_dir.resolve(strict=False).is_relative_to(root):
-    raise SystemExit("State directory must remain outside the workspace")
+if state_dir.is_symlink() or state_dir.resolve(strict=False).is_relative_to(root):
+    raise SystemExit("State directory must be a non-symlink path outside the workspace")
 state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
 if os.name != "nt":
     os.chmod(state_dir, 0o700)
 
+print(f"State directory: {state_dir}")
 broker = CapabilityApprovalBroker(
     project_root=root,
     catalog_dir=root / ".mentor" / "capabilities",
@@ -187,7 +188,7 @@ The broker uses the real `CLIApprovalSurface`. Review the complete scope, declar
 - **Integrity:** the SQLite event ledger remains verifiable; the authorization claim is consumed once. A second consumption must be rejected as replay (also covered by automated tests).
 - **Redaction:** the raw input value must not appear in the rendered approval summary, event metadata, or execution result.
 
-The request can be reused for the deny/expiry checks; each attempt creates a separate ODD decision event. Inspect the local database under the state directory printed above if you need to verify the persisted ledger and claims.
+The request can be reused for the deny/expiry checks; each attempt creates a separate ODD decision event. Inspect the local database under the printed state directory if you need to verify the persisted ledger and claims.
 
 ## 4. Security boundaries
 
