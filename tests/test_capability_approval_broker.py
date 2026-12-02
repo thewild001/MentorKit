@@ -52,7 +52,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             "permissions": ["repository.read"],
             "effects": ["read-only"],
             "inputs": [{"name": "query", "type": "string", "required": True}],
-            "outputs": [{"name": "summary", "type": "string"}],
+            "outputs": {"summary": "string"},
         }
         (catalog / "inspect.json").write_text(json.dumps(descriptor), encoding="utf-8")
         self.catalog = catalog
@@ -99,6 +99,21 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             self.assertEqual(replay.code.value, "AUTHORIZATION_REPLAYED")
         finally:
             broker.close()
+
+    def test_broker_restart_invalidates_previous_in_memory_grant(self):
+        first = self._broker(FakeApprovalSurface())
+        result = first.approve(self._command())
+        decision = result.authorization
+        plan = result.plan
+        first.close()
+
+        second = self._broker(FakeApprovalSurface())
+        try:
+            failure = second.verifier.verify_and_consume(decision, plan)
+            self.assertIsNotNone(failure)
+            self.assertEqual(failure.code.value, "AUTHORIZATION_INVALID")
+        finally:
+            second.close()
 
     def test_denial_is_persisted_without_authorization(self):
         broker = self._broker(FakeApprovalSurface(approve=False))

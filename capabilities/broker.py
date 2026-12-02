@@ -191,11 +191,15 @@ class CapabilityApprovalBroker:
         self.broker_instance_id = secrets.token_hex(16)
         key = secrets.token_bytes(32)
         self.authority = HMACAuthorizationAuthority(key)
-        self.claim_store = SQLiteAuthorizationClaimStore(database)
+        database_path = Path(database).expanduser()
+        database_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if os.name != "nt":
+            os.chmod(database_path.parent, 0o700)
+        self.claim_store = SQLiteAuthorizationClaimStore(database_path)
         self.verifier = DurableHMACAuthorizationVerifier(
             key, self.claim_store, broker_instance_id=self.broker_instance_id
         )
-        self.event_store = SQLiteODDApprovalEventStore(database)
+        self.event_store = SQLiteODDApprovalEventStore(database_path)
 
     def close(self) -> None:
         self.event_store.close()
