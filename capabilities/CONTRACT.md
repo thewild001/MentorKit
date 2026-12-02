@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: Phases 1–6 provide host-side execution primitives; Phase 7 provides a read-only OpenCode MCP bridge. Trusted ODD approval integration and runtime execution remain unimplemented.**
+**Status: Phases 1–6 provide host-side execution primitives; Phase 7 provides a read-only OpenCode MCP bridge; Phase 8 adds an isolated durable replay-claim primitive. Trusted ODD approval integration and runtime execution remain unimplemented.**
 
 This document defines the runtime-neutral contract for reusable capabilities in MentorKit. It is subordinate to [the ODD core contract](../odd/CONTRACT.md), consumes repository knowledge as defined by [the Codebase Knowledge Contract](../odd/knowledge/CONTRACT.md), and may use the optional skills catalog at [`.mentor/skills/REGISTRY.md`](../.mentor/skills/REGISTRY.md).
 
