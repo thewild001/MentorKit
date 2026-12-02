@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import sqlite3
 import threading
+import time
 from pathlib import Path
 
 from .execution import (
@@ -139,7 +140,7 @@ class DurableHMACAuthorizationVerifier(HMACAuthorizationVerifier):
         if failure is not None:
             return failure
         assert decision is not None  # established by the base verifier
-        current = __import__("time").time() if now is None else now
+        current = time.time() if now is None else now
         try:
             claimed = self._claim_store.claim(
                 decision.decision_id,
