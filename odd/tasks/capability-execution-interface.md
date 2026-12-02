@@ -87,6 +87,7 @@ S7. ODD and project documentation accurately describe the new boundary.
 - [x] T7 — Run full repository CI, record evidence, and close this ODD task
   - Spec: S1-S7
   - Route: verification and this task
+  - Commit: adbe1f9b33f433a598a1304a244a65a3cdb0d39b
 
 ## Verification
 
@@ -111,6 +112,7 @@ L6. The executor preflights all adapter registrations before consuming authoriza
 L7. Initial CI runs exposed two test-fixture issues (same-plan comparison and a malformed fixture line). Both were corrected; the final run 46790570315 passed 85 tests (1 intentionally skipped) and all cross-platform/runtime-selection jobs.
 L8. Package exports, capability contract, package guide, and root README now describe Phase 3 accurately. Real runtime adapters and the execution lifecycle remain explicitly out of scope.
 L9. Replay protection is process-local; durable cross-process/restart-safe replay storage is a documented prerequisite for production multi-worker use.
+L10. Closed this ODD work unit in commit `adbe1f9b33f433a598a1304a244a65a3cdb0d39b` after final CI evidence.
 
 ## Delivery
 
