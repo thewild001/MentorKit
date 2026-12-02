@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import time
 from typing import Any, Mapping
@@ -152,7 +153,18 @@ def _odd_task(root: Path, reference: str) -> tuple[str, str]:
         raise ValueError("ODD task exceeds the inspection size limit")
     content = resolved.read_text(encoding="utf-8")
     title = next((line.lstrip("# ").strip() for line in content.splitlines() if line.startswith("# ")), relative.name)
-    return relative.as_posix(), title[:512]
+    status_line = next(
+        (line.strip() for line in content.splitlines()
+         if re.match(r"^\s*(?:\*\*)?Status\s*:", line, re.IGNORECASE)),
+        None,
+    )
+    if status_line is None:
+        raise ValueError("ODD task must declare an explicit Status field")
+    status_value = re.sub(r"[*_]", "", status_line.split(":", 1)[1]).strip()
+    if re.search(r"\b(complete|completed|closed|done|cancelled|canceled)\b", status_value, re.IGNORECASE):
+        raise ValueError("ODD task is not active; a completed or closed task cannot authorize a new capability approval")
+    summary = f"{title} — {status_value}"
+    return relative.as_posix(), summary[:512]
 
 
 def _scope_payload(scope: tuple[ApprovalScopeItem, ...]) -> list[dict[str, Any]]:

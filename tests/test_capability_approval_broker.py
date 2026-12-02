@@ -87,7 +87,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             self.assertIsNotNone(result.authorization)
             self.assertEqual(result.authorization.approval_reference, result.event.event_id)
             self.assertEqual(result.authorization.plan_digest, result.plan_digest)
-            self.assertEqual(surface.request.odd_summary, "Demo task")
+            self.assertEqual(surface.request.odd_summary, "Demo task — in progress")
             self.assertEqual(surface.request.scope[0].inputs[0].value_type, "string")
             self.assertEqual(surface.request.scope[0].inputs[0].length, len('"inspect current repository"'))
             self.assertTrue(broker.event_store.verify_chain())
@@ -154,6 +154,18 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             command = ApprovalCommand("demo:inspect", "odd/tasks/../../README.md", {})
             with self.assertRaises(ValueError):
                 broker.approve(command)
+        finally:
+            broker.close()
+
+    def test_closed_odd_task_cannot_be_approved(self):
+        task = self.root / "odd" / "tasks" / "demo.md"
+        task.write_text("# Demo task\n\nStatus: complete\n", encoding="utf-8")
+        surface = FakeApprovalSurface()
+        broker = self._broker(surface)
+        try:
+            with self.assertRaisesRegex(ValueError, "not active"):
+                broker.approve(self._command())
+            self.assertIsNone(surface.request)
         finally:
             broker.close()
 
