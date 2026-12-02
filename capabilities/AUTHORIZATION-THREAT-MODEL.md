@@ -91,7 +91,7 @@ An agent may prepare an untrusted request file, but there is no MCP approval too
 
 This design targets prompt injection, agent-controlled authorization fields, stale-plan substitution, ordinary concurrent replay, and accidental reuse of old decisions.
 
-It does not protect against a compromised OS account, kernel, terminal, desktop session, broker binary, or same-user malware; a user approving a malicious but accurately displayed capability; semantic misclassification of declared permissions/effects; exactly-once external effects; rollback; or recovery after a crash in the effect window.
+It does not protect against an agent with unrestricted same-user shell execution that can invoke the broker or control a pseudo-terminal; a compromised OS account, kernel, terminal, desktop session, broker binary, or same-user malware; a user approving a malicious but accurately displayed capability; semantic misclassification of declared permissions/effects; exactly-once external effects; rollback; or recovery after a crash in the effect window. A stronger guarantee requires OS-native step-up authentication or a broker running under a separate OS identity.
 
 SQLite permissions and hash/integrity checks are defense in depth, not a trust anchor against a same-user attacker.
 

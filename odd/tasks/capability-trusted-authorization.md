@@ -16,7 +16,7 @@ This phase does not enable arbitrary capability execution from OpenCode MCP. Run
 - Replay protection currently lives in an in-memory set inside one verifier instance. It does not survive process restart and does not coordinate multiple processes.
 - The OpenCode MCP server is intentionally read-only and must not receive a signing authority, key, or executable adapter registry.
 - ODD previously defined user intent and scope authorization but no machine-verifiable capability approval event. Phase 8 now adds the narrow `odd.capability.approval` event contract in `odd/CONTRACT.md`.
-- A process running as the same OS user cannot be made cryptographically isolated from that user's other processes by a file permission alone. The design must not claim protection against a compromised same-user host.
+- A process running as the same OS user cannot be made cryptographically isolated from that user's other processes by a file permission or TTY check alone. An agent with unrestricted same-user shell access can potentially launch/control a pseudo-terminal; this threat is outside the current CLI guarantee. Do not claim protection against a compromised same-user host.
 
 ## Specs
 
@@ -38,7 +38,7 @@ This phase does not enable arbitrary capability execution from OpenCode MCP. Run
 ### S3 — Trusted approval interaction
 
 - Design an explicit human-visible approval step that presents a bounded, unambiguous summary of the exact plan, inputs classification, permissions, effects, and target entrypoints before confirmation.
-- Approval must require a deliberate affirmative action by the human at the trusted host boundary; non-interactive calls, piped input, agent-generated strings, and default/implicit confirmations must fail closed.
+- Approval must require a deliberate affirmative action at the host CLI; non-interactive calls, redirected streams, confirmation flags, and defaults must fail closed. A TTY does not prove human presence: unrestricted same-user shell/PTY control is explicitly outside the guarantee unless OS-native step-up authentication or a separate OS identity is added.
 - The approval record must identify the ODD task or authorized scope and the human principal using a trustworthy source, not arbitrary agent-supplied strings.
 - If the current OpenCode/runtime APIs cannot provide a verifiable human approval event, do not pretend they can. Keep the operation host-side and interactive until a supported approval transport is proven.
 

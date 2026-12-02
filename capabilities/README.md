@@ -126,6 +126,8 @@ The default state database is stored outside the project workspace under the use
 
 **Sensitive input warning:** the request file contains raw input values. Keep it outside the workspace with restrictive permissions and remove it when no longer needed. Never put passwords, API tokens, credentials, or low-entropy secrets in capability inputs: the plan digest and field fingerprints are integrity identifiers, not encryption, and can permit offline guessing. If the human cannot understand the relevant input values from the declared purpose and metadata, deny approval.
 
+**Operational security boundary:** this CLI is a manual approval surface, not a hard security boundary against an agent that has unrestricted shell execution under the same OS account. Such a process may launch its own pseudo-terminal or otherwise control same-user processes; TTY checks cannot prove a human is present. The broker removes the easy programmatic approval-surface injection path, but same-user code execution remains outside the guarantee. If that threat is in scope, add OS-native step-up authentication (for example, platform authentication) or run the broker under a separate OS identity before treating it as a strong authorization boundary.
+
 **Important limitations:** this is an approval broker, not an execution command. The CLI prints the event receipt and discards its in-memory grant when it exits; a broker restart rotates the signing key and invalidates outstanding grants. The event hash chain detects accidental corruption and partial modification, not a malicious same-user attacker able to rewrite the entire database. No capability is executed and the MCP bridge remains read-only.
 
 ## Minimal example
