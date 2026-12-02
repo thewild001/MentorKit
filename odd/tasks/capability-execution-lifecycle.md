@@ -54,7 +54,7 @@ Extend the Phase 3 execution boundary into an explicit, observable lifecycle wit
   - Commit: `1514b17715dbeec0d2b47e9d10a2a1385a4c6c34`; terminal failure classification in `08659413e66d7f69b8cd553d0719ab06c578c9b7`.
 - [x] T5 — Bind stable idempotency keys to plan/capability and enforce retry eligibility.
   - Commits: `1c03e69d2669ccf439ec8176243099dd3c20d4ab`, `1514b17715dbeec0d2b47e9d10a2a1385a4c6c34`.
-- [x] T6 — Add lifecycle, cancellation, timeout, authorization, partial-execution, retry, idempotency, and redaction tests.
+- [x] T6 — Add lifecycle, cancellation, timeout, authorization, partial-execution, retry, idempotency, and redaction tests, including distinct keys across separate executions.
   - Commits: `0dec2d553c2ee95cda557b218b44f2e78ffe4235`, `74c163a7280fedb862991dbc2e0e8a5666c35b83`, `eb0de2ddadec6d9fdc1e5d7107998a533d76b24f`.
 - [x] T7 — Update package exports, capability contract, package guide, and root README.
   - Commits: `af3bcb33691aa629567f8e7d6cd7a39a93750436`, `71c00cd52012891ed89502f8d7bc5b0b9da3082e`.
@@ -73,7 +73,7 @@ Extend the Phase 3 execution boundary into an explicit, observable lifecycle wit
 - [x] S8 — Cooperative cancellation limitations are explicit; no hard preemption, rollback, exactly-once, or durable distributed guarantee is claimed.
 - [x] S9 — Tests cover state transitions, cancellation, timeout, retries, idempotency declaration/integrity, authorization, partial execution, and redaction.
 - [x] S10 — Capability contract, package guide, root README, and public package exports updated.
-- [x] Tests/checks: final run [46792355908](https://github.com/thewild001/MentorKit/actions/runs/46792355908) — 100 tests passed, 1 intentionally skipped, independently on Ubuntu, macOS, and Windows.
+- [x] Tests/checks: final lifecycle run [46792678925](https://github.com/thewild001/MentorKit/actions/runs/46792678925) — 101 tests passed, 1 intentionally skipped, independently on Ubuntu, macOS, and Windows.
 - [x] Regressions: all three platform smoke jobs, all six context-selection jobs (Claude, OpenCode, Codex, Cursor, Pi, VS Code), and Windows selective installation passed.
 
 ## Log
@@ -88,16 +88,18 @@ L7. Added `CapabilityLifecycleExecutor`, `LifecycleState`, `RetryPolicy`, `Cance
 L8. Lifecycle results use fixed safe summaries rather than adapter-supplied summaries; input values, exception text, and raw idempotency keys are not copied into result/event objects.
 L9. Idempotency keys were further scoped to a unique execution ID plus plan digest and capability identity. This preserves a stable key across retries while preventing a separately authorized execution of the same plan from being mistaken for a replay by the adapter.
 L10. Cross-platform CI initially exposed a timing-sensitive timeout test on Windows (a 1 ms sleep-based assertion). The implementation was not changed to weaken timeout semantics; the test was made deterministic by waiting against the actual monotonic deadline and asserting that the adapter was entered.
-L11. Final run `46792355908` passed on Ubuntu, macOS, and Windows: 100 tests per platform, 1 intentionally skipped. All six agent context-selection jobs and Windows selective installation passed.
+L11. Run `46792355908` passed on Ubuntu, macOS, and Windows: 100 tests per platform, 1 intentionally skipped. All six agent context-selection jobs and Windows selective installation passed.
 L12. The malformed-plan regression confirms non-boolean idempotency flags fail closed before adapter invocation.
-L13. Added a separate regression proving distinct executions of the same plan receive different idempotency keys while retries within one execution share the same key. Final cross-platform CI for this additional behavior is pending.
+L13. Idempotency keys include a unique execution ID, plan digest, and capability ID: attempts within one execution share the key, while separate executions of the same plan receive different keys.
+L14. Final run `46792678925` passed on Ubuntu, macOS, and Windows: 101 tests per platform, 1 intentionally skipped. All six agent context-selection jobs and Windows selective installation passed.
+L15. Closed this ODD work unit after final cross-platform CI evidence.
 
 ## Delivery
 
 - Status: complete
 - Branch: `feat/capability-system-contract`
-- Final implementation commit: `c64312e7945b1ecf90d84f94eaf4d48130b34d4a`
-- CI: [46792355908](https://github.com/thewild001/MentorKit/actions/runs/46792355908) — success
+- Final implementation commit: `fb2bbd3b8139471a59db95622a4c7bc72b950d3e`
+- CI: [46792678925](https://github.com/thewild001/MentorKit/actions/runs/46792678925) — success
 - PR: not created
 - Merge: not authorized
 - Next step: Phase 5 — evidence and feedback, under a separate ODD task.
