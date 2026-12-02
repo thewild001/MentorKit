@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import importlib.util
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -148,6 +149,22 @@ class DirectoryCapabilitySourceTests(unittest.TestCase):
 
 
 class OpenCodeCapabilityBridgeTests(unittest.TestCase):
+    def test_read_only_runtime_import_does_not_load_execution_authority(self):
+        script = (
+            "import sys; import capabilities.runtime; "
+            "assert 'capabilities.execution' not in sys.modules; "
+            "assert 'capabilities.lifecycle' not in sys.modules; "
+            "assert 'capabilities.evidence' not in sys.modules"
+        )
+        completed = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
     def test_discovery_returns_snapshot_and_redacts_defaults_and_metadata(self):
         bridge = bridge_for(descriptor())
         self.assertIsInstance(bridge, CapabilityRuntimeAdapter)
