@@ -1,6 +1,6 @@
 # Capability Evidence & Feedback
 
-- Status: active
+- Status: complete
 - Phase: 5 — Evidence & feedback
 - Branch: `feat/capability-system-contract`
 - Parent work: `odd/tasks/capability-execution-lifecycle.md`
@@ -40,8 +40,8 @@ Make capability executions auditable across their lifecycle without weakening OD
 - [x] E6 — Persist success, failure, cancellation, timeout, and partial execution evidence without persisting sensitive payloads.
 - [x] E7 — Add explicit, attributable, bounded feedback records linked to existing evidence; feedback must not mutate policy or capability state.
 - [x] E8 — Test tampering, duplicate/replay writes, transaction atomicity, redaction, output-schema validation, partial failures, and feedback isolation.
-- [ ] E9 — Update the capability contract, package guide, root README, and this ODD task.
-- [ ] E10 — Run full cross-platform CI and close this task only with successful evidence.
+- [x] E9 — Update the capability contract, package guide, root README, and this ODD task.
+- [x] E10 — Run full cross-platform CI and close this task only with successful evidence.
 
 ## Tasks
 
@@ -53,11 +53,14 @@ Make capability executions auditable across their lifecycle without weakening OD
 - [x] T6 — Implement explicit attributable feedback with policy-isolation guarantees.
 - [x] T7 — Add adversarial and lifecycle integration tests.
 - [x] T8 — Update all relevant documentation.
-- [ ] T9 — Run and inspect full CI on Linux, macOS, and Windows; close with run ID and commit evidence.
+- [x] T9 — Run and inspect full CI on Linux, macOS, and Windows; close with run ID and commit evidence.
 
 ## Verification log
 
 - Base branch head: `bb86f195b33fd21bd24146299c4a8b4b03f7594c`.
 - Phase 4 final CI: [run 46792886075](https://github.com/thewild001/MentorKit/actions/runs/46792886075), all jobs successful on Linux, macOS, and Windows.
 - Implementation commits: 8b3e0c6c8ab661902b539ac42abdd6035050dde0 (output contracts), 183a45b98aeb2fe3cc4b699049806bfe6659df04 (SQLite evidence), 464475b89c52739bbd5efab44d0c1d06562aee72 (append-only guards and feedback-chain verification).
-- T3–T8 implemented; full cross-platform CI and final review remain pending.
+- All acceptance criteria E1–E10 and tasks T1–T9 completed.
+- Code/test CI: [run 46795609679](https://github.com/thewild001/MentorKit/actions/runs/46795609679) — Ubuntu, macOS, Windows, all six context-selection jobs, and Windows selective installation passed; Ubuntu executed 112 tests (111 passed, 1 intentionally skipped).
+- Final documentation CI: [run 46795710970](https://github.com/thewild001/MentorKit/actions/runs/46795710970) — all ten jobs passed across Ubuntu, macOS, Windows, and the six agent contexts.
+- Final code hardening: `25dcb0d94a2020028c6d881a10ff5914951fe6c0`; final contract/documentation: `fc4bea1a6706cbf11cf75331b3f9a6761bf117ab`.
