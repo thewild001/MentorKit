@@ -108,6 +108,9 @@ class OpenCodeCapabilityBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "at most 50"):
             bridge.select({"snapshot_id": inventory["snapshot_id"], "query": "review",
                            "available_inputs": ["x"] * 51})
+        with self.assertRaisesRegex(ValueError, "unsupported fields"):
+            bridge.select({"snapshot_id": inventory["snapshot_id"], "query": "review",
+                           "runtime": "claude", "platform": "linux"})
 
     def test_resolution_is_non_executable_and_does_not_echo_input_values(self):
         bridge = bridge_for(descriptor())
