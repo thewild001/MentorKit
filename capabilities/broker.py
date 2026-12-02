@@ -3,7 +3,8 @@
 The broker accepts only an untrusted request envelope, re-discovers and
 re-resolves the capability, derives the principal from the OS, obtains explicit
 interactive approval, persists an ODD event, and issues an in-memory grant.
-It never executes a capability.
+Its optional host-side executor handoff is restricted to the side-effect-free
+recording adapter; no external execution adapter is available.
 """
 from __future__ import annotations
 
@@ -216,7 +217,7 @@ def _scope_payload(scope: tuple[ApprovalScopeItem, ...]) -> list[dict[str, Any]]
 
 
 class CapabilityApprovalBroker:
-    """Foreground-only broker; the signing key and verifier stay host-local."""
+    """Foreground broker; signing, replay state, and recording adapter stay host-local."""
 
     def __init__(
         self,
