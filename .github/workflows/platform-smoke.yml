@@ -2,7 +2,7 @@ name: Platform Smoke Test
 
 on:
   push:
-    branches: ["main", "feature/odd-migration", "feature/agent-adapters-pi-vscode", "feat/capability-system-contract", "feat/capability-runtime-integration"]
+    branches: ["main", "feature/odd-migration", "feature/agent-adapters-pi-vscode", "feat/capability-system-contract", "feat/capability-runtime-integration", "feat/security-gate-premium-cli"]
   pull_request:
     branches: ["feature/odd-migration", "feature/agent-adapters-pi-vscode", "main", "feat/capability-runtime-integration"]
   workflow_dispatch:
@@ -93,6 +93,10 @@ jobs:
           grep -q "DOC" .opencode/skills/document-extractor/SKILL.md
           grep -q "anydoc.to_markdown(file_path)" .opencode/skills/document-extractor/SKILL.md
           grep -q "odd/planning/<feature-name>.md" .opencode/skills/prd-reader/SKILL.md
+      - name: Install optional Security Gate UI dependency
+        run: |
+          PY="$(command -v python3 || command -v python)"
+          "$PY" -m pip install -r "$GITHUB_WORKSPACE/capabilities/requirements-ui.txt"
       - name: Verify PRD/DRP extractor (installed copy)
         shell: bash
         run: |
