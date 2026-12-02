@@ -2,9 +2,9 @@ name: Platform Smoke Test
 
 on:
   push:
-    branches: ["main", "feature/odd-migration", "feature/agent-adapters-pi-vscode", "feat/capability-system-contract"]
+    branches: ["main", "feature/odd-migration", "feature/agent-adapters-pi-vscode", "feat/capability-system-contract", "feat/capability-runtime-integration"]
   pull_request:
-    branches: ["feature/odd-migration", "feature/agent-adapters-pi-vscode", "main"]
+    branches: ["feature/odd-migration", "feature/agent-adapters-pi-vscode", "main", "feat/capability-runtime-integration"]
   workflow_dispatch:
 
 jobs:
