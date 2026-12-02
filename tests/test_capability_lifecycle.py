@@ -106,10 +106,12 @@ class LifecycleTests(unittest.TestCase):
 
     def test_timeout_is_checked_after_adapter_returns(self):
         def slow(context):
-            time.sleep(0.01)
+            while time.monotonic() < context.deadline_monotonic + 0.005:
+                pass
             return LifecycleAdapterOutcome(True, "finished late")
         adapter = TestAdapter(slow)
-        result = self.execute(adapter, timeout_seconds=0.001)
+        result = self.execute(adapter, timeout_seconds=0.05)
+        self.assertEqual(len(adapter.calls), 1)
         self.assertEqual(result.state, LifecycleState.TIMED_OUT)
         self.assertEqual(result.failure.code, ExecutionFailureCode.TIMED_OUT)
 
