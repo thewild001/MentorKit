@@ -46,11 +46,27 @@ The low-level HMAC authority is now held by CapabilityApprovalBroker, never by t
 
 The foreground broker presents approval through `MENTORKIT · SECURITY GATE`. When the optional Rich dependency is installed and the output is an interactive terminal, the CLI renders a branded review panel with clear hierarchy, capability scope, ODD context, permissions, declared effects, redacted input metadata, plan digest, and the exact approval challenge. Descriptor-authored values are rendered as plain text rather than Rich markup, and terminal control characters are removed before display.
 
-Install the optional presentation dependency:
+Install the optional presentation dependency in an isolated virtual environment (recommended, including on Homebrew-managed Python):
+
+**Linux / macOS**
 
 ```bash
+python3 -m venv .venv-security-gate
+source .venv-security-gate/bin/activate
 python -m pip install -r capabilities/requirements-ui.txt
+python -m capabilities.approve --help
 ```
+
+**Windows (PowerShell)**
+
+```powershell
+py -3 -m venv .venv-security-gate
+.\.venv-security-gate\Scripts\Activate.ps1
+python -m pip install -r capabilities/requirements-ui.txt
+python -m capabilities.approve --help
+```
+
+The dependency is optional; omit this installation to use the standard-library renderer.
 
 Without Rich, the same approval data and confirmation protocol are rendered using the standard library. Redirected stdin/stdout are still rejected; the exact challenge, expiry checks, broker validation, HMAC signing, SQLite event ledger, and single-use claims are unchanged. The UI is a presentation adapter only: it cannot issue grants or execute capabilities. It does not classify risk from capability names or infer effects that the descriptor has not declared.
 
