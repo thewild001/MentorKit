@@ -166,6 +166,20 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
         finally:
             broker.close()
 
+    def test_capability_without_explicit_permissions_or_effects_cannot_be_approved(self):
+        descriptor_path = self.catalog / "inspect.json"
+        descriptor = json.loads(descriptor_path.read_text(encoding="utf-8"))
+        descriptor.pop("effects")
+        descriptor_path.write_text(json.dumps(descriptor), encoding="utf-8")
+        surface = FakeApprovalSurface()
+        broker = self._broker(surface)
+        try:
+            with self.assertRaisesRegex(ValueError, "must explicitly declare"):
+                broker.approve(self._command())
+            self.assertIsNone(surface.request)
+        finally:
+            broker.close()
+
     def test_closed_odd_task_cannot_be_approved(self):
         task = self.root / "odd" / "tasks" / "demo.md"
         task.write_text("# Demo task\n\nStatus: complete\n", encoding="utf-8")

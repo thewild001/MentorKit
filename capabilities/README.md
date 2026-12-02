@@ -120,7 +120,7 @@ python -m capabilities.approve \
   --entrypoints ~/.config/mentorkit/entrypoints.json
 ```
 
-The command has no `--yes`, confirmation flag, or environment-based approval path. It rejects redirected stdin/stdout. The broker then validates that the ODD task exists and is still active, discovers a fresh complete catalog, resolves the requested capability and dependency graph against the host entrypoint allowlist, derives the OS principal and policy version internally, displays the ordered scope and exact plan digest, records approved or denied decisions in a local SQLite ODD event ledger, and issues a short-lived HMAC authorization decision in memory.
+The command has no `--yes`, confirmation flag, or environment-based approval path. It rejects redirected stdin/stdout. The broker then validates that the ODD task exists and is still active, discovers a fresh complete catalog, resolves the requested capability and dependency graph against the host entrypoint allowlist, rejects any step without explicit permissions and effects, and derives the OS principal and policy version internally, displays the ordered scope and exact plan digest, records approved or denied decisions in a local SQLite ODD event ledger, and issues a short-lived HMAC authorization decision in memory.
 
 The default state database is stored outside the project workspace under the user's OS-specific state directory. `--state-dir` can override it, but it must remain outside the workspace. The entrypoint registry must also be outside the workspace. Windows relies on the user's OS-protected local profile/ACLs; the CLI does not claim to audit NTFS ACL correctness.
 

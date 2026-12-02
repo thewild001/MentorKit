@@ -245,6 +245,11 @@ class CapabilityApprovalBroker:
             failure = resolution.failure
             raise ValueError(f"capability resolution failed: {failure.code.value if failure else 'unknown'}")
         plan = resolution.plan
+        for step in plan.steps:
+            if not step.permissions or not step.effects:
+                raise ValueError(
+                    f"capability {step.capability_id} must explicitly declare permissions and effects before approval"
+                )
         principal = self.principal_provider()
         if not isinstance(principal, str) or not principal.strip():
             raise RuntimeError("OS principal could not be established")
