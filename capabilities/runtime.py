@@ -162,16 +162,27 @@ class OpenCodeCapabilityBridge:
     def resolve(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(arguments, Mapping):
             raise ValueError("arguments must be an object")
-        allowed = {"snapshot_id", "capability_id", "inputs"}
+        allowed = {"snapshot_id", "capability_id", "inputs", "inputs_by_capability"}
         if set(arguments) - allowed:
             raise ValueError("resolution contains unsupported fields")
         inventory = self._inventory(arguments.get("snapshot_id"))
         capability_id = _bounded_text(arguments.get("capability_id"), "capability_id")
-        inputs = arguments.get("inputs", {})
-        if not isinstance(inputs, dict) or len(inputs) > 32:
-            raise ValueError("inputs must be an object with at most 32 fields")
+        if "inputs_by_capability" in arguments and "inputs" in arguments:
+            raise ValueError("use inputs or inputs_by_capability, not both")
+        if "inputs_by_capability" in arguments:
+            inputs_by_capability = arguments["inputs_by_capability"]
+            if not isinstance(inputs_by_capability, dict) or len(inputs_by_capability) > 16:
+                raise ValueError("inputs_by_capability must be an object with at most 16 capabilities")
+            if any(not isinstance(key, str) or not isinstance(value, dict) or len(value) > 32
+                   for key, value in inputs_by_capability.items()):
+                raise ValueError("each capability input must be an object with at most 32 fields")
+        else:
+            inputs = arguments.get("inputs", {})
+            if not isinstance(inputs, dict) or len(inputs) > 32:
+                raise ValueError("inputs must be an object with at most 32 fields")
+            inputs_by_capability = {capability_id: inputs}
         try:
-            encoded = json.dumps(inputs, ensure_ascii=False, allow_nan=False).encode("utf-8")
+            encoded = json.dumps(inputs_by_capability, ensure_ascii=False, allow_nan=False).encode("utf-8")
         except (TypeError, ValueError) as exc:
             raise ValueError("inputs must contain JSON scalar values") from exc
         if len(encoded) > self.MAX_INPUT_BYTES:
@@ -183,7 +194,7 @@ class OpenCodeCapabilityBridge:
         result = CapabilityResolver().resolve(
             inventory,
             selected,
-            inputs_by_capability={capability_id: inputs},
+            inputs_by_capability=inputs_by_capability,
             entrypoints=self._entrypoints,
         )
         if not result.success:
