@@ -1,0 +1,179 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from capabilities.approval import ApprovalOutcome
+from capabilities.approval_store import SQLiteODDApprovalEventStore
+from capabilities.broker import ApprovalCommand, CapabilityApprovalBroker
+from capabilities.resolution import TrustedEntrypointRegistry
+
+
+class FakeApprovalSurface:
+    def __init__(self, *, approve=True, mismatch=False):
+        self.approve = approve
+        self.mismatch = mismatch
+        self.request = None
+
+    def request_approval(self, request):
+        self.request = request
+        request_id = "forged-request" if self.mismatch else request.request_id
+        return ApprovalOutcome(
+            request_id, request.plan_digest, self.approve,
+            "test confirmation" if self.approve else "operator denied",
+        )
+
+
+class CapabilityApprovalBrokerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "odd" / "tasks").mkdir(parents=True)
+        (self.root / "odd" / "tasks" / "demo.md").write_text(
+            "# Demo task\n\nStatus: in progress\n", encoding="utf-8"
+        )
+        catalog = self.root / ".mentor" / "capabilities"
+        catalog.mkdir(parents=True)
+        descriptor = {
+            "id": "demo:inspect",
+            "name": "Repository inspection",
+            "version": "1.0.0",
+            "description": "Read repository metadata and report a summary.",
+            "kind": "tool",
+            "entrypoint": {"adapter": "test-adapter", "key": "inspect"},
+            "permissions": ["repository.read"],
+            "effects": ["read-only"],
+            "inputs": [{"name": "query", "type": "string", "required": True}],
+            "outputs": [{"name": "summary", "type": "string"}],
+        }
+        (catalog / "inspect.json").write_text(json.dumps(descriptor), encoding="utf-8")
+        self.catalog = catalog
+        self.database = self.root / "state" / "authorization.sqlite3"
+        self.registry = TrustedEntrypointRegistry({"test-adapter": ["inspect"]})
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _broker(self, surface):
+        return CapabilityApprovalBroker(
+            project_root=self.root,
+            catalog_dir=self.catalog,
+            entrypoints=self.registry,
+            database=self.database,
+            approval_surface=surface,
+            principal_provider=lambda: "test-os-user:1000",
+        )
+
+    def _command(self):
+        return ApprovalCommand(
+            "demo:inspect", "odd/tasks/demo.md",
+            {"demo:inspect": {"query": "inspect current repository"}},
+        )
+
+    def test_re_resolves_and_records_approved_odd_event_and_signed_grant(self):
+        surface = FakeApprovalSurface()
+        broker = self._broker(surface)
+        try:
+            result = broker.approve(self._command())
+            self.assertTrue(result.approved)
+            self.assertIsNotNone(result.authorization)
+            self.assertEqual(result.authorization.approval_reference, result.event.event_id)
+            self.assertEqual(result.authorization.plan_digest, result.plan_digest)
+            self.assertEqual(surface.request.odd_summary, "Demo task")
+            self.assertEqual(surface.request.scope[0].inputs[0].value_type, "string")
+            self.assertEqual(surface.request.scope[0].inputs[0].length, len('"inspect current repository"'))
+            self.assertTrue(broker.event_store.verify_chain())
+            self.assertIsNone(
+                broker.verifier.verify_and_consume(result.authorization, result.plan)
+            )
+            replay = broker.verifier.verify_and_consume(result.authorization, result.plan)
+            self.assertIsNotNone(replay)
+            self.assertEqual(replay.code.value, "AUTHORIZATION_REPLAYED")
+        finally:
+            broker.close()
+
+    def test_denial_is_persisted_without_authorization(self):
+        broker = self._broker(FakeApprovalSurface(approve=False))
+        try:
+            result = broker.approve(self._command())
+            self.assertFalse(result.approved)
+            self.assertIsNone(result.authorization)
+            row = broker.event_store._db.execute(
+                "SELECT payload FROM odd_approval_events WHERE event_id=?",
+                (result.event.event_id,),
+            ).fetchone()
+            self.assertEqual(json.loads(row[0])["decision"], "denied")
+        finally:
+            broker.close()
+
+    def test_mismatched_ui_outcome_is_denied(self):
+        broker = self._broker(FakeApprovalSurface(mismatch=True))
+        try:
+            result = broker.approve(self._command())
+            self.assertFalse(result.approved)
+            self.assertIsNone(result.authorization)
+            self.assertIn("did not match", result.reason)
+        finally:
+            broker.close()
+
+    def test_incomplete_catalog_fails_closed(self):
+        (self.catalog / "invalid.json").write_text("{", encoding="utf-8")
+        broker = self._broker(FakeApprovalSurface())
+        try:
+            with self.assertRaisesRegex(RuntimeError, "inventory is not complete"):
+                broker.approve(self._command())
+        finally:
+            broker.close()
+
+    def test_odd_reference_cannot_escape_task_directory(self):
+        broker = self._broker(FakeApprovalSurface())
+        try:
+            command = ApprovalCommand("demo:inspect", "odd/tasks/../../README.md", {})
+            with self.assertRaises(ValueError):
+                broker.approve(command)
+        finally:
+            broker.close()
+
+    def test_unknown_capability_fails_before_prompt(self):
+        surface = FakeApprovalSurface()
+        broker = self._broker(surface)
+        try:
+            with self.assertRaisesRegex(ValueError, "absent or ambiguous"):
+                broker.approve(ApprovalCommand("demo:missing", "odd/tasks/demo.md", {}))
+            self.assertIsNone(surface.request)
+        finally:
+            broker.close()
+
+
+class ODDApprovalEventStoreTests(unittest.TestCase):
+    def test_hash_chain_detects_modified_event(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "events.sqlite3"
+            store = SQLiteODDApprovalEventStore(db)
+            payload = {
+                "schema_version": 1,
+                "request_id": "request-1",
+                "created_at": 100,
+                "decision": "approved",
+            }
+            store.append(payload)
+            self.assertTrue(store.verify_chain())
+            store._db.execute(
+                "UPDATE odd_approval_events SET payload=?",
+                (json.dumps({**payload, "decision": "denied"}, sort_keys=True, separators=(",", ":")),),
+            )
+            with self.assertRaisesRegex(RuntimeError, "hash chain"):
+                store.verify_chain()
+            store.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

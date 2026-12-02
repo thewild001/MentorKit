@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -124,6 +125,8 @@ class SQLiteODDApprovalEventStore:
                 raise RuntimeError("ODD approval-event hash chain is inconsistent")
             try:
                 decoded = json.loads(payload)
+                if not isinstance(decoded, dict) or decoded.get("request_id") is None:
+                    raise ValueError("event payload has no request identity")
                 if _canonical(decoded) != payload:
                     raise ValueError("non-canonical event")
                 expected = hashlib.sha256(
@@ -131,7 +134,7 @@ class SQLiteODDApprovalEventStore:
                 ).hexdigest()
             except (TypeError, ValueError, json.JSONDecodeError) as exc:
                 raise RuntimeError("ODD approval-event payload is corrupt") from exc
-            if not hashlib.compare_digest(expected, recorded_hash):
+            if not hmac.compare_digest(expected, recorded_hash):
                 raise RuntimeError("ODD approval-event hash chain verification failed")
             previous_hash = recorded_hash
         return True

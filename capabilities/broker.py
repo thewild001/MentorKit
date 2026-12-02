@@ -42,6 +42,7 @@ class ApprovalCommand:
 @dataclass(frozen=True, slots=True)
 class BrokerApprovalResult:
     approved: bool
+    plan: ResolutionPlan
     plan_digest: str
     event: ApprovalEventReceipt
     authorization: AuthorizationDecision | None
@@ -110,13 +111,15 @@ def _thaw(value: Any) -> Any:
     return value
 
 
-def _input_disclosures(inputs: tuple[tuple[str, Any], ...]) -> tuple[InputDisclosure, ...]:
+def _input_disclosures(inputs: tuple[tuple[str, Any], ...], descriptor: Any) -> tuple[InputDisclosure, ...]:
     result = []
+    declared_types = {item.name: item.value_type for item in descriptor.inputs}
     for name, frozen_value in inputs:
-        encoded = json.dumps(_thaw(frozen_value), sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+        value = _thaw(frozen_value)
+        encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
         result.append(InputDisclosure(
             name=name,
-            value_type=type(_thaw(frozen_value)).__name__[:32],
+            value_type=declared_types.get(name, type(value).__name__)[:32],
             length=len(encoded),
             fingerprint=hashlib.sha256(encoded).hexdigest()[:16],
         ))
@@ -238,7 +241,7 @@ class CapabilityApprovalBroker:
                 permissions=step.permissions,
                 effects=step.effects,
                 outputs=step.outputs,
-                inputs=_input_disclosures(step.inputs),
+                inputs=_input_disclosures(step.inputs, descriptor),
             ))
         request = ApprovalRequest(
             schema_version=ApprovalRequest.SCHEMA_VERSION,
@@ -278,7 +281,7 @@ class CapabilityApprovalBroker:
         }
         event = self.event_store.append(payload)
         if not outcome.approved:
-            return BrokerApprovalResult(False, plan.plan_id, event, None, outcome.reason)
+            return BrokerApprovalResult(False, plan, plan.plan_id, event, None, outcome.reason)
         ttl = min(3600, request.expires_at - created_at)
         if ttl < 1:
             raise RuntimeError("approval expired before authorization could be issued")
@@ -286,4 +289,4 @@ class CapabilityApprovalBroker:
             plan, principal=principal, policy_version=POLICY_VERSION,
             approval_reference=event.event_id, issued_at=created_at, ttl_seconds=ttl,
         )
-        return BrokerApprovalResult(True, plan.plan_id, event, decision, "approved; execution remains disabled")
+        return BrokerApprovalResult(True, plan, plan.plan_id, event, decision, "approved; execution remains disabled")

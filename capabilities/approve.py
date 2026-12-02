@@ -62,9 +62,14 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("interactive stdin/stdout are required; redirected streams are rejected")
     root = args.project_root.expanduser().resolve(strict=True)
     catalog = args.catalog or root / ".mentor" / "capabilities"
-    state_dir = args.state_dir or _default_state_dir(root)
+    state_dir = (args.state_dir or _default_state_dir(root)).expanduser()
     state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    state_dir = state_dir.resolve(strict=True)
+    if state_dir.is_relative_to(root):
+        parser.error("state directory must be outside the project workspace")
     if os.name != "nt":
+        if state_dir.stat().st_uid != os.getuid():
+            parser.error("state directory must be owned by the current user")
         os.chmod(state_dir, 0o700)
     database = state_dir / "authorization.sqlite3"
 
