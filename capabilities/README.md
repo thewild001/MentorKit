@@ -417,14 +417,13 @@ descriptor-authored display strings are removed. Raw input values are not part
 of the display contract; only field name, declared type, length, and a
 SHA-256 fingerprint prefix are shown.
 
-**Security boundary:** the adapter returns only an `ApprovalOutcome`. This is
+**Security boundary:** the surface returns only an `ApprovalOutcome`. This is
 an untrusted presentation result, not an ODD approval event, signed
 authorization, or receipt. `isatty()` rejects redirected streams but cannot
-prove terminal independence or human presence. The user must launch the
-foreground broker from a separately opened terminal; the broker must rebuild
-and validate the request, derive the principal independently, and persist the
-ODD approval event before issuing any authorization. No broker, signer, or
-execution path is implemented by this CLI increment.
+prove terminal independence or human presence. The trusted foreground broker
+rebuilds and validates the request, derives the principal independently, and
+persists the ODD approval event before issuing authorization. See the Phase 8
+and Phase 9 sections below for the broker and recording-only host integration.
 
 
 ## Recording-only broker/executor integration (Phase 9)
@@ -443,3 +442,16 @@ The broker itself creates and owns the only permitted adapter. The resolved plan
 The method returns the approval receipt and, only for an approved request, a structured execution result. A denial returns `execution=None`. The recording adapter stores only the entrypoint key and sorted input field names. It does not store input values or perform the declared external effect.
 
 **The normal `python -m capabilities.approve` command remains approval-only.** It does not call this method, does not expose an execution flag, and continues to print `Execution: DISABLED`. The OpenCode MCP bridge remains read-only. This phase does not ship real adapters, permission enforcement for external effects, retries, rollback, exactly-once guarantees, or agent-callable execution.
+
+
+## Manual end-to-end validation
+
+The automated suite validates the real approval renderer through a TTY-like
+test stream, broker-to-executor integration, denial, replay, redaction, and
+cross-platform behavior. A human-operated terminal run remains necessary to
+validate the experience in an actual terminal session. Follow
+[`SECURITY_GATE_MANUAL_TEST.md`](SECURITY_GATE_MANUAL_TEST.md).
+
+The procedure is recording-only and does not enable real adapters or external
+effects. It must be launched by the operator from an independently opened
+terminal; do not delegate the challenge entry to an agent.
