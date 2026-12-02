@@ -346,11 +346,11 @@ La metodología ODD tiene un contrato común. Los archivos de cada agente son ad
 
 ### Sistema de capacidades
 
-El sistema de capacidades define cómo MentorKit descubre, selecciona y resuelve capacidades reutilizables de forma agnóstica al runtime. Es una capa subordinada a ODD, no un segundo orquestador. **Las Fases 1, 2 y 3 implementan descriptores inmutables, discovery con procedencia, selección determinista, resolución de dependencias, validación de inputs, referencias de entrypoint confiables y una interfaz de ejecución protegida por autorización explícita y verificable. La integración con runtimes reales y el ciclo de vida de ejecución siguen pendientes.**
+El sistema de capacidades define cómo MentorKit descubre, selecciona y resuelve capacidades reutilizables de forma agnóstica al runtime. Es una capa subordinada a ODD, no un segundo orquestador. **Las Fases 1–4 implementan descriptores inmutables, discovery con procedencia, selección determinista, resolución de dependencias, validación de inputs, autorización explícita y verificable, y un ciclo de ejecución con estados, deadline monotónico, cancelación cooperativa y reintentos limitados por idempotencia. La integración con runtimes reales y la persistencia de evidencia siguen pendientes.**
 
 Principio central: descubrir no significa seleccionar; seleccionar no autoriza; autorizar no ejecuta automáticamente.
 
-Consulta el [Contrato del sistema de capacidades](capabilities/CONTRACT.md) y la [guía de uso de la API](capabilities/README.md). La implementación actual es una biblioteca Python estándar, independiente del runtime de agentes. La resolución requiere un inventario completo y produce un plan inmutable; la ejecución exige una decisión HMAC firmada, limitada al plan exacto, verificada y consumida una sola vez. No hay adaptadores reales ni integración con los seis agentes.
+Consulta el [Contrato del sistema de capacidades](capabilities/CONTRACT.md) y la [guía de uso de la API](capabilities/README.md). La implementación actual es una biblioteca Python estándar, independiente del runtime de agentes. La resolución requiere un inventario completo y produce un plan inmutable; la ejecución exige una decisión HMAC firmada, limitada al plan exacto, verificada y consumida una sola vez. Los reintentos están desactivados por defecto y requieren declaración explícita de idempotencia en la capacidad y soporte del adaptador. Timeout y cancelación son cooperativos, no mecanismos de preemption forzada. No hay adaptadores reales ni integración con los seis agentes.
 
 ---
 

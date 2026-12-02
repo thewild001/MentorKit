@@ -1,11 +1,11 @@
-# Capability discovery, selection, resolution, and authorized execution
+# Capability discovery, selection, resolution, authorized execution, and lifecycle
 
-This package implements Phases 1, 2, and 3 of [the capability-system contract](CONTRACT.md). It is runtime-neutral and uses only the Python standard library. The execution interface is available to explicitly integrated callers but is not wired into the bootstrap installer or any agent runtime.
+This package implements Phases 1–4 of [the capability-system contract](CONTRACT.md). It is runtime-neutral and uses only the Python standard library. The execution and lifecycle interfaces are available to explicitly integrated callers but are not wired into the bootstrap installer or any agent runtime.
 
 ## Current boundary
 
 Implemented:
-- immutable descriptor, request, result, and resolution-plan models;
+- immutable descriptor, request, result, and resolution-plan models, including an explicit `idempotent` declaration (false by default);
 - explicit capability sources, provenance, and immutable inventory snapshots;
 - visible invalid-descriptor and source-failure diagnostics;
 - partial/unavailable inventory states and duplicate-identity conflict handling;
@@ -14,13 +14,13 @@ Implemented:
 - dependency-graph resolution with cycle detection and stable topological ordering;
 - typed scalar input validation, defaults, enumerations, and bounds;
 - trusted adapter/key entrypoint allowlisting;
-- immutable, traceable invocation plans with permissions and effects preserved;\n- canonical plan integrity digests;\n- HMAC-authenticated, plan-scoped authorization decisions issued through an explicit trusted ODD/policy boundary;\n- one-time in-process authorization consumption and replay rejection;\n- a narrow execution adapter protocol, structured outcomes, and a side-effect-free recording adapter.
+- immutable, traceable invocation plans with permissions, effects, and idempotency semantics preserved;\n- canonical plan integrity digests;\n- HMAC-authenticated, plan-scoped authorization decisions issued through an explicit trusted ODD/policy boundary;\n- one-time in-process authorization consumption and replay rejection;\n- a narrow execution adapter protocol, structured outcomes, and a side-effect-free recording adapter;\n- an explicit lifecycle state machine with cooperative cancellation and monotonic deadlines;\n- bounded retries gated by retryable outcomes, descriptor idempotency, and adapter idempotency support;\n- immutable lifecycle events with sensitive values and adapter-provided summaries excluded.
 
 Not implemented:
 - authorization decisions or permission grants;
 - execution adapters or invocation;
 - dependency installation or network resolution;
-- timeout, cancellation, retry, lifecycle, or idempotency management;
+- hard preemption of non-cooperative adapters;\n- durable cross-process replay or idempotency storage;\n- rollback or exactly-once effect guarantees;
 - result validation, persistence, or feedback learning;
 - automatic scanning of the skills registry or agent runtime directories.
 
@@ -82,7 +82,7 @@ Required descriptor fields are `id`, `name`, `version`, `description`, and `kind
 - `dependencies`: `[{ "id": "namespace:name", "version": ">=1.0.0,<2.0.0" }]`;
 - `inputs`: named scalar schemas with `type` (`string`, `integer`, `number`, `boolean`), `required`, `default`, `enum`, numeric `minimum`/`maximum`, and string `min_length`/`max_length`;
 - `entrypoint`: `{ "adapter": "adapter-id", "key": "adapter-owned-key" }`;
-- `permissions` and `effects`: declarative strings, never grants.
+- `permissions` and `effects`: declarative strings, never grants; `idempotent`: boolean, defaults to false and is a retry-safety declaration, never a grant.
 
 Legacy `required_inputs` remains supported and is normalized as required string inputs when no typed schema for that name is supplied. A conflicting optional schema is rejected.
 
@@ -101,7 +101,7 @@ Dependency versions use stable `MAJOR.MINOR.PATCH` values. Supported constraints
 - Entrypoints resolve only when the declared adapter/key pair exists in the explicitly supplied `TrustedEntrypointRegistry`. The registry stores identifiers, not callables.
 - The plan records snapshot identity, descriptor fingerprints, normalized immutable inputs, dependency order, permissions, effects, and resolver version.
 
-## Execution and authorization boundary
+## Execution, authorization, and lifecycle boundary
 
 Phase 3 adds an explicit execution boundary. It does not provide a policy engine or connect to any agent runtime.
 

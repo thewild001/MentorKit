@@ -2,11 +2,11 @@
 
 ## Status
 
-**Status: Phases 1, 2, and 3 implemented; execution lifecycle and runtime integration remain proposed.**
+**Status: Phases 1–4 implemented; evidence/feedback and runtime integration remain proposed.**
 
 This document defines the runtime-neutral contract for reusable capabilities in MentorKit. It is subordinate to [the ODD core contract](../odd/CONTRACT.md), consumes repository knowledge as defined by [the Codebase Knowledge Contract](../odd/knowledge/CONTRACT.md), and may use the optional skills catalog at [`.mentor/skills/REGISTRY.md`](../.mentor/skills/REGISTRY.md).
 
-The contract is normative. Phase 1 implements descriptor validation, immutable inventory snapshots, source provenance, partial-failure reporting, identity-conflict handling, deterministic eligibility filtering, and stable relevance ordering. Phase 2 implements exact descriptor binding, dependency/version resolution, typed scalar input validation, trusted entrypoint-reference resolution, and immutable invocation plans. Phase 3 implements plan integrity verification, explicit HMAC-authenticated plan-scoped authorization, one-time in-process decision consumption, a narrow execution-adapter protocol, structured outcomes, and a side-effect-free recording adapter. Real runtime adapters, execution lifecycle management, result validation, and feedback engines are not implemented.
+The contract is normative. Phase 1 implements descriptor validation, immutable inventory snapshots, source provenance, partial-failure reporting, identity-conflict handling, deterministic eligibility filtering, and stable relevance ordering. Phase 2 implements exact descriptor binding, dependency/version resolution, typed scalar input validation, trusted entrypoint-reference resolution, and immutable invocation plans. Phase 3 implements plan integrity verification, explicit HMAC-authenticated plan-scoped authorization, one-time in-process decision consumption, a narrow execution-adapter protocol, structured outcomes, and a side-effect-free recording adapter. Phase 4 adds an explicit execution state machine, cooperative cancellation and monotonic deadlines, bounded opt-in retries, and descriptor-bound idempotency declarations. Evidence/feedback persistence and real runtime adapters are not implemented.
 
 ## 1. Purpose and scope
 
@@ -97,6 +97,7 @@ The canonical descriptor must define:
 | `dependencies` | Other capability identities and compatible version constraints. |
 | `permissions` | Required authority, including repository writes, shell, network, credentials, or external services. |
 | `effects` | Declared side effects and their scope. |
+| `idempotent` | Explicit declaration that repeating the same operation with the same idempotency key is safe; defaults to false and is not a permission grant. |
 | `constraints` | Runtime, platform, repository, policy, and environment requirements. |
 | `entrypoint` | Adapter-resolvable invocation reference; never an arbitrary implicit command. |
 | `integrity` | Optional digest/signature or other source-integrity evidence where supported. |
@@ -158,7 +159,7 @@ Resolution responsibilities:
 - detect dependency cycles, missing dependencies, and incompatible dependency graphs;
 - produce an immutable, deterministic invocation plan with dependency order, normalized inputs, declared permissions, and effects.
 
-The initial resolver supports stable `MAJOR.MINOR.PATCH` versions, exact constraints, `>=`, `>`, `<=`, `<`, comma-separated AND clauses, and `*`. It does not support prereleases, OR clauses, implicit latest-version selection, or network lookup. Input schemas initially support scalar `string`, `integer`, `number`, and `boolean` values. Dependency inputs are supplied explicitly by capability identity; no implicit propagation is performed.
+The initial resolver supports stable `MAJOR.MINOR.PATCH` versions, exact constraints, `>=`, `>`, `<=`, `<`, and comma-separated AND clauses. Wildcards are unsupported. It does not support prereleases, OR clauses, implicit latest-version selection, or network lookup. Input schemas initially support scalar `string`, `integer`, `number`, and `boolean` values. Dependency inputs are supplied explicitly by capability identity; no implicit propagation is performed.
 
 Resolution requires a complete inventory. A partial inventory cannot prove dependency closure and therefore fails closed. Entrypoints are adapter-owned identifiers, not shell commands, filesystem paths, URLs, or callables. The trusted registry stores only allowed adapter/key pairs.
 
@@ -196,13 +197,27 @@ The adapter must:
 
 An adapter must not broaden permissions or scope. If the runtime cannot enforce a required boundary, the capability is unavailable for that operation.
 
-### 5.6 Validate
+### 5.6 Manage the execution lifecycle
+
+Phase 4 implements a runtime-neutral lifecycle around an already resolved and explicitly authorized plan.
+
+- State transitions are centrally validated: `PENDING`, `RUNNING`, `RETRY_WAIT`, then one terminal state (`SUCCEEDED`, `FAILED`, `CANCELLED`, or `TIMED_OUT`). Terminal states cannot be reopened.
+- A single monotonic deadline applies to the entire plan. A thread-safe cancellation token is checked before and after adapter invocations and during retry waits.
+- Cancellation and timeout are cooperative. Adapters must poll the supplied execution context. The host does not claim it can safely preempt arbitrary blocking Python code; a non-cooperative adapter may continue after the caller's deadline.
+- Retries are opt-in (default one attempt, maximum five). An outcome must explicitly be retryable, the descriptor must declare `idempotent: true`, and the adapter must declare `supports_idempotency = True`.
+- Every attempt for the same capability in the same plan receives the same opaque idempotency key. The adapter must enforce deduplication at its effect boundary. This does not guarantee exactly-once effects and is not authorization.
+- Authorization is verified and consumed once before lifecycle execution. Retries remain inside that authorization and do not mint or consume another decision.
+- Immutable lifecycle events expose state, step identity, attempt and elapsed offset, but not input values, raw idempotency keys, adapter summaries, credentials, or exception text.
+
+No rollback, hard preemption, durable replay protection, distributed idempotency store, or exactly-once guarantee is implied. Production adapters must declare their actual cancellation and idempotency limitations.
+
+### 5.7 Validate
 
 Execution success is not equivalent to task completion.
 
 ODD determines the required verification strategy. Validation checks the actual result against the requested outcome, capability output contract, repository state, and applicable tests. Failed or missing evidence must remain visible.
 
-### 5.7 Learn
+### 5.8 Learn
 
 Feedback may improve descriptions, ranking signals, or future capability quality only when its provenance is retained.
 
@@ -326,7 +341,7 @@ Implementation proceeds in independently reviewable phases:
 | 1. Discovery and deterministic selection | Descriptor schema, source interface, inventory snapshot, filters, stable ranking, validation, isolated operations, unit tests. | Deterministic tests cover malformed inputs, duplicate identities, partial source failure, limits, tie-breaks, and operation isolation. |
 | 2. Resolution | Exact snapshot binding, stable-version constraints, dependency graph, typed inputs/defaults, trusted entrypoint references, immutable invocation plan. | Missing, cyclic, incompatible, partial-inventory, untrusted-entrypoint, invalid-input, and substituted descriptors fail closed. |
 | 3. Execution interface | Plan digest verification, plan-scoped signed authorization, one-time verifier, adapter protocol, structured outcomes, and recording adapter. | Implemented: all preflight checks fail closed; no adapter invocation without a valid, unexpired, matching, unconsumed authorization. |
-| 4. Execution lifecycle | State transitions, timeout, cancellation, retries policy, idempotency boundaries. | Invalid transitions rejected; terminal states and retries are test-covered. |
+| 4. Execution lifecycle | State machine, cooperative timeout/cancellation, bounded retry policy, idempotency boundaries. | Implemented: invalid transitions rejected; one monotonic deadline; retries require explicit idempotency and adapter support. |
 | 5. Evidence and feedback | Correlation, provenance, result validation, feedback storage. | Results are attributable and feedback cannot mutate policy silently. |
 | 6. Intelligent ranking | Optional contextual ranking signals and feedback-derived relevance. | Hard filters remain deterministic; ranking is explainable and cannot authorize. |
 | 7. Runtime integration | Incremental adapters for supported agents. | Contract conformance tests pass per runtime; unsupported guarantees are declared. |

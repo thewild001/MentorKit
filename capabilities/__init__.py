@@ -18,6 +18,11 @@ from .execution import (
     ExecutionStepResult, HMACAuthorizationAuthority, HMACAuthorizationVerifier,
     RecordingExecutionAdapter,
 )
+from .lifecycle import (
+    CancellationToken, CapabilityLifecycleExecutor, ExecutionContext,
+    LifecycleAdapter, LifecycleAdapterOutcome, LifecycleEvent,
+    LifecycleExecutionResult, LifecycleFailureCode, LifecycleState, RetryPolicy,
+)
 
 __all__ = [
     "CapabilityDescriptor", "CapabilityResolver", "CapabilitySelector", "CapabilitySource",
@@ -31,4 +36,7 @@ __all__ = [
     "ExecutionFailureCode", "ExecutionResult", "ExecutionScope", "ExecutionStatus",
     "ExecutionStepResult", "HMACAuthorizationAuthority", "HMACAuthorizationVerifier",
     "RecordingExecutionAdapter",
+    "CancellationToken", "CapabilityLifecycleExecutor", "ExecutionContext",
+    "LifecycleAdapter", "LifecycleAdapterOutcome", "LifecycleEvent",
+    "LifecycleExecutionResult", "LifecycleFailureCode", "LifecycleState", "RetryPolicy",
 ]
