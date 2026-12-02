@@ -135,7 +135,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             result = broker.approve(self._command())
             self.assertFalse(result.approved)
             self.assertIsNone(result.authorization)
-            self.assertIn("did not match", result.reason)
+            self.assertEqual(result.reason, "human approval denied or unavailable")
         finally:
             broker.close()
 
