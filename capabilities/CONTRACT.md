@@ -397,3 +397,50 @@ The scoring formula uses integer arithmetic:
 The smoothing prior (4) and ±20 cap limit small-sample influence. Feedback never acts as a hard exclusion, including `unsafe`; it is only a bounded negative ranking signal. Explanations report matched terms, contextual tag matches, and aggregate feedback counts/adjustment. Actor identities and rationale text are not exposed to the ranking layer.
 
 Stable tie-breaking remains capability ID, version, then source. With no contextual tags and no ranking profile, the relative order remains the same as lexical-only selection. Ranking profile values are signals, not trusted policy; callers must obtain them from verified evidence where provenance matters.
+
+
+## 12. Runtime integration — Phase 7
+
+### 12.1 Reference runtime
+
+OpenCode is the first reference runtime. The adapter is exposed through OpenCode's local MCP stdio transport. The runtime-neutral package does not import OpenCode libraries or depend on its configuration format.
+
+The bridge consists of:
+- an explicitly configured JSON descriptor source (`.mentor/capabilities/*.json` by default);
+- a runtime-neutral read-only facade for discovery, selection, and resolution;
+- a minimal MCP JSON-RPC transport that advertises those operations as tools;
+- a small OpenCode entrypoint and non-destructive installer configuration.
+
+The descriptor source is opt-in. It does not scan `.mentor/skills/`, agent-specific skill folders, MCP servers, plugins, shell history, or arbitrary repository files. Each catalog file contains exactly one descriptor object. The source enforces file-count and file-size limits and rejects symlinks.
+
+### 12.2 Exposed operations
+
+The OpenCode bridge advertises exactly:
+- `capabilities_discover`: returns a bounded inventory view and diagnostics;
+- `capabilities_select`: selects candidates from a previously discovered snapshot using the existing deterministic selector;
+- `capabilities_resolve`: resolves one exact descriptor against that snapshot and explicit inputs, including dependency-scoped inputs.
+
+The bridge pins snapshots in process memory with a bounded cache. Unknown or evicted snapshot IDs fail closed. Selection and resolution use the existing domain services; they do not implement alternate ranking or dependency semantics.
+
+The runtime view omits arbitrary descriptor metadata, input defaults, raw input values, evidence payloads, and feedback rationale. Requests and responses have explicit size/count limits. Internal exceptions are suppressed at the MCP boundary.
+
+### 12.3 No runtime execution or authorization
+
+The Phase 7 OpenCode bridge is deliberately read-only:
+- it does not advertise `execute` or `authorize` tools;
+- it does not instantiate or expose `HMACAuthorizationAuthority`;
+- MCP tool invocation, skill activation, model intent, or a runtime confirmation prompt is not an authorization decision;
+- resolution returns `authorized: false` and `executable: false`;
+- the existing `CapabilityExecutor` and lifecycle executor remain available only to trusted host-side callers that already hold a valid plan-scoped authorization.
+
+This boundary must not be relaxed by adding an agent-callable wrapper around the signing authority. A later execution integration requires a separately reviewed design for trusted ODD user approval, signing-key custody, durable cross-process replay protection, adapter permissions, and end-to-end verification. If the runtime cannot enforce the required permission/effect boundary, execution remains unavailable.
+
+### 12.4 Installation
+
+The installer adds a `mentorkit-capabilities` local MCP entry to OpenCode's existing `mcp` configuration while preserving unrelated entries. It uses the project's Python interpreter and the bundled `.opencode/capabilities_mcp.py` entrypoint. The default catalog path is `.mentor/capabilities/`; the default trusted entrypoint allowlist is empty. Configuration can be overridden through `MENTORKIT_CAPABILITY_CATALOG` and `MENTORKIT_CAPABILITY_ENTRYPOINTS`.
+
+An allowlisted adapter/key pair is only a resolution reference. It does not register executable code or grant permissions. Empty or mismatched allowlists fail closed.
+
+### 12.5 Portability
+
+The facade and transport use the Python standard library and are tested independently of OpenCode. OpenCode is the first runtime-specific configuration adapter. Other runtimes may implement the same read-only operations using their native MCP client configuration, but must preserve the exact snapshot, selection, resolution, redaction, and authorization semantics.
