@@ -4,6 +4,7 @@ This module is deliberately not imported by the agent-facing MCP bridge.
 """
 from __future__ import annotations
 
+import os
 import sqlite3
 import threading
 import time
@@ -33,9 +34,14 @@ class SQLiteAuthorizationClaimStore:
             raise ValueError("database must be an explicit SQLite path")
         if str(database) == ":memory:":
             raise ValueError("durable replay storage cannot use an in-memory database")
-        self._db = sqlite3.connect(str(database), timeout=5, isolation_level=None, check_same_thread=False)
+        database_path = Path(database).expanduser()
+        if database_path.is_symlink():
+            raise ValueError("authorization replay database cannot be a symlink")
+        self._db = sqlite3.connect(str(database_path), timeout=5, isolation_level=None, check_same_thread=False)
         self._lock = threading.RLock()
         try:
+            if os.name != "nt":
+                os.chmod(database_path, 0o600)
             self._db.execute("PRAGMA busy_timeout = 5000")
             self._db.execute("PRAGMA foreign_keys = ON")
             version = self._db.execute("PRAGMA user_version").fetchone()[0]
