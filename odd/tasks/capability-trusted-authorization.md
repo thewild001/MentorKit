@@ -127,3 +127,6 @@ L4. Added `capabilities/replay.py`: versioned SQLite claim schema, `BEGIN IMMEDI
 - Review candidate: pending
 - Architecture baseline: `capabilities/AUTHORIZATION-THREAT-MODEL.md`
 - Next step: define the versioned approval request/receipt contract and determine the ODD approval-event source before implementing the foreground broker; integrate and verify durable claims
+
+
+L5. Auditing the Python import graph found that the package root eagerly imported execution/lifecycle/evidence modules even though the MCP exposed no such tools. Refactored these exports to lazy loading and added a subprocess test asserting that importing the read-only runtime does not load those modules. This closes an unintended in-process code-loading path; it is not an OS security boundary.
