@@ -167,6 +167,24 @@ class LifecycleTests(unittest.TestCase):
             result = self.execute(TestAdapter(), retry_policy=policy)
             self.assertEqual(result.failure.code, ExecutionFailureCode.INVALID_RETRY_POLICY)
 
+    def test_idempotency_declaration_is_part_of_plan_integrity(self):
+        non_idempotent = make_plan(idempotent=False)
+        idempotent = make_plan(idempotent=True)
+        self.assertNotEqual(non_idempotent.plan_id, idempotent.plan_id)
+
+    def test_descriptor_rejects_non_boolean_idempotency_declaration(self):
+        raw = descriptor(idempotent="yes")
+        with self.assertRaises(ValueError):
+            CapabilityDescriptor.from_mapping(raw, source_id="tests")
+
+    def test_invalid_authorization_never_invokes_lifecycle_adapter(self):
+        adapter = TestAdapter()
+        decision = self.authorize()
+        forged = dataclasses.replace(decision, signature="0" * 64)
+        result = self.execute(adapter, authorization=forged)
+        self.assertEqual(result.failure.code, ExecutionFailureCode.AUTHORIZATION_INVALID)
+        self.assertEqual(adapter.calls, [])
+
     def test_terminal_state_cannot_transition(self):
         machine = _StateMachine(time.monotonic())
         machine.transition(LifecycleState.FAILED, "failed", None, 0, time.monotonic())
