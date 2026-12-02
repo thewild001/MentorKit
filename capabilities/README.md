@@ -28,16 +28,16 @@ Implemented:
 - immutable lifecycle events with sensitive values and adapter-provided summaries excluded.
 
 Not implemented:
-- authorization decisions or permission grants;
+- trusted ODD-to-human approval integration and verifiable approval provenance;
+- a host-side authorization broker and durable cross-process single-use replay claims;
 - runtime execution adapters or external invocation;
 - dependency installation or network resolution;
 - hard preemption of non-cooperative adapters;
-- durable cross-process replay or idempotency storage;
 - rollback or exactly-once effect guarantees;
-- remote/distributed evidence storage, cross-process replay guarantees, or automatic feedback-driven policy updates;
+- remote/distributed evidence storage or automatic feedback-driven policy updates;
 - automatic scanning of the skills registry or agent runtime directories.
 
-Discovery, selection, and resolution never invoke entrypoints, install dependencies, mutate the repository, access credentials, or authorize work. Execution requires a valid signed decision bound to the exact plan digest and complete ordered scope. The signing authority must be held only by trusted ODD/policy integration; creating a resolved plan never grants permission.
+The current `HMACAuthorizationAuthority` and `HMACAuthorizationVerifier` are low-level host-side primitives only. Caller-supplied principal and approval-reference strings are metadata, not proof of human approval; replay protection is currently in-process. They must not be exposed to the agent-facing MCP process. Discovery, selection, and resolution never invoke entrypoints, install dependencies, mutate the repository, access credentials, or authorize work. A resolved plan is not permission to execute. See the [authorization threat model](AUTHORIZATION-THREAT-MODEL.md) and [ODD implementation task](../odd/tasks/capability-trusted-authorization.md) for the selected broker architecture.
 
 ## OpenCode MCP bridge (Phase 7)
 
