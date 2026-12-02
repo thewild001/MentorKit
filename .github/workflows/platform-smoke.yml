@@ -96,7 +96,15 @@ jobs:
       - name: Install optional Security Gate UI dependency
         run: |
           PY="$(command -v python3 || command -v python)"
-          "$PY" -m pip install -r "$GITHUB_WORKSPACE/capabilities/requirements-ui.txt"
+          VENV="$RUNNER_TEMP/mentorkit-security-gate-venv"
+          "$PY" -m venv "$VENV"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            VENV_PY="$VENV/Scripts/python.exe"
+          else
+            VENV_PY="$VENV/bin/python"
+          fi
+          "$VENV_PY" -m pip install -r "$GITHUB_WORKSPACE/capabilities/requirements-ui.txt"
+          echo "SECURITY_GATE_PYTHON=$VENV_PY" >> "$GITHUB_ENV"
       - name: Verify PRD/DRP extractor (installed copy)
         shell: bash
         run: |
@@ -104,7 +112,7 @@ jobs:
           test -f .opencode/prd_extract.py
           grep -q "mentorkit.py extract" .opencode/skills/document-extractor/SKILL.md
           grep -q "Descripción textual del requisito" .opencode/skills/prd-reader/SKILL.md
-          PY="$(command -v python3 || command -v python)"
+          PY="${SECURITY_GATE_PYTHON:-$(command -v python3 || command -v python)}"
           OC="$(cd .opencode && (pwd -W 2>/dev/null || pwd))"
           MENTORKIT_OPENCODE_DIR="$OC" "$PY" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
           if "$PY" -I .opencode/mentorkit.py extract does-not-exist.odt; then
