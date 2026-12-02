@@ -62,7 +62,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("interactive stdin/stdout are required; redirected streams are rejected")
     root = args.project_root.expanduser().resolve(strict=True)
     catalog = args.catalog or root / ".mentor" / "capabilities"
+    if not catalog.is_absolute():
+        catalog = root / catalog
     state_dir = (args.state_dir or _default_state_dir(root)).expanduser()
+    if state_dir.is_symlink() or state_dir.resolve(strict=False).is_relative_to(root):
+        parser.error("state directory must be a non-symlink path outside the project workspace")
     state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     state_dir = state_dir.resolve(strict=True)
     if state_dir.is_relative_to(root):
@@ -76,8 +80,21 @@ def main(argv: list[str] | None = None) -> int:
     print("MentorKit approval broker — independently launched host terminal")
     print("Review the ODD task, capability purpose, permissions, effects, and plan digest.")
     print("Do not let an agent or another process type the confirmation challenge.")
-    command = load_approval_command(args.request)
-    registry = _load_registry(args.entrypoints, root)
+    request_path = args.request.expanduser()
+    if request_path.is_symlink() or not request_path.is_file():
+        parser.error("request must be a regular, non-symlink file")
+    request_path = request_path.resolve(strict=True)
+    if request_path.is_relative_to(root):
+        parser.error("request file must be outside the project workspace")
+    if os.name != "nt":
+        request_stat = request_path.stat()
+        if request_stat.st_uid != os.getuid() or request_stat.st_mode & 0o077:
+            parser.error("request file must be owned by the current user with mode 0600 or stricter")
+    try:
+        command = load_approval_command(request_path)
+        registry = _load_registry(args.entrypoints, root)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        parser.error(str(exc))
     broker = CapabilityApprovalBroker(
         project_root=root,
         catalog_dir=catalog,
@@ -86,6 +103,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     try:
         result = broker.approve(command)
+    except Exception as exc:
+        print(f"Approval failed closed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 3
     finally:
         broker.close()
     print(f"Decision: {'APPROVED' if result.approved else 'DENIED'}")

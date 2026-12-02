@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: Phases 1–6 provide host-side execution primitives; Phase 7 provides a read-only OpenCode MCP bridge; Phase 8 adds an isolated durable replay-claim primitive. Trusted ODD approval integration and runtime execution remain unimplemented.**
+**Status: Phases 1–7 provide the runtime-neutral capability system and a read-only OpenCode MCP bridge; Phase 8 provides a foreground host approval broker, ODD approval-event ledger, ephemeral plan-scoped grants, and durable replay claims. Runtime execution adapters and external invocation remain unimplemented.**
 
 This document defines the runtime-neutral contract for reusable capabilities in MentorKit. It is subordinate to [the ODD core contract](../odd/CONTRACT.md), consumes repository knowledge as defined by [the Codebase Knowledge Contract](../odd/knowledge/CONTRACT.md), and may use the optional skills catalog at [`.mentor/skills/REGISTRY.md`](../.mentor/skills/REGISTRY.md).
 
@@ -10,9 +10,9 @@ The contract is normative. Phase 1 implements descriptor validation, immutable i
 
 ## Authorization maturity and trusted boundary
 
-The current `HMACAuthorizationAuthority` is a low-level host-side signer, not an ODD approval integration. Its `principal`, `policy_version`, and `approval_reference` arguments are caller-supplied metadata and must not be interpreted as proof of human identity or approval. `HMACAuthorizationVerifier` currently consumes decisions only in process memory; it does not provide durable cross-process replay protection. The OpenCode MCP process must not load or instantiate either authority or verifier for agent-facing authorization. The package root defers execution, lifecycle, and evidence modules through lazy exports so importing the read-only runtime does not load privileged execution code.
+The low-level `HMACAuthorizationAuthority` is now held by `CapabilityApprovalBroker`; its caller-supplied metadata is no longer used as proof of approval. The broker derives the principal from the OS, fixes the policy version, re-discovers a complete catalog, re-resolves the request, displays the exact scope, and persists an ODD approval event before issuing a short-lived HMAC decision. `DurableHMACAuthorizationVerifier` validates the exact plan and claims the decision ID/nonce atomically in SQLite. The signing key is ephemeral and broker-local. The OpenCode MCP process must not load or instantiate the authority, verifier, event ledger, or claim store. The package root defers privileged execution, lifecycle, and evidence modules through lazy exports.
 
-The planned trusted host boundary is specified in [the authorization threat model and architecture decision](AUTHORIZATION-THREAT-MODEL.md) and tracked in [the ODD task](../odd/tasks/capability-trusted-authorization.md). Until that work is implemented and verified, no runtime may mint an execution authorization or expose capability execution. A resolved plan remains non-authorizing.
+The implemented host boundary is specified in [the authorization threat model and architecture decision](AUTHORIZATION-THREAT-MODEL.md), documented in the [capability guide](README.md), and tracked in [the ODD task](../odd/tasks/capability-trusted-authorization.md). The approval CLI does not execute capabilities; its grant is discarded when the process exits. A resolved plan remains non-authorizing until the broker has recorded an explicit approval event.
 
 ## 1. Purpose and scope
 

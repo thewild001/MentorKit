@@ -74,7 +74,7 @@ Example OpenCode configuration (the installer writes the equivalent entry):
 
 The CI smoke test starts the installed server as a subprocess and verifies MCP initialization, tool discovery, and a discovery call. This verifies the transport and bridge contract, not a full interactive OpenCode session; end-to-end validation inside the OpenCode application remains a manual follow-up.
 
-The MCP bridge deliberately has no `execute` or `authorize` tool and does not load `HMACAuthorizationAuthority`. OpenCode approval prompts, skill activation, and model intent are not authorization decisions. Runtime execution requires a separate reviewed design for trusted ODD approval, key custody, and durable replay protection.
+The MCP bridge deliberately has no `execute` or `authorize` tool and does not load `HMACAuthorizationAuthority`. OpenCode approval prompts, skill activation, and model intent are not authorization decisions. The trusted approval flow is a manually launched host CLI, not an MCP tool. Runtime execution still requires a separate reviewed design for real host adapters, permission enforcement, and end-to-end effect verification.
 
 
 ## Trusted foreground approval broker (Phase 8)
@@ -95,7 +95,7 @@ A request file contains only the capability identity, an ODD task reference, and
 }
 ```
 
-Create a host-owned entrypoint allowlist outside the workspace. On POSIX systems it must be owned by the current user and have mode `0600` or stricter:
+Create a host-owned entrypoint allowlist outside the workspace. On POSIX systems it must be owned by the current user and have mode `0600` or stricter. Store the request file outside the workspace too (it may contain raw input values) and protect it with mode `0600`:
 
 ```json
 {
@@ -112,6 +112,7 @@ cat > ~/.config/mentorkit/entrypoints.json <<'JSON'
 {"review-adapter":["review"]}
 JSON
 chmod 600 ~/.config/mentorkit/entrypoints.json
+chmod 600 /path/to/approval-request.json
 
 python -m capabilities.approve \
   --project-root "$PWD" \
