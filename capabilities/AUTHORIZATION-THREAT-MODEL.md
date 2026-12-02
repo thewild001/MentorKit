@@ -113,3 +113,8 @@ The existing HMACAuthorizationAuthority is a low-level signing primitive. Its ca
 ## Implementation progress
 
 `capabilities/replay.py` now provides a versioned SQLite claim store and a durable verifier wrapper. Claims use `BEGIN IMMEDIATE` plus unique constraints on decision ID and nonce; a claim is committed before the caller can proceed to an adapter. The verifier fails closed if storage is unavailable. This primitive is not yet wired into a trusted broker or the executor by default. It does not establish ODD approval provenance, and the agent-facing MCP bridge remains unchanged and read-only.
+
+
+## Package import boundary verification
+
+The `capabilities` package now lazily loads `execution`, `lifecycle`, and `evidence` modules. Importing `capabilities.runtime` for the read-only bridge does not load the HMAC authority, verifier, lifecycle executor, or evidence store. A subprocess regression test asserts this import boundary. This is a Python module-loading boundary, not OS-level isolation against a compromised same-user process.
