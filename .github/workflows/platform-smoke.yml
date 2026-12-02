@@ -177,6 +177,8 @@ jobs:
           grep -q "AUTHORIZE" AGENTS.md
           grep -q "SUBSTANTIAL" AGENTS.md
           grep -q "odd/tasks/<feature>.md" AGENTS.md
+          grep -q "capabilities_discover" .opencode/agents/MentorKit5.0.md
+          grep -q "resolved plan is neither approval" .opencode/agents/MentorKit5.0.md
 
   context-selection:
     name: Context selection — ${{ matrix.context }}
