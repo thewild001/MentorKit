@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: Phases 1–7 provide the runtime-neutral capability system and a read-only OpenCode MCP bridge; Phase 8 provides a foreground host approval broker, ODD approval-event ledger, ephemeral plan-scoped grants, and durable replay claims. Runtime execution adapters and external invocation remain unimplemented.**
+**Status: Phases 1–7 provide the runtime-neutral capability system and a read-only OpenCode MCP bridge; Phase 8 provides the foreground host approval broker and durable ODD approval/replay records; Phase 9 integrates that broker with the executor using only the side-effect-free recording adapter. Real execution adapters, external invocation, and agent-facing execution remain disabled.**
 
 This document defines the runtime-neutral contract for reusable capabilities in MentorKit. It is subordinate to [the ODD core contract](../odd/CONTRACT.md), consumes repository knowledge as defined by [the Codebase Knowledge Contract](../odd/knowledge/CONTRACT.md), and may use the optional skills catalog at [`.mentor/skills/REGISTRY.md`](../.mentor/skills/REGISTRY.md).
 
@@ -12,7 +12,7 @@ The contract is normative. Phase 1 implements descriptor validation, immutable i
 
 The low-level `HMACAuthorizationAuthority` is now held by `CapabilityApprovalBroker`; its caller-supplied metadata is no longer used as proof of approval. The broker derives the principal from the OS, fixes the policy version, re-discovers a complete catalog, re-resolves the request, displays the exact scope, and persists an ODD approval event before issuing a short-lived HMAC decision. `DurableHMACAuthorizationVerifier` validates the exact plan and claims the decision ID/nonce atomically in SQLite. The signing key is ephemeral and broker-local. The OpenCode MCP process must not load or instantiate the authority, verifier, event ledger, or claim store. The package root defers privileged execution, lifecycle, and evidence modules through lazy exports.
 
-The implemented host boundary is specified in [the authorization threat model and architecture decision](AUTHORIZATION-THREAT-MODEL.md), documented in the [capability guide](README.md), and tracked in [the ODD task](../odd/tasks/capability-trusted-authorization.md). The approval CLI does not execute capabilities; its grant is discarded when the process exits. A resolved plan remains non-authorizing until the broker has recorded an explicit approval event.
+The implemented host boundary is specified in [the authorization threat model and architecture decision](AUTHORIZATION-THREAT-MODEL.md), documented in the [capability guide](README.md), and tracked in [the ODD task](../odd/tasks/capability-trusted-authorization.md). The approval CLI remains approval-only; its grant is discarded when the process exits. Separately, the trusted broker API now offers a recording-only in-process path: it rejects every adapter namespace except `recording` before prompting, then passes the exact approved plan and grant to `CapabilityExecutor` with its broker-owned `RecordingExecutionAdapter` and durable verifier. The SQLite one-shot claim is committed before the adapter records entrypoint and input field names. This proves the broker-to-executor handoff but performs no external effect. No adapter injection, real adapter, CLI execution switch, or MCP execution tool is available. A resolved plan remains non-authorizing until the broker has recorded an explicit approval event.
 
 ## 1. Purpose and scope
 
@@ -450,3 +450,18 @@ An allowlisted adapter/key pair is only a resolution reference. It does not regi
 ### 12.5 Portability
 
 The facade and transport use the Python standard library and are tested independently of OpenCode. OpenCode is the first runtime-specific configuration adapter. Other runtimes may implement the same read-only operations using their native MCP client configuration, but must preserve the exact snapshot, selection, resolution, redaction, and authorization semantics.
+
+
+## 13. Broker-to-executor integration — Phase 9 (recording only)
+
+The foreground broker can now call `approve_and_record()` while its ephemeral signing key and durable verifier are still alive. This method:
+
+1. Re-discovers a complete catalog and resolves the request against the current host-owned entrypoint allowlist.
+2. Rejects any resolved step whose adapter namespace is not exactly `recording`, before presenting an approval prompt.
+3. Obtains the explicit interactive approval and persists the ODD approval event.
+4. Calls `CapabilityExecutor` with the exact approved plan, the returned authorization, the broker's `DurableHMACAuthorizationVerifier`, and the broker-owned `RecordingExecutionAdapter`.
+5. Commits the single-use SQLite authorization claim before the adapter invocation.
+
+The method accepts no adapter mapping, callable, factory, module path, or command from its caller. A denial returns no execution result and invokes no adapter. The recording adapter retains only entrypoint keys and input field names; raw input values are not included in its invocation record or result.
+
+This is a host-side integration seam and a verification instrument, not production execution. The default `python -m capabilities.approve` CLI remains approval-only and prints `Execution: DISABLED`; it does not call `approve_and_record()`. The OpenCode MCP bridge remains read-only and must not import broker, executor, signing, verifier, or replay modules. No real adapter, external effect, lifecycle retry, background service, IPC, or agent-facing execution path is enabled.
