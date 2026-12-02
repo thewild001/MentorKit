@@ -1,5 +1,8 @@
 """MentorKit capability discovery, selection, resolution, and execution contracts."""
 from .discovery import CapabilitySource, DiscoveryProvider, StaticCapabilitySource
+from .catalog import DirectoryCapabilitySource
+from .runtime import OpenCodeCapabilityBridge
+from .mcp import CapabilityMCPServer
 from .models import (
     CapabilityDescriptor, DependencySpec, EntrypointRef, InputSpec, validate_capability_output,
     DiagnosticCode, DiscoveryDiagnostic, DiscoveryResult,
@@ -29,6 +32,7 @@ from .lifecycle import (
 
 __all__ = [
     "CapabilityDescriptor", "validate_capability_output", "CapabilityResolver", "CapabilitySelector", "CapabilitySource",
+    "DirectoryCapabilitySource", "OpenCodeCapabilityBridge", "CapabilityMCPServer",
     "DependencySpec", "EntrypointRef", "InputSpec", "ResolutionCode",
     "ResolutionFailure", "ResolutionPlan", "ResolutionResult",
     "ResolvedCapability", "ResolvedEntrypoint", "TrustedEntrypointRegistry",
