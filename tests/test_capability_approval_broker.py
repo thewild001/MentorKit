@@ -313,7 +313,10 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             )
         try:
             result = broker.approve_and_record(self._command())
-            self.assertTrue(result.approval.approved)
+            self.assertTrue(
+                result.approval.approved,
+                f"{result.approval.reason}; terminal output={output.getvalue()!r}; challenge={surface._stdin.challenge!r}",
+            )
             self.assertEqual(result.execution.status.value, "SUCCESS")
             self.assertEqual(
                 broker._recording_adapter.invocations,
