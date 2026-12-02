@@ -2,7 +2,7 @@
 
 ## Status
 
-**Decision: foreground host-side broker selected as the Phase 8 design baseline. No broker or runtime execution path is implemented yet.**
+**Decision: foreground host-side broker selected as the Phase 8 design baseline. Durable SQLite replay-claim primitives are implemented; broker approval flow and runtime execution remain unimplemented.**
 
 ## 1. Security objective
 
@@ -97,11 +97,11 @@ SQLite permissions and hash/integrity checks are defense in depth, not a trust a
 
 ## 8. Implementation sequence
 
-1. Define immutable, versioned host approval request/receipt contracts.
+1. Define immutable, versioned host approval request/receipt contracts (pending).
 2. Add a foreground broker entrypoint that rejects non-interactive invocation and never accepts a confirmation flag/value from arguments or environment.
 3. Re-resolve requests from a fresh inventory; never trust a deserialized agent-provided ResolutionPlan.
 4. Add safe approval rendering and terminal-control escaping.
-5. Add an explicit SQLite replay-claim store with schema versioning, transactions, and concurrent-process tests.
+5. Add an explicit SQLite replay-claim store with schema versioning, transactions, and concurrent-process tests. (Primitive implemented; broker integration and full process-level verification pending.)
 6. Keep the HMAC authority private to the broker and rotate its in-memory key on every broker start.
 7. Keep execution disabled in MCP; a later task must add reviewed host adapters and an end-to-end approval-to-execution path.
 8. Verify process separation, restart invalidation, concurrency, tampering, and supported operating systems.
@@ -109,3 +109,7 @@ SQLite permissions and hash/integrity checks are defense in depth, not a trust a
 ## 9. Current implementation status
 
 The existing HMACAuthorizationAuthority is a low-level signing primitive. Its caller-supplied principal, policy_version, and approval_reference are metadata, not verified proof of human/ODD approval. HMACAuthorizationVerifier currently tracks replay only in process memory. Neither class implements this architecture.
+
+## Implementation progress
+
+`capabilities/replay.py` now provides a versioned SQLite claim store and a durable verifier wrapper. Claims use `BEGIN IMMEDIATE` plus unique constraints on decision ID and nonce; a claim is committed before the caller can proceed to an adapter. The verifier fails closed if storage is unavailable. This primitive is not yet wired into a trusted broker or the executor by default. It does not establish ODD approval provenance, and the agent-facing MCP bridge remains unchanged and read-only.
