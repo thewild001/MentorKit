@@ -1,6 +1,6 @@
 # Capability discovery, selection, resolution, authorized execution, and lifecycle
 
-This package implements Phases 1–7 of [the capability-system contract](CONTRACT.md), plus an isolated Phase 8 durable replay-claim primitive. The core remains runtime-neutral and uses only the Python standard library. Phase 7 adds an OpenCode MCP bridge for read-only discovery, selection, and resolution; execution remains unavailable through the runtime.
+This package implements Phases 1–7 of [the capability-system contract](CONTRACT.md), plus Phase 8's foreground ODD approval broker, append-only approval-event ledger, and durable replay-claim integration. The core remains runtime-neutral and uses only the Python standard library. Phase 7 adds an OpenCode MCP bridge for read-only discovery, selection, and resolution; execution remains unavailable through the runtime.
 
 ## Current boundary
 
@@ -20,7 +20,10 @@ Implemented:
 - trusted adapter/key entrypoint allowlisting;
 - immutable, traceable invocation plans with permissions, effects, and idempotency semantics preserved;
 - canonical plan integrity digests;
-- HMAC-authenticated, plan-scoped authorization decisions issued through an explicit trusted ODD/policy boundary;
+- HMAC-authenticated, plan-scoped authorization decisions issued only after an explicit host-side approval event;
+- a foreground approval broker that rebuilds the inventory, re-resolves requests, derives the OS principal, and owns an ephemeral signing key;
+- a SQLite ODD approval-event ledger with schema versioning, append-only rows, and a tamper-evident hash chain;
+- broker-owned DurableHMACAuthorizationVerifier integration with atomic SQLite single-use claims;
 - one-time in-process authorization consumption and replay rejection;
 - a narrow execution adapter protocol, structured outcomes, and a side-effect-free recording adapter;
 - an explicit lifecycle state machine with cooperative cancellation and monotonic deadlines;
@@ -28,8 +31,8 @@ Implemented:
 - immutable lifecycle events with sensitive values and adapter-provided summaries excluded.
 
 Not implemented:
-- trusted ODD-to-human approval integration and verifiable approval provenance;
-- a trusted host-side approval broker and verifiable ODD-to-human approval provenance;
+- cryptographic protection of the local approval ledger against a compromised same-user account (explicitly out of scope);
+- a persistent or cross-process authorization grant (broker grants are ephemeral and die with the process);
 - runtime execution adapters or external invocation;
 - dependency installation or network resolution;
 - hard preemption of non-cooperative adapters;
@@ -37,7 +40,7 @@ Not implemented:
 - remote/distributed evidence storage or automatic feedback-driven policy updates;
 - automatic scanning of the skills registry or agent runtime directories.
 
-The current `HMACAuthorizationAuthority` and `HMACAuthorizationVerifier` are low-level host-side primitives only. `capabilities.replay.SQLiteAuthorizationClaimStore` and `DurableHMACAuthorizationVerifier` add a versioned, transactional SQLite single-use claim primitive, but are not yet integrated into a foreground approval broker or the default executor. Caller-supplied principal and approval-reference strings are metadata, not proof of human approval; the base verifier's replay protection is in-process; the durable wrapper must be explicitly constructed by a trusted host. They must not be exposed to the agent-facing MCP process. Discovery, selection, and resolution never invoke entrypoints, install dependencies, mutate the repository, access credentials, or authorize work. A resolved plan is not permission to execute. See the [authorization threat model](AUTHORIZATION-THREAT-MODEL.md) and [ODD implementation task](../odd/tasks/capability-trusted-authorization.md) for the selected broker architecture.
+The low-level HMAC authority is now held by CapabilityApprovalBroker, never by the agent-facing MCP process. The broker accepts a bounded request envelope, validates an ODD task reference, re-discovers a complete catalog, resolves the selected capability and dependencies against a host-owned entrypoint registry, and constructs the approval display itself. The OS principal and policy version are broker-derived. A confirmed decision is persisted as an ODD approval event and bound to a short-lived HMAC decision; the broker's DurableHMACAuthorizationVerifier claims each decision/nonce atomically in SQLite before any future effect. The CLI currently records approval only: it does not execute capabilities, and its in-memory grant is invalidated when the process exits. The event ledger's hash chain detects corruption/partial edits but is not a trust anchor against a same-user attacker. Discovery, selection, and resolution remain read-only; a resolved plan is not permission to execute. See the [authorization threat model](AUTHORIZATION-THREAT-MODEL.md) and [ODD implementation task](../odd/tasks/capability-trusted-authorization.md).
 
 ## OpenCode MCP bridge (Phase 7)
 
@@ -72,6 +75,55 @@ Example OpenCode configuration (the installer writes the equivalent entry):
 The CI smoke test starts the installed server as a subprocess and verifies MCP initialization, tool discovery, and a discovery call. This verifies the transport and bridge contract, not a full interactive OpenCode session; end-to-end validation inside the OpenCode application remains a manual follow-up.
 
 The MCP bridge deliberately has no `execute` or `authorize` tool and does not load `HMACAuthorizationAuthority`. OpenCode approval prompts, skill activation, and model intent are not authorization decisions. Runtime execution requires a separate reviewed design for trusted ODD approval, key custody, and durable replay protection.
+
+
+## Trusted foreground approval broker (Phase 8)
+
+The broker is deliberately separate from the OpenCode MCP process. Run it yourself from a terminal you opened independently of the agent. The agent may prepare the request JSON, but it must not launch the broker in your place or type the confirmation challenge.
+
+A request file contains only the capability identity, an ODD task reference, and explicit input values:
+
+```json
+{
+  "capability_id": "project:review",
+  "odd_reference": "odd/tasks/code-review.md",
+  "inputs_by_capability": {
+    "project:review": {
+      "diff": "..."
+    }
+  }
+}
+```
+
+Create a host-owned entrypoint allowlist outside the workspace. On POSIX systems it must be owned by the current user and have mode `0600` or stricter:
+
+```json
+{
+  "review-adapter": ["review"]
+}
+```
+
+Example setup and invocation (from the project root):
+
+```bash
+mkdir -p ~/.config/mentorkit
+chmod 700 ~/.config/mentorkit
+cat > ~/.config/mentorkit/entrypoints.json <<'JSON'
+{"review-adapter":["review"]}
+JSON
+chmod 600 ~/.config/mentorkit/entrypoints.json
+
+python -m capabilities.approve \
+  --project-root "$PWD" \
+  --request /path/to/approval-request.json \
+  --entrypoints ~/.config/mentorkit/entrypoints.json
+```
+
+The command has no `--yes`, confirmation flag, or environment-based approval path. It rejects redirected stdin/stdout. The broker then validates the ODD task path, discovers a fresh complete catalog, resolves the requested capability and dependency graph against the host entrypoint allowlist, derives the OS principal and policy version internally, displays the ordered scope and exact plan digest, records approved or denied decisions in a local SQLite ODD event ledger, and issues a short-lived HMAC authorization decision in memory.
+
+The default state database is stored outside the project workspace under the user's OS-specific state directory. `--state-dir` can override it, but it must remain outside the workspace. The entrypoint registry must also be outside the workspace. Windows relies on the user's OS-protected local profile/ACLs; the CLI does not claim to audit NTFS ACL correctness.
+
+**Important limitations:** this is an approval broker, not an execution command. The CLI prints the event receipt and discards its in-memory grant when it exits; a broker restart rotates the signing key and invalidates outstanding grants. The event hash chain detects accidental corruption and partial modification, not a malicious same-user attacker able to rewrite the entire database. No capability is executed and the MCP bridge remains read-only.
 
 ## Minimal example
 

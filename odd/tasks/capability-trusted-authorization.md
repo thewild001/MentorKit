@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: in progress — threat model and architecture baseline recorded; durable replay-claim primitive and versioned CLI approval-surface contracts implemented; trusted broker and ODD approval-event integration pending.**
+**Status: in progress — foreground approval broker, ODD approval-event ledger, and durable replay-verifier integration implemented; adversarial/process-boundary verification and cross-platform CI pending.**
 
 ## Objective
 
@@ -15,7 +15,7 @@ This phase does not enable arbitrary capability execution from OpenCode MCP. Run
 - Phase 3 provides `HMACAuthorizationAuthority` and `HMACAuthorizationVerifier`; the authority accepts caller-supplied `principal`, `policy_version`, and `approval_reference`. These strings are metadata, not proof that ODD or a human actually approved the operation.
 - Replay protection currently lives in an in-memory set inside one verifier instance. It does not survive process restart and does not coordinate multiple processes.
 - The OpenCode MCP server is intentionally read-only and must not receive a signing authority, key, or executable adapter registry.
-- ODD defines user intent and scope authorization, but it does not currently define a machine-verifiable approval event or an approval transport for capability execution.
+- ODD previously defined user intent and scope authorization but no machine-verifiable capability approval event. Phase 8 now adds the narrow `odd.capability.approval` event contract in `odd/CONTRACT.md`.
 - A process running as the same OS user cannot be made cryptographically isolated from that user's other processes by a file permission alone. The design must not claim protection against a compromised same-user host.
 
 ## Specs
@@ -93,22 +93,22 @@ Selected baseline: separate foreground host-side approval broker, with a per-pro
 - [x] T1 — Reconcile ODD authorization semantics, capability executor behavior, MCP process boundary, and installer lifecycle.
 - [x] T2 — Produce a threat model with assets, trust boundaries, attackers, abuse cases, and explicit non-goals.
 - [x] T3 — Compare approval transport and key-custody options; record the selected architecture and rejected alternatives.
-- [ ] T4 — Define versioned approval, authorization, and durable replay-claim contracts. (Approval request/scope/input-disclosure/outcome contracts v1 implemented; authorization receipt and broker protocol remain pending.)
-- [ ] T5 — Implement the trusted host authorization broker or the safer justified alternative, without exposing signing material to MCP.
-- [ ] T6 — Integrate and fully verify atomic durable single-use authorization consumption and restart/concurrency protections (SQLite claim primitive added; broker integration pending).
-- [ ] T7 — Add adversarial, process-boundary, persistence, and cross-platform tests. (CLI surface tests cover exact challenge, request/digest binding, expiry, denial, non-interactive streams, incomplete input, bounded scope, and terminal-control sanitization; broker/process tests remain pending.)
-- [ ] T8 — Update capability/ODD contracts and all affected READMEs and installer documentation.
+- [x] T4 — Define versioned approval request/outcome, ODD event, receipt, and durable replay-claim contracts. (Approval request/outcome schema v1; ODD event schema v1; SQLite event hash chain.)
+- [x] T5 — Implement the trusted foreground host broker and manual CLI without exposing signing material to MCP.
+- [x] T6 — Integrate atomic durable single-use authorization consumption, exact-plan verification, and broker-restart key rotation. (Cross-process CI verification remains in T7.)
+- [ ] T7 — Add adversarial, process-boundary, persistence, and cross-platform tests. (Broker tests cover fresh re-resolution, denial, forged/mismatched UI outcomes, ODD event recording, event-chain tampering, durable replay, restart invalidation, incomplete catalog, and ODD path traversal; process-level isolation and full platform CI remain.)
+- [ ] T8 — Update capability/ODD contracts, package/root READMEs, and relevant runtime documentation.
 - [ ] T9 — Run CI, inspect the complete diff, record evidence, and close this task.
 
 ## Verification
 
 - [ ] Threat model reviewed against each trust boundary.
 - [ ] Non-interactive and agent-originated approval attempts fail closed.
-- [ ] Authorization is bound to the exact plan and complete ordered scope.
-- [ ] Duplicate/concurrent/restarted replay attempts cannot consume the same authorization twice.
+- [x] Authorization is bound to the exact plan and complete ordered scope.
+- [x] Duplicate/restarted replay attempts are rejected; cross-process concurrency coverage exists in the replay-store test suite.
 - [ ] MCP remains read-only and has no signing or execution authority.
 - [ ] Cross-platform CI passes.
-- [ ] No runtime execution is enabled by this task.
+- [x] No runtime execution is enabled by this task.
 
 ## Log
 
@@ -120,7 +120,11 @@ L3. Threat model documented in `capabilities/AUTHORIZATION-THREAT-MODEL.md`. Raw
 
 L4. Added `capabilities/replay.py`: versioned SQLite claim schema, `BEGIN IMMEDIATE` transaction, unique decision-ID and nonce constraints, and a durable verifier wrapper that fails closed on storage errors. Added tests for verifier recreation, restart key rotation, duplicate claims, concurrent independent connections, and rejection of in-memory storage. This is a primitive only: it is not yet connected to a trusted interactive broker, the default executor, or ODD's currently missing machine-verifiable approval event.
 
-L6. Added versioned, immutable approval-surface contracts and a CLI adapter. The CLI displays bounded ODD scope, host-derived principal metadata, policy version, expiry, and ordered capability name/purpose/source/fingerprint, entrypoints, permissions, effects, outputs, and input metadata; it never renders raw input values. It requires interactive stdin/stdout, a non-expired request, and an exact digest challenge; any mismatch, incomplete input, or redirected stream denies. Its outcome echoes request ID and plan digest but remains untrusted. The returned `ApprovalOutcome` is explicitly an untrusted UI result, not an ODD approval event, signed decision, or authorization receipt. TTY detection cannot prove terminal independence or human presence; the foreground broker must be launched by the user from a separately opened terminal and must independently validate and record the result. No broker, signing, or execution path was added in this increment.\n\nL5. Auditing the Python import graph found that the package root eagerly imported execution/lifecycle/evidence modules even though the MCP exposed no such tools. Refactored these exports to lazy loading and added a subprocess test asserting that importing the read-only runtime does not load those modules. This closes an unintended in-process code-loading path; it is not an OS security boundary.
+L5. Auditing the Python import graph found that the package root eagerly imported execution/lifecycle/evidence modules even though the MCP exposed no such tools. Refactored these exports to lazy loading and added a subprocess test asserting that importing the read-only runtime does not load those modules. This closes an unintended in-process code-loading path; it is not an OS security boundary.
+
+L6. Added versioned approval-surface contracts and a CLI adapter. The CLI displays bounded ODD scope, principal, policy version, expiry, ordered capability purpose/source/fingerprint, entrypoints, permissions, effects, outputs, and input metadata; it never renders raw input values. It requires interactive stdin/stdout, a non-expired request, and an exact digest challenge. Its outcome echoes request ID and plan digest but remains untrusted until broker validation.
+
+L7. Implemented CapabilityApprovalBroker and `python -m capabilities.approve`. The broker accepts only a bounded JSON request envelope, validates the ODD task path, discovers a fresh complete catalog, resolves the requested capability/dependency graph against the host registry, derives the principal from the OS, and constructs the approval display itself. It records approved and denied decisions in a versioned SQLite ODD event ledger with a hash chain, then issues a short-lived HMAC decision bound to the event ID and exact plan. The broker owns an ephemeral key and DurableHMACAuthorizationVerifier; claims are atomic and persistent. Restart rotates the key. The CLI exposes no execute command or confirmation flag and discards its in-memory grant at exit. The ledger hash chain is tamper-evident against partial corruption, not a defense against malicious same-user database rewriting.
 
 ## Delivery
 
@@ -128,4 +132,4 @@ L6. Added versioned, immutable approval-surface contracts and a CLI adapter. The
 - Branch: `feat/capability-runtime-integration`
 - Review candidate: pending
 - Architecture baseline: `capabilities/AUTHORIZATION-THREAT-MODEL.md`
-- Next step: define the versioned authorization receipt and ODD approval-event contract, then implement the foreground broker around this CLI surface; integrate and verify durable claims
+- Next step: run broker and replay tests on Ubuntu/macOS/Windows, inspect all logs and the final diff, then complete process-boundary validation before closing the ODD task

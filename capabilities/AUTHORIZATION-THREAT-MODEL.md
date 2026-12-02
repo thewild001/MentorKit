@@ -2,7 +2,7 @@
 
 ## Status
 
-**Decision: foreground host-side broker selected as the Phase 8 design baseline. Durable SQLite replay-claim primitives are implemented; broker approval flow and runtime execution remain unimplemented.**
+**Decision: foreground host-side broker implemented as an approval-only Phase 8 path. It re-resolves requests, records ODD approval events, issues ephemeral plan-scoped grants, and integrates durable replay claims. Runtime execution remains disabled.**
 
 ## 1. Security objective
 
@@ -97,23 +97,22 @@ SQLite permissions and hash/integrity checks are defense in depth, not a trust a
 
 ## 8. Implementation sequence
 
-1. Define immutable, versioned host approval request/receipt contracts (pending).
-2. Add a foreground broker entrypoint that rejects non-interactive invocation and never accepts a confirmation flag/value from arguments or environment.
-3. Re-resolve requests from a fresh inventory; never trust a deserialized agent-provided ResolutionPlan.
-4. Add safe approval rendering and terminal-control escaping.
-5. Add an explicit SQLite replay-claim store with schema versioning, transactions, and concurrent-process tests. (Primitive implemented; broker integration and full process-level verification pending.)
-6. Keep the HMAC authority private to the broker and rotate its in-memory key on every broker start.
-7. Keep execution disabled in MCP; a later task must add reviewed host adapters and an end-to-end approval-to-execution path.
-8. Verify process separation, restart invalidation, concurrency, tampering, and supported operating systems.
+1. Define immutable, versioned host approval request/outcome, event, and receipt contracts. (Implemented.)
+2. Add a foreground broker entrypoint that rejects non-interactive invocation and has no confirmation flag/value in arguments or environment. (Implemented.)
+3. Re-resolve requests from a fresh complete inventory; never trust a deserialized agent-provided ResolutionPlan. (Implemented.)
+4. Add safe approval rendering and terminal-control escaping. (Implemented.)
+5. Integrate an explicit SQLite ODD event ledger and durable replay claims with schema versioning and transactions. (Implemented; cross-process CI verification remains.)
+6. Keep the HMAC authority private to the broker and rotate its in-memory key on every broker start. (Implemented.)
+7. Keep execution disabled in MCP and CLI. (Implemented.)
+8. Verify process separation, restart invalidation, concurrency, tampering, and supported operating systems. (In progress.)
 
 ## 9. Current implementation status
 
-The existing HMACAuthorizationAuthority is a low-level signing primitive. Its caller-supplied principal, policy_version, and approval_reference are metadata, not verified proof of human/ODD approval. The base `HMACAuthorizationVerifier` tracks replay only in process memory. `DurableHMACAuthorizationVerifier` adds an explicit SQLite claim after those checks, but neither class establishes human/ODD approval provenance or constitutes the foreground broker.
+CapabilityApprovalBroker owns the HMAC authority, durable verifier, SQLite claim store, and ODD approval-event ledger. Its principal comes from the OS API/account database; the policy version is broker-owned. The request envelope cannot supply either value, the expiry, signature, nonce, or a precomputed plan. The broker creates a fresh complete inventory and resolves the requested capability and dependencies against the host registry before presenting the approval screen.
 
-## Implementation progress
+The ODD event ledger stores approved and denied decisions with the exact plan digest, ordered capability scope, OS principal, policy version, ODD task reference, timestamp, and broker instance. Rows are append-only through the API and linked by a SHA-256 hash chain. This detects accidental corruption and partial edits; it does not authenticate the ledger against a malicious same-user process that can rewrite the full database.
 
-`capabilities/replay.py` now provides a versioned SQLite claim store and a durable verifier wrapper. Claims use `BEGIN IMMEDIATE` plus unique constraints on decision ID and nonce; a claim is committed before the caller can proceed to an adapter. The verifier fails closed if storage is unavailable. This primitive is not yet wired into a trusted broker or the executor by default. It does not establish ODD approval provenance, and the agent-facing MCP bridge remains unchanged and read-only.
-
+The HMAC key is generated in memory for each broker process. The returned authorization decision is short-lived and references the persisted ODD event. DurableHMACAuthorizationVerifier validates the exact plan and claims the decision ID and nonce atomically in SQLite. Restart rotates the key and invalidates outstanding decisions. The approval CLI does not invoke the executor and discards the grant when it exits; no runtime or external execution is enabled.
 
 ## Package import boundary verification
 
@@ -122,15 +121,4 @@ The `capabilities` package now lazily loads `execution`, `lifecycle`, and `evide
 
 ## CLI approval surface implementation boundary
 
-The first presentation adapter is `CLIApprovalSurface` (schema v1). It
-requires TTY-backed input and output, renders only bounded request fields,
-strips terminal control/format characters, redacts raw inputs, and requires an
-exact digest challenge. The adapter's `ApprovalOutcome` is deliberately
-untrusted: it is not a machine-verifiable ODD event and cannot be passed to
-the executor as authorization.
-
-TTY detection is not proof of an independent terminal or human presence. The
-user must explicitly start the foreground broker from a separately opened
-terminal session. Broker-side re-discovery, principal derivation, ODD event
-persistence, signing, durable claim integration, and receipt verification
-remain mandatory before this surface can participate in authorization.
+The CLIApprovalSurface (schema v1) requires TTY-backed input/output, strips terminal control/format characters, redacts raw inputs, and requires an exact digest challenge. Its outcome echoes the request ID and digest but remains untrusted until the broker checks the binding and records the ODD event. TTY detection rejects redirected streams but cannot prove terminal independence or human presence. The user must explicitly start the broker from a separately opened terminal. Broker-side re-discovery, principal derivation, ODD event persistence, signing, and durable claim integration are implemented; end-to-end OS process isolation remains a manual/platform validation item.

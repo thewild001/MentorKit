@@ -77,6 +77,21 @@ Discovering a bug, debt, refactoring opportunity, security concern, or architect
 
 A material scope change requires renewed authorization.
 
+
+### Capability approval events
+
+A capability approval is a narrow, explicit decision for one freshly resolved capability plan. It does not authorize source changes, widen the user's ODD scope, approve other plans, or grant general execution permission.
+
+The trusted foreground host broker records an `odd.capability.approval` event containing:
+- the ODD task reference and its displayed title;
+- the OS-derived principal and broker-owned policy version;
+- the exact canonical plan digest and complete ordered capability scope (descriptor fingerprints, versions, adapter/entrypoint keys, permissions, effects, outputs, and redacted input metadata);
+- the decision (`approved` or `denied`), timestamp, and broker instance identity.
+
+Events are persisted locally in a versioned SQLite ledger and linked by a SHA-256 hash chain. The chain detects accidental corruption and partial modification; it is not cryptographic protection against a compromised same-user account capable of rewriting the database. Raw input values, credentials, and payloads are never copied into the event ledger.
+
+An approval produces only a short-lived, single-use authorization decision for that exact plan. The signing key exists only in the foreground broker process; restart invalidates outstanding grants. The agent-facing MCP process cannot read the ledger, access the key, create an event, or consume a grant. Approval alone does not execute a capability. Any later execution must consume the durable claim before the first external effect and remain separately authorized under the relevant ODD scope.
+
 ## 4. Explore
 
 Explore only enough context to act safely.
