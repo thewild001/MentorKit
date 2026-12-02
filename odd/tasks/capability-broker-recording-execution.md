@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: active — design approved for implementation; no external execution adapters or runtime execution are in scope.**
+**Status: active — automated verification passed; operator-run terminal validation remains pending. No external execution adapters or runtime execution are in scope.**
 
 ## Objective
 
@@ -84,17 +84,23 @@ Add focused tests proving:
 - [x] T2 — Added `CapabilityApprovalBroker.approve_and_record()` and `BrokerRecordingExecutionResult`; the broker owns the sole recording adapter.
 - [x] T3 — Added focused tests for approved invocation, denial, unsupported adapter rejection before prompting, one-shot replay rejection, and raw-input redaction. Existing executor tests cover altered/invalid plan rejection.
 - [x] T4 — Updated the capability contract, capability guide, root README, and this ODD task.
-- [ ] T5 — Run focused and full tests, cross-platform CI, inspect final diff, and record evidence.
+- [x] T5a — Focused and full automated suite passed on Ubuntu, macOS, and Windows; the current baseline run executed 176 tests per platform (one unrelated sample-dependent skip).
+- [x] T5b — Reviewed broker/executor ordering, durable claims, ODD event persistence, failure handling, input redaction, and MCP read-only import/process boundary. Added an integration test that exercises the real `CLIApprovalSurface` with a TTY-like test stream.
+- [ ] T5c — Operator must run the documented procedure in an independently opened real terminal, confirming approval and denial/expiry behavior.
 
 ## Verification log
 
-Implementation evidence: commits `f5fa201` (broker integration), `554565a` (focused tests), `aa72a94` (broker boundary documentation), `a44bf17` / `1832350` / `c380039` (contract and README updates). The broker method rejects unsupported adapter namespaces before showing the approval UI, uses only its internally constructed `RecordingExecutionAdapter`, and passes the durable verifier to `CapabilityExecutor`. Static review completed: the nine-commit branch delta from `288e85f` contains only the intended seven files; existing executor tests explicitly cover wrong plans, altered scopes, tampered inputs/permissions, malformed plan IDs, and raw-input redaction. The connector reports no Actions run for the new commits, so the focused/full test suite and cross-platform CI have not been executed for this implementation. A local clone attempt was blocked by unavailable DNS/network access in the execution environment. T5 remains open until the branch's Actions run is triggered and inspected. A green test suite does not authorize real execution adapters or external effects.
+Implementation evidence: commits `f5fa201` (broker integration), `554565a` (focused tests), `aa72a94` (broker boundary documentation), `a44bf17` / `1832350` / `c380039` (contract and README updates). The baseline cross-platform run `46931819762` on commit `b0c57ac` passed all 10 jobs; the Ubuntu, macOS, and Windows jobs each ran the complete then-current suite: 176 tests, 1 sample-dependent skip, no failures. The log explicitly shows the broker recording integration, replay, denial, redaction, and executor tests passing. A subsequent test addition exercises the real `CLIApprovalSurface` through a TTY-like test stream and verifies the rendered Security Gate, successful recording result, and durable claim. Its new CI run is pending at the time of this update.
+
+Static security review: `approve_and_record` fixes the required adapter namespace to `recording` before prompting and accepts no adapter object or mapping from the caller. The broker constructs the adapter internally. `CapabilityExecutor` preflights adapters, verifies the exact plan and scope, consumes the authorization through `DurableHMACAuthorizationVerifier`, and only then invokes the adapter. The durable verifier commits the SQLite claim before returning success; claim-store errors fail closed. The ODD approval event is appended before a grant is issued. Adapter exceptions are normalized to a generic failure without exposing exception text. MCP remains read-only: its advertised tools are discover/select/resolve, and the import-boundary test confirms the read-only runtime does not load execution authority. No real adapter or external effect is enabled.
+
+Known limitation retained: a same-user process with unrestricted shell access can create/control a pseudo-terminal; `isatty()` is not proof of human identity. The automated terminal integration test uses a TTY-like stream and does not replace the operator-run check in an independently opened real terminal. Follow `capabilities/SECURITY_GATE_MANUAL_TEST.md` for that final validation.
 
 ## Delivery
 
 - Branch: `feat/security-gate-premium-cli`
 - Review candidate: pending
-- Verification: pending GitHub Actions run for the current branch head
+- Verification: baseline cross-platform run passed; latest test/doc commits await their CI run; real-terminal operator check pending
 - Real adapters: not in scope
 - MCP execution: disabled
 - Merge/PR: not authorized by this task
