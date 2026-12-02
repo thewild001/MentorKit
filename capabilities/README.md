@@ -220,7 +220,7 @@ store.append_feedback(
 store.verify_feedback_chain()
 ```
 
-Allowed categories: useful, incorrect, incomplete, unsafe, other. Feedback requires an existing execution and is append-only. It is stored as an observation only: it cannot change descriptors, trust, policy, ranking, permissions, or authorization. No raw inputs, credentials, adapter summaries, exceptions, idempotency keys, or output payloads are written to evidence.
+Allowed categories: useful, incorrect, incomplete, unsafe, other. Feedback requires an existing execution and is append-only. The rationale is caller-authored; do not include credentials, secrets, or sensitive payloads (the library bounds length but does not perform semantic secret detection). It is stored as an observation only: it cannot change descriptors, trust, policy, ranking, permissions, or authorization. No raw inputs, credentials, adapter summaries, exceptions, idempotency keys, or output payloads are written to evidence.
 
 ## Selection semantics
 

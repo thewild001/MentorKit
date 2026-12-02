@@ -106,6 +106,12 @@ Unknown optional metadata may be preserved for forward compatibility. Unknown re
 
 A descriptor must not contain secrets. Credentials are resolved by the runtime's approved secret mechanism and are never stored in discovery records or audit output.
 
+For Phase 5, outputs is an optional mapping of field names to scalar types (string, integer, number, boolean). Every declared field is required; additional fields are rejected; values are never coerced. Nested objects, arrays, nullability, and arbitrary JSON Schema features are intentionally unsupported. The output schema participates in the descriptor fingerprint and resolved-plan digest. A successful adapter response must satisfy this schema before the lifecycle marks the step successful. When no output schema is declared, structured output is rejected.
+
+Execution evidence is opt-in and requires a caller-supplied SQLite path. A single transaction stores the execution's ordered lifecycle events and terminal summary. Per-execution SHA-256 chains bind each record to its predecessor; sequence, count, and final hash are verified on read. SQLite triggers reject updates and deletes through the store database. This is tamper-evident local storage, not signed or externally anchored evidence: an actor able to rewrite the complete database can recompute its hashes. It provides no distributed consistency, remote backup, or cross-process authorization replay guarantee.
+
+Evidence excludes raw inputs, credentials, signatures, nonces, idempotency keys, adapter summaries, exception text, and output payloads. Successful structured outputs contribute only a digest. Feedback is a separate append-only record requiring an existing execution, explicit actor, bounded category, and rationale. Rationale is caller-authored and must not contain secrets or sensitive payloads; the library bounds its length but does not claim semantic secret detection. Feedback is observational only and cannot mutate descriptors, trust, policy, permissions, ranking, or authorization.
+
 ## 5. Capability lifecycle
 
 ### 5.1 Discover
