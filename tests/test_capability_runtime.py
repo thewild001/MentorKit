@@ -1,0 +1,223 @@
+from __future__ import annotations
+
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from capabilities import (
+    CapabilityMCPServer,
+    DirectoryCapabilitySource,
+    OpenCodeCapabilityBridge,
+    StaticCapabilitySource,
+    TrustedEntrypointRegistry,
+)
+
+
+def descriptor(**overrides):
+    value = {
+        "id": "tests:review",
+        "name": "Code review",
+        "version": "1.0.0",
+        "description": "Review source changes and identify quality issues",
+        "kind": "workflow",
+        "tags": ["review", "quality"],
+        "runtimes": ["opencode"],
+        "inputs": [{"name": "diff", "type": "string", "required": True, "default": "do-not-leak"}],
+        "entrypoint": {"adapter": "test-adapter", "key": "review"},
+        "permissions": ["repository.read"],
+        "effects": ["read-only"],
+        "metadata": {"secret": "must-not-leak"},
+    }
+    value.update(overrides)
+    return value
+
+
+def bridge_for(*descriptors):
+    source = StaticCapabilitySource("tests", descriptors)
+    return OpenCodeCapabilityBridge(
+        [source],
+        entrypoints=TrustedEntrypointRegistry({"test-adapter": ["review"]}),
+    )
+
+
+class DirectoryCapabilitySourceTests(unittest.TestCase):
+    def test_reads_only_explicit_top_level_json_descriptors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "review.json").write_text(json.dumps(descriptor()), encoding="utf-8")
+            (root / "nested").mkdir()
+            (root / "nested" / "ignored.json").write_text("{}", encoding="utf-8")
+            source = DirectoryCapabilitySource(root)
+            items = source.list_descriptors()
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0]["id"], "tests:review")
+
+    def test_rejects_symlink_catalog_entries(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as outside:
+            root = Path(directory)
+            target = Path(outside) / "review.json"
+            target.write_text(json.dumps(descriptor()), encoding="utf-8")
+            try:
+                (root / "review.json").symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks unavailable on this platform")
+            with self.assertRaisesRegex(ValueError, "non-symlink"):
+                DirectoryCapabilitySource(root).list_descriptors()
+
+    def test_rejects_oversized_or_non_object_descriptor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "bad.json").write_text("[]", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "JSON object"):
+                DirectoryCapabilitySource(root).list_descriptors()
+
+
+class OpenCodeCapabilityBridgeTests(unittest.TestCase):
+    def test_discovery_returns_snapshot_and_redacts_defaults_and_metadata(self):
+        bridge = bridge_for(descriptor())
+        result = bridge.discover()
+        self.assertEqual(result["status"], "SUCCESS")
+        self.assertTrue(result["complete"])
+        view = result["capabilities"][0]
+        self.assertNotIn("metadata", view)
+        self.assertNotIn("default", view["inputs"][0])
+        self.assertNotIn("must-not-leak", json.dumps(result))
+
+    def test_selection_is_pinned_to_snapshot_and_deterministic(self):
+        bridge = bridge_for(descriptor())
+        inventory = bridge.discover()
+        args = {"snapshot_id": inventory["snapshot_id"], "query": "review quality",
+                "available_inputs": ["diff"]}
+        first = bridge.select(args)
+        second = bridge.select(args)
+        self.assertEqual(first, second)
+        self.assertEqual(first["candidates"][0]["descriptor"]["id"], "tests:review")
+
+    def test_selection_rejects_unknown_snapshot_and_unbounded_inputs(self):
+        bridge = bridge_for(descriptor())
+        with self.assertRaisesRegex(ValueError, "unknown or expired"):
+            bridge.select({"snapshot_id": "0" * 64, "query": "review"})
+        inventory = bridge.discover()
+        with self.assertRaisesRegex(ValueError, "at most 50"):
+            bridge.select({"snapshot_id": inventory["snapshot_id"], "query": "review",
+                           "available_inputs": ["x"] * 51})
+
+    def test_resolution_is_non_executable_and_does_not_echo_input_values(self):
+        bridge = bridge_for(descriptor())
+        inventory = bridge.discover()
+        result = bridge.resolve({
+            "snapshot_id": inventory["snapshot_id"],
+            "capability_id": "tests:review",
+            "inputs": {"diff": "private-diff-content"},
+        })
+        self.assertTrue(result["success"])
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["executable"])
+        self.assertEqual(result["steps"][0]["input_names"], ["diff"])
+        self.assertNotIn("private-diff-content", json.dumps(result))
+        self.assertFalse(hasattr(bridge, "execute"))
+        self.assertFalse(hasattr(bridge, "authorize"))
+
+    def test_resolution_fails_closed_for_untrusted_entrypoint(self):
+        bridge = OpenCodeCapabilityBridge(
+            [StaticCapabilitySource("tests", [descriptor()])],
+            entrypoints=TrustedEntrypointRegistry({}),
+        )
+        inventory = bridge.discover()
+        result = bridge.resolve({
+            "snapshot_id": inventory["snapshot_id"],
+            "capability_id": "tests:review",
+            "inputs": {"diff": "diff"},
+        })
+        self.assertFalse(result["success"])
+        self.assertEqual(result["failure"]["code"], "ENTRYPOINT_UNTRUSTED")
+
+    def test_resolution_rejects_oversized_and_non_json_inputs(self):
+        bridge = bridge_for(descriptor())
+        inventory = bridge.discover()
+        args = {"snapshot_id": inventory["snapshot_id"], "capability_id": "tests:review"}
+        with self.assertRaisesRegex(ValueError, "maximum payload"):
+            bridge.resolve({**args, "inputs": {"diff": "x" * 17000}})
+        with self.assertRaisesRegex(ValueError, "JSON scalar"):
+            bridge.resolve({**args, "inputs": {"diff": object()}})
+
+    def test_old_snapshot_is_evicted(self):
+        bridge = bridge_for(descriptor())
+        first = bridge.discover()["snapshot_id"]
+        for _ in range(bridge.MAX_SNAPSHOTS):
+            bridge.discover()
+        with self.assertRaisesRegex(ValueError, "unknown or expired"):
+            bridge.resolve({"snapshot_id": first, "capability_id": "tests:review"})
+
+
+class CapabilityMCPServerTests(unittest.TestCase):
+    def setUp(self):
+        self.bridge = bridge_for(descriptor())
+        self.server = CapabilityMCPServer(self.bridge)
+
+    def test_initialize_and_tools_list_advertise_only_read_only_tools(self):
+        init = self.server.handle({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {"protocolVersion": "2024-11-05"},
+        })
+        self.assertEqual(init["result"]["protocolVersion"], "2024-11-05")
+        listed = self.server.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        names = {tool["name"] for tool in listed["result"]["tools"]}
+        self.assertEqual(names, {
+            "capabilities_discover", "capabilities_select", "capabilities_resolve"
+        })
+        self.assertFalse(any("execute" in name or "authorize" in name for name in names))
+
+    def test_tools_call_discovery_and_selection(self):
+        discovered = self.server.handle({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "capabilities_discover", "arguments": {}},
+        })
+        payload = json.loads(discovered["result"]["content"][0]["text"])
+        selected = self.server.handle({
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {"name": "capabilities_select", "arguments": {
+                "snapshot_id": payload["snapshot_id"], "query": "review",
+                "available_inputs": ["diff"],
+            }},
+        })
+        result = json.loads(selected["result"]["content"][0]["text"])
+        self.assertEqual(result["candidates"][0]["descriptor"]["id"], "tests:review")
+
+    def test_unknown_tool_is_rejected(self):
+        result = self.server.handle({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "capabilities_execute", "arguments": {}},
+        })
+        self.assertEqual(result["error"]["code"], -32602)
+
+    def test_notifications_have_no_response(self):
+        self.assertIsNone(self.server.handle({
+            "jsonrpc": "2.0", "method": "notifications/initialized"
+        }))
+
+    def test_stdio_round_trip(self):
+        incoming = b"".join(
+            (json.dumps(message) + "\n").encode("utf-8")
+            for message in (
+                {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            )
+        )
+        output = io.BytesIO()
+        self.server.serve(io.BytesIO(incoming), output)
+        replies = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual([item["id"] for item in replies], [1, 2])
+
+    def test_invalid_json_returns_parse_error(self):
+        output = io.BytesIO()
+        self.server.serve(io.BytesIO(b"{broken}\n"), output)
+        response = json.loads(output.getvalue().splitlines()[0])
+        self.assertEqual(response["error"]["code"], -32700)
+
+
+if __name__ == "__main__":
+    unittest.main()
