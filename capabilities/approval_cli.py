@@ -44,11 +44,11 @@ class CLIApprovalSurface(ApprovalSurface):
 
     def request_approval(self, request: ApprovalRequest) -> ApprovalOutcome:
         if not isinstance(request, ApprovalRequest):
-            return ApprovalOutcome(False, "invalid approval request")
+            raise TypeError("request must be an ApprovalRequest")
         if not _is_tty(self._stdin) or not _is_tty(self._stdout):
-            return ApprovalOutcome(False, "interactive terminal required; redirected streams are rejected")
+            return self._outcome(request, False, "interactive terminal required; redirected streams are rejected")
         if request.expires_at <= int(time.time()):
-            return ApprovalOutcome(False, "approval request has expired")
+            return self._outcome(request, False, "approval request has expired")
 
         self._write_request(request)
         challenge = f"APPROVE {request.plan_digest[:12]}"
@@ -60,14 +60,18 @@ class CLIApprovalSurface(ApprovalSurface):
         try:
             response = self._stdin.readline(160)
         except (OSError, ValueError):
-            return ApprovalOutcome(False, "approval input could not be read")
+            return self._outcome(request, False, "approval input could not be read")
         if not isinstance(response, str) or not response.endswith("\n"):
-            return ApprovalOutcome(False, "approval input was incomplete")
+            return self._outcome(request, False, "approval input was incomplete")
         if response.rstrip("\r\n") != challenge:
-            return ApprovalOutcome(False, "human approval was not confirmed")
+            return self._outcome(request, False, "human approval was not confirmed")
         if request.expires_at <= int(time.time()):
-            return ApprovalOutcome(False, "approval request expired while awaiting confirmation")
-        return ApprovalOutcome(True, "interactive confirmation received; broker validation still required")
+            return self._outcome(request, False, "approval request expired while awaiting confirmation")
+        return self._outcome(request, True, "interactive confirmation received; broker validation still required")
+
+    @staticmethod
+    def _outcome(request: ApprovalRequest, approved: bool, reason: str) -> ApprovalOutcome:
+        return ApprovalOutcome(request.request_id, request.plan_digest, approved, reason)
 
     def _write_request(self, request: ApprovalRequest) -> None:
         out = self._stdout

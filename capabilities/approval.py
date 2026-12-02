@@ -113,12 +113,17 @@ class ApprovalRequest:
 
 @dataclass(frozen=True, slots=True)
 class ApprovalOutcome:
-    """Untrusted UI response; a broker must validate and record it independently."""
+    """Untrusted UI response bound to the request; broker validation is still required."""
 
+    request_id: str
+    plan_digest: str
     approved: bool
     reason: str
 
     def __post_init__(self) -> None:
+        _bounded_text("outcome request ID", self.request_id, 128)
+        if not isinstance(self.plan_digest, str) or not _DIGEST.fullmatch(self.plan_digest):
+            raise ValueError("outcome plan digest must be a lowercase SHA-256 digest")
         if not isinstance(self.approved, bool):
             raise ValueError("approved must be a boolean")
         _bounded_text("outcome reason", self.reason, 160)
