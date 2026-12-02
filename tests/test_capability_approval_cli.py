@@ -51,11 +51,24 @@ class ApprovalCLITests(unittest.TestCase):
         stdout = TTYStringIO()
         outcome = CLIApprovalSurface(stdin=stdin, stdout=stdout).request_approval(self.request)
         self.assertTrue(outcome.approved)
+        self.assertEqual(outcome.request_id, self.request.request_id)
+        self.assertEqual(outcome.plan_digest, self.digest)
         self.assertIn("Plan SHA-256", stdout.getvalue())
         self.assertIn("Purpose: Read the current repository state", stdout.getvalue())
         self.assertIn("Principal: local-user", stdout.getvalue())
         self.assertIn("values: REDACTED", stdout.getvalue())
         self.assertNotIn("private input", stdout.getvalue())
+
+    def test_expired_request_is_denied_before_prompt(self):
+        import dataclasses
+        expired = dataclasses.replace(self.request, expires_at=1)
+        stdout = TTYStringIO()
+        outcome = CLIApprovalSurface(
+            stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\\n"), stdout=stdout
+        ).request_approval(expired)
+        self.assertFalse(outcome.approved)
+        self.assertEqual(outcome.plan_digest, self.digest)
+        self.assertNotIn("MENTORKIT CAPABILITY APPROVAL", stdout.getvalue())
 
     def test_wrong_phrase_denies(self):
         outcome = CLIApprovalSurface(
