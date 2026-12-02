@@ -1,5 +1,7 @@
 """Evidence persistence, integrity, output validation, and feedback isolation tests."""
 import json
+import hashlib
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -133,6 +135,53 @@ class EvidenceTests(unittest.TestCase):
                 self.assertEqual(profile.feedback[0].capability_id, "evidence:root")
                 self.assertEqual(profile.feedback[0].useful, 1)
                 self.assertEqual(store.verify_feedback_chain(), 2)
+
+    def test_legacy_feedback_rows_survive_schema_migration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            database = str(Path(tmp) / "legacy.sqlite")
+            db = sqlite3.connect(database)
+            db.executescript("""
+                CREATE TABLE executions (
+                    execution_id TEXT PRIMARY KEY, correlation_id TEXT NOT NULL,
+                    plan_id TEXT NOT NULL, terminal_state TEXT NOT NULL,
+                    final_hash TEXT NOT NULL, event_count INTEGER NOT NULL
+                );
+                CREATE TABLE evidence_events (
+                    execution_id TEXT NOT NULL REFERENCES executions(execution_id),
+                    sequence INTEGER NOT NULL, payload TEXT NOT NULL,
+                    previous_hash TEXT NOT NULL, record_hash TEXT NOT NULL,
+                    PRIMARY KEY (execution_id, sequence)
+                );
+                CREATE TABLE feedback_chain_state (
+                    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+                    record_count INTEGER NOT NULL, final_hash TEXT NOT NULL
+                );
+                INSERT INTO feedback_chain_state VALUES (1, 0, '0000000000000000000000000000000000000000000000000000000000000000');
+                CREATE TABLE feedback (
+                    feedback_id TEXT PRIMARY KEY,
+                    execution_id TEXT NOT NULL REFERENCES executions(execution_id),
+                    actor TEXT NOT NULL, category TEXT NOT NULL, rationale TEXT NOT NULL,
+                    previous_hash TEXT NOT NULL, record_hash TEXT NOT NULL
+                );
+                INSERT INTO executions VALUES ('legacy-exec', 'legacy-trace', 'plan', 'SUCCEEDED', 'hash', 1);
+            """)
+            data = {
+                "feedback_id": "legacy-feedback", "execution_id": "legacy-exec",
+                "actor": "reviewer", "category": "useful", "rationale": "legacy note",
+            }
+            payload = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            previous = "0" * 64
+            record_hash = hashlib.sha256((previous + payload).encode("utf-8")).hexdigest()
+            db.execute("INSERT INTO feedback VALUES (?, ?, ?, ?, ?, ?, ?)", (
+                data["feedback_id"], data["execution_id"], data["actor"],
+                data["category"], data["rationale"], previous, record_hash,
+            ))
+            db.execute("UPDATE feedback_chain_state SET record_count=1, final_hash=?", (record_hash,))
+            db.commit()
+            db.close()
+            with SQLiteEvidenceStore(database) as store:
+                self.assertEqual(store.verify_feedback_chain(), 1)
+                self.assertEqual(store.ranking_profile().feedback, ())
 
     def test_feedback_target_must_exist_in_execution_plan(self):
         result = self.run_execution({"count": 1, "ok": True})
