@@ -91,10 +91,10 @@ Valores admitidos: `claude`, `opencode`, `codex`, `cursor`, `pi`, `vscode` o `al
 | **1** | Descarga MentorKit y pregunta qué contextos instalar (o lee `MENTORKIT_CONTEXTS`). |
 | **2** | Instala siempre el núcleo compartido: `odd/`, `.mentor/`, `AGENTS.md` y el manifiesto `.mentorkit/install.json`. |
 | **3** | Copia únicamente los adaptadores seleccionados. `.opencode/`, `Makefile`, Python 3.12 y sus dependencias solo se instalan cuando se selecciona OpenCode. |
-| **4** | Cuando OpenCode está seleccionado, instala `codebase-memory-mcp` y lo configura solo en los clientes compatibles que también fueron seleccionados. |
+| **4** | Cuando OpenCode está seleccionado, instala `codebase-memory-mcp` para los clientes compatibles seleccionados y configura además el servidor MCP local de capacidades en OpenCode. |
 | **5** | Muestra los contextos instalados. |
 
-**Nota sobre MCP:** la configuración de codebase-memory para Pi y VS Code todavía no está implementada. En esta iteración, el instalador no instala el runtime MCP si OpenCode no está seleccionado; los adaptadores de los otros clientes funcionan con el contrato y las skills disponibles.
+**Nota sobre MCP:** la configuración de codebase-memory para Pi y VS Code todavía no está implementada. El MCP de capacidades se integra únicamente con OpenCode y solo expone discovery, selección y resolución de solo lectura; no autoriza ni ejecuta capacidades. Si OpenCode no está seleccionado, el instalador no configura este servidor.
 
 Para verificar en cualquier momento:
 
@@ -334,7 +334,7 @@ MentorKit
 │   ├── Implementation Plans
 │   └── ODD Feature Documents
 └── Runtime Adapters
-    ├── OpenCode
+    ├── OpenCode (MCP de capacidades read-only)
     ├── Cursor
     ├── Codex
     ├── Claude Code
@@ -477,11 +477,15 @@ MentorKit/
 │   ├── install-mentorkit.{sh,ps1,cmd}
 │   ├── mentorkit-verify.{sh,ps1,cmd}
 │   ├── mentorkit-odd-task.{sh,ps1,cmd}
+│   ├── capabilities_mcp.py          # servidor MCP de capacidades para OpenCode
 │   ├── mentorkit.py                 # instalación, MCP y verificación
 │   └── requirements.lock
 ├── capabilities/
 │   ├── CONTRACT.md                # contrato arquitectónico
-│   ├── README.md                  # API y límites de Fases 1 y 2
+│   ├── README.md                  # API y límites de ejecución/runtime
+│   ├── catalog.py                 # fuente JSON explícita y acotada
+│   ├── mcp.py                     # transporte MCP stdio
+│   ├── runtime.py                 # fachada read-only para agentes
 │   ├── models.py                  # contratos inmutables y validación
 │   ├── discovery.py               # fuentes e inventarios
 │   ├── selection.py               # filtros y ranking determinista
@@ -514,8 +518,9 @@ Esta versión integra ODD y los seis adaptadores de agente: Claude Code, OpenCod
 | PRD y planificación como capacidades opcionales | Implementado |
 | Comprensión del codebase con `codebase-memory-mcp` | Implementado para Claude, Codex, OpenCode y Cursor; configuración Pi/VS Code pendiente |
 | Contrato runtime-neutral del sistema de capacidades | Definido |
+| Puente MCP de capacidades para OpenCode | Implementado para discovery/selection/resolution; solo lectura |
 | Discovery y selección determinista | Implementados |
-| Resolución de dependencias, inputs y entrypoints confiables | Implementada; autorización y ejecución pendientes |
+| Resolución de dependencias, inputs y entrypoints confiables | Implementada; autorización y executor core disponibles para host confiable; ejecución desde runtimes pendiente |
 | Persistencia durable y recuperación entre sesiones | Implementado |
 | Contrato común y adaptadores existentes para OpenCode, Cursor, Codex y Claude Code | Implementado |
 | Adaptadores nativos Pi y VS Code Copilot | Implementados; validación funcional en entornos reales pendiente |
