@@ -1,6 +1,6 @@
 # Capability discovery, selection, resolution, authorized execution, and lifecycle
 
-This package implements Phases 1–7 of [the capability-system contract](CONTRACT.md). The core remains runtime-neutral and uses only the Python standard library. Phase 7 adds an OpenCode MCP bridge for read-only discovery, selection, and resolution; execution remains unavailable through the runtime.
+This package implements Phases 1–7 of [the capability-system contract](CONTRACT.md), plus an isolated Phase 8 durable replay-claim primitive. The core remains runtime-neutral and uses only the Python standard library. Phase 7 adds an OpenCode MCP bridge for read-only discovery, selection, and resolution; execution remains unavailable through the runtime.
 
 ## Current boundary
 
@@ -29,7 +29,7 @@ Implemented:
 
 Not implemented:
 - trusted ODD-to-human approval integration and verifiable approval provenance;
-- a host-side authorization broker and durable cross-process single-use replay claims;
+- a trusted host-side approval broker and verifiable ODD-to-human approval provenance;
 - runtime execution adapters or external invocation;
 - dependency installation or network resolution;
 - hard preemption of non-cooperative adapters;
@@ -37,7 +37,7 @@ Not implemented:
 - remote/distributed evidence storage or automatic feedback-driven policy updates;
 - automatic scanning of the skills registry or agent runtime directories.
 
-The current `HMACAuthorizationAuthority` and `HMACAuthorizationVerifier` are low-level host-side primitives only. Caller-supplied principal and approval-reference strings are metadata, not proof of human approval; replay protection is currently in-process. They must not be exposed to the agent-facing MCP process. Discovery, selection, and resolution never invoke entrypoints, install dependencies, mutate the repository, access credentials, or authorize work. A resolved plan is not permission to execute. See the [authorization threat model](AUTHORIZATION-THREAT-MODEL.md) and [ODD implementation task](../odd/tasks/capability-trusted-authorization.md) for the selected broker architecture.
+The current `HMACAuthorizationAuthority` and `HMACAuthorizationVerifier` are low-level host-side primitives only. `capabilities.replay.SQLiteAuthorizationClaimStore` and `DurableHMACAuthorizationVerifier` add a versioned, transactional SQLite single-use claim primitive, but are not yet integrated into a foreground approval broker or the default executor. Caller-supplied principal and approval-reference strings are metadata, not proof of human approval; the base verifier's replay protection is in-process; the durable wrapper must be explicitly constructed by a trusted host. They must not be exposed to the agent-facing MCP process. Discovery, selection, and resolution never invoke entrypoints, install dependencies, mutate the repository, access credentials, or authorize work. A resolved plan is not permission to execute. See the [authorization threat model](AUTHORIZATION-THREAT-MODEL.md) and [ODD implementation task](../odd/tasks/capability-trusted-authorization.md) for the selected broker architecture.
 
 ## OpenCode MCP bridge (Phase 7)
 
@@ -305,3 +305,8 @@ Hard filters run before ranking: kind, runtime, platform, repository, and requir
 - Declarations: `CapabilityDescriptor`, `DependencySpec`, `InputSpec`.
 
 Use the canonical skill registry for skills. This package does not create or maintain a second skills catalog.
+
+
+### Phase 8 durable replay primitive
+
+`SQLiteAuthorizationClaimStore` requires an explicit on-disk SQLite path (not `:memory:`), checks the schema version, and atomically claims both decision ID and nonce under `BEGIN IMMEDIATE`. `DurableHMACAuthorizationVerifier` performs the existing signature/plan/expiry checks and then commits the durable claim before returning authorization success. A storage error fails closed. Recreating a verifier against the same database rejects a previously consumed decision; a broker restart must also rotate its ephemeral HMAC key, invalidating outstanding decisions. This is at-most-once authorization consumption, not exactly-once effects. The primitive is host-side only and is not imported by the OpenCode MCP bridge. The interactive broker, ODD approval-event integration, and executor wiring remain pending.
