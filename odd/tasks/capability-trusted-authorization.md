@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: complete — foreground approval CLI, ODD approval-event ledger, durable replay verification, adversarial tests, and cross-platform CI verified. Runtime execution remains disabled; same-user shell/PTY compromise is an explicit non-goal.**
+**Status: complete — foreground approval CLI, ODD approval-event ledger, durable replay verification, adversarial tests, and cross-platform CI verified. The subsequent recording-only broker/executor integration is tracked separately in [Phase 9](capability-broker-recording-execution.md). Real runtime execution remains disabled; same-user shell/PTY compromise is an explicit non-goal.**
 
 ## Objective
 
@@ -128,8 +128,9 @@ L7. Implemented CapabilityApprovalBroker and `python -m capabilities.approve`. T
 
 ## Delivery
 
-- Status: active
-- Branch: `feat/capability-runtime-integration`
+- Status: complete
+- Branch: `feat/security-gate-premium-cli`
+- CI evidence: run `46826096472` (10/10 jobs green for the Phase 8 Security Gate documentation/UI changes)
 - Review candidate: pending
 - Architecture baseline: `capabilities/AUTHORIZATION-THREAT-MODEL.md`
-- Next step: run broker and replay tests on Ubuntu/macOS/Windows, inspect all logs and the final diff, then complete process-boundary validation before closing the ODD task
+- Next step: see [Broker-to-Executor Integration — Recording Adapter Only](capability-broker-recording-execution.md); Phase 8 itself is closed.
