@@ -118,6 +118,8 @@ L2. Compared an in-process callback, foreground local broker, background daemon,
 
 L3. Threat model documented in `capabilities/AUTHORIZATION-THREAT-MODEL.md`. Raw inputs are redacted in the approval display; the plan digest binds their exact values. If purpose/effects/source do not provide enough information for informed consent, approval must be denied.
 
+L5. Auditing the Python import graph found that the package root eagerly imported execution/lifecycle/evidence modules even though the MCP exposed no such tools. Refactored these exports to lazy loading and added a subprocess test asserting that importing the read-only runtime does not load those modules. This closes an unintended in-process code-loading path; it is not an OS security boundary.
+
 L4. Added `capabilities/replay.py`: versioned SQLite claim schema, `BEGIN IMMEDIATE` transaction, unique decision-ID and nonce constraints, and a durable verifier wrapper that fails closed on storage errors. Added tests for verifier recreation, restart key rotation, duplicate claims, concurrent independent connections, and rejection of in-memory storage. This is a primitive only: it is not yet connected to a trusted interactive broker, the default executor, or ODD's currently missing machine-verifiable approval event.
 
 ## Delivery
@@ -127,6 +129,3 @@ L4. Added `capabilities/replay.py`: versioned SQLite claim schema, `BEGIN IMMEDI
 - Review candidate: pending
 - Architecture baseline: `capabilities/AUTHORIZATION-THREAT-MODEL.md`
 - Next step: define the versioned approval request/receipt contract and determine the ODD approval-event source before implementing the foreground broker; integrate and verify durable claims
-
-
-L5. Auditing the Python import graph found that the package root eagerly imported execution/lifecycle/evidence modules even though the MCP exposed no such tools. Refactored these exports to lazy loading and added a subprocess test asserting that importing the read-only runtime does not load those modules. This closes an unintended in-process code-loading path; it is not an OS security boundary.
