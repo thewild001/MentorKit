@@ -458,7 +458,7 @@ def _merge_capabilities_mcp(path, entry):
     if target_mcp is None:
         target_mcp = target["mcp"] = {}
     target_mcp["mentorkit-capabilities"] = merged
-    _write_atomic(path, json.dumps(target, indent=2, ensure_ascii=False) + "\\n")
+    _write_atomic(path, json.dumps(target, indent=2, ensure_ascii=False) + "\n")
     return "ok", f"configurado ({path})"
 
 
