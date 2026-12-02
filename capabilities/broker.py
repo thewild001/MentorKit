@@ -21,7 +21,10 @@ from .approval import ApprovalOutcome, ApprovalRequest, ApprovalScopeItem, Input
 from .approval_cli import CLIApprovalSurface
 from .catalog import DirectoryCapabilitySource
 from .discovery import DiscoveryProvider
-from .execution import AuthorizationDecision, HMACAuthorizationAuthority
+from .execution import (
+    AuthorizationDecision, CapabilityExecutor, ExecutionResult,
+    HMACAuthorizationAuthority, RecordingExecutionAdapter,
+)
 from .models import DiscoveryStatus
 from .replay import DurableHMACAuthorizationVerifier, SQLiteAuthorizationClaimStore
 from .resolution import CapabilityResolver, ResolutionPlan, TrustedEntrypointRegistry
@@ -48,6 +51,14 @@ class BrokerApprovalResult:
     event: ApprovalEventReceipt
     authorization: AuthorizationDecision | None
     reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class BrokerRecordingExecutionResult:
+    """Approval plus the result of the broker-owned, side-effect-free adapter."""
+
+    approval: BrokerApprovalResult
+    execution: ExecutionResult | None
 
 
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -235,12 +246,17 @@ class CapabilityApprovalBroker:
             key, self._claim_store, broker_instance_id=self._broker_instance_id
         )
         self._event_store = SQLiteODDApprovalEventStore(database_path)
+        # This is the only adapter enabled by the first broker/executor integration.
+        # It is broker-owned and records field names only; it performs no effects.
+        self._recording_adapter = RecordingExecutionAdapter()
 
     def close(self) -> None:
         self._event_store.close()
         self._claim_store.close()
 
-    def approve(self, command: ApprovalCommand) -> BrokerApprovalResult:
+    def approve(
+        self, command: ApprovalCommand, *, required_adapter: str | None = None
+    ) -> BrokerApprovalResult:
         if not isinstance(command, ApprovalCommand):
             raise TypeError("command must be an ApprovalCommand")
         odd_reference, odd_summary = _odd_task(self.project_root, command.odd_reference)
@@ -263,6 +279,10 @@ class CapabilityApprovalBroker:
             if not step.permissions or not step.effects:
                 raise ValueError(
                     f"capability {step.capability_id} must explicitly declare permissions and effects before approval"
+                )
+            if required_adapter is not None and step.entrypoint.adapter != required_adapter:
+                raise ValueError(
+                    "recording-only execution rejects unsupported adapter namespaces"
                 )
         principal = current_os_principal()
         if not isinstance(principal, str) or not principal.strip():
@@ -336,3 +356,25 @@ class CapabilityApprovalBroker:
             approval_reference=event.event_id, issued_at=created_at, ttl_seconds=ttl,
         )
         return BrokerApprovalResult(True, plan, plan.plan_id, event, decision, "human confirmation accepted; execution remains disabled")
+
+
+    def approve_and_record(
+        self, command: ApprovalCommand
+    ) -> BrokerRecordingExecutionResult:
+        """Approve and consume a grant using only the broker-owned recording adapter.
+
+        No adapter object or registry is accepted from the caller. The method
+        rejects every adapter namespace except the literal "recording" before
+        displaying an approval prompt, then delegates exact-plan verification
+        and durable one-shot consumption to CapabilityExecutor.
+        """
+        approval = self.approve(command, required_adapter="recording")
+        if not approval.approved or approval.authorization is None:
+            return BrokerRecordingExecutionResult(approval, None)
+        execution = CapabilityExecutor().execute(
+            approval.plan,
+            approval.authorization,
+            adapters={"recording": self._recording_adapter},
+            verifier=self._verifier,
+        )
+        return BrokerRecordingExecutionResult(approval, execution)
