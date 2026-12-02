@@ -108,7 +108,7 @@ SQLite permissions and hash/integrity checks are defense in depth, not a trust a
 
 ## 9. Current implementation status
 
-The existing HMACAuthorizationAuthority is a low-level signing primitive. Its caller-supplied principal, policy_version, and approval_reference are metadata, not verified proof of human/ODD approval. HMACAuthorizationVerifier currently tracks replay only in process memory. Neither class implements this architecture.
+The existing HMACAuthorizationAuthority is a low-level signing primitive. Its caller-supplied principal, policy_version, and approval_reference are metadata, not verified proof of human/ODD approval. The base `HMACAuthorizationVerifier` tracks replay only in process memory. `DurableHMACAuthorizationVerifier` adds an explicit SQLite claim after those checks, but neither class establishes human/ODD approval provenance or constitutes the foreground broker.
 
 ## Implementation progress
 
