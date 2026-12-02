@@ -91,7 +91,7 @@ class ApprovalCLITests(unittest.TestCase):
         stdout = TTYStringIO()
         with patch("builtins.__import__", side_effect=import_without_rich):
             outcome = CLIApprovalSurface(
-                stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\\n"), stdout=stdout
+                stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\n"), stdout=stdout
             ).request_approval(self.request)
         self.assertTrue(outcome.approved)
         self.assertIn("MENTORKIT · SECURITY GATE", stdout.getvalue())
