@@ -119,6 +119,29 @@ class ExecutionBoundaryTests(unittest.TestCase):
         self.assertEqual(result.failure.code, ExecutionFailureCode.AUTHORIZATION_INVALID)
         self.assertEqual(self.adapter.invocations, [])
 
+    def test_scope_mismatch_never_invokes_adapter(self):
+        decision = self.authorize()
+        altered_scope = dataclasses.replace(decision.scopes[0], permissions=("repository.write",))
+        forged = dataclasses.replace(decision, scopes=(altered_scope,))
+        result = self.execute(forged)
+        self.assertEqual(result.failure.code, ExecutionFailureCode.AUTHORIZATION_INVALID)
+        self.assertEqual(self.adapter.invocations, [])
+
+    def test_malformed_empty_plan_fails_closed(self):
+        altered = dataclasses.replace(self.plan, steps=())
+        result = self.executor.execute(
+            altered, self.authorize(), adapters=self.adapters, verifier=self.verifier, now=1010
+        )
+        self.assertEqual(result.failure.code, ExecutionFailureCode.INVALID_PLAN)
+        self.assertEqual(self.adapter.invocations, [])
+
+    def test_execution_result_and_step_results_are_immutable(self):
+        result = self.execute(self.authorize())
+        with self.assertRaises((AttributeError, TypeError)):
+            result.status = ExecutionStatus.FAILED
+        with self.assertRaises((AttributeError, TypeError)):
+            result.steps[0].summary = "changed"
+
     def test_tampered_plan_id_is_rejected_before_authorization(self):
         altered = dataclasses.replace(self.plan, plan_id="0" * 64)
         result = self.executor.execute(
