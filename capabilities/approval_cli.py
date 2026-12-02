@@ -17,9 +17,9 @@ from .approval import ApprovalOutcome, ApprovalRequest, ApprovalSurface
 def _terminal_text(value: str, *, limit: int = 240) -> str:
     """Strip terminal control/format characters from untrusted display text."""
     safe = "".join(
-        " " if char in "\r\n\t" else char
+        " " if char in "\r\n\t" or unicodedata.category(char) in {"Cc", "Cf", "Cs"}
+        else char
         for char in value
-        if unicodedata.category(char) not in {"Cc", "Cf", "Cs"}
     )
     return " ".join(safe.split())[:limit]
 
