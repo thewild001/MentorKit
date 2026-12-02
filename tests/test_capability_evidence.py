@@ -145,6 +145,58 @@ class EvidenceTests(unittest.TestCase):
                 with self.assertRaises(EvidenceIntegrityError):
                     store.verify_feedback_chain()
 
+
+    def test_partial_execution_is_persisted_with_completed_steps(self):
+        dependency = {
+            "id": "evidence:dependency", "name": "Dependency", "version": "1.0.0",
+            "description": "Dependency", "kind": "workflow",
+            "inputs": [{"name": "prompt", "type": "string"}],
+            "outputs": {"count": "integer", "ok": "boolean"},
+            "entrypoint": {"adapter": "evidence-test", "key": "run"},
+        }
+        root = {
+            "id": "evidence:root", "name": "Root", "version": "1.0.0",
+            "description": "Root", "kind": "workflow",
+            "dependencies": [{"id": "evidence:dependency", "version": ">=1.0.0"}],
+            "inputs": [{"name": "prompt", "type": "string"}],
+            "outputs": {"count": "integer", "ok": "boolean"},
+            "entrypoint": {"adapter": "evidence-test", "key": "run"},
+        }
+        inventory = DiscoveryProvider([StaticCapabilitySource("evidence", [dependency, root])]).discover().inventory
+        plan = CapabilityResolver().resolve(
+            inventory, next(item for item in inventory.descriptors if item.id == "evidence:root"),
+            inputs_by_capability={
+                "evidence:dependency": {"prompt": "private"},
+                "evidence:root": {"prompt": "private"},
+            },
+            entrypoints=TrustedEntrypointRegistry({"evidence-test": ["run"]}),
+        ).plan
+        class FailsSecond:
+            supports_idempotency = False
+            def __init__(self):
+                self.calls = 0
+            def invoke(self, key, inputs, context):
+                self.calls += 1
+                if self.calls == 1:
+                    return LifecycleAdapterOutcome(True, "ok", output={"count": 1, "ok": True})
+                return LifecycleAdapterOutcome(False, "do not persist this summary")
+        adapter = FailsSecond()
+        decision = self.authority.issue(
+            plan, principal="test-policy", policy_version="1",
+            approval_reference="ODD-approved", issued_at=1000,
+        )
+        result = CapabilityLifecycleExecutor().execute(
+            plan, decision, adapters={"evidence-test": adapter},
+            verifier=HMACAuthorizationVerifier(self.key), now=1010,
+        )
+        self.assertEqual(result.state.value, "FAILED")
+        self.assertEqual([step.status.value for step in result.steps], ["SUCCESS", "FAILED"])
+        with tempfile.TemporaryDirectory() as tmp:
+            with SQLiteEvidenceStore(str(Path(tmp) / "evidence.sqlite")) as store:
+                receipt = store.append_execution(result, plan)
+                self.assertEqual(receipt.terminal_state, "FAILED")
+                self.assertEqual(store.verify_execution(result.execution_id).event_count, len(result.events) + 1)
+
     def test_feedback_rejects_unbounded_or_unknown_values(self):
         result = self.run_execution({"count": 1, "ok": True})
         with tempfile.TemporaryDirectory() as tmp:
