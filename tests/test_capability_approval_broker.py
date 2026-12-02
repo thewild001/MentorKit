@@ -34,6 +34,19 @@ class _ChallengeTTYInput:
         return f"{self.challenge or 'DENY'}\n"
 
 
+class _FixedTTYInput:
+    """Interactive input stream returning a predetermined operator response."""
+
+    def __init__(self, response):
+        self.response = response
+
+    def isatty(self):
+        return True
+
+    def readline(self, size=-1):
+        return self.response[:size] if size >= 0 else self.response
+
+
 class _TTYOutput(io.StringIO):
     def isatty(self):
         return True
@@ -335,6 +348,65 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             self.assertEqual(claim_count, 1)
         finally:
             broker.close()
+
+    def test_real_cli_surface_denial_never_invokes_recording_adapter(self):
+        descriptor_path = self.catalog / "inspect.json"
+        descriptor = json.loads(descriptor_path.read_text(encoding="utf-8"))
+        descriptor["entrypoint"]["adapter"] = "recording"
+        descriptor_path.write_text(json.dumps(descriptor), encoding="utf-8")
+        self.registry = TrustedEntrypointRegistry({"recording": ["inspect"]})
+
+        output = _TTYOutput()
+        surface = CLIApprovalSurface(stdin=_FixedTTYInput("DENY\\n"), stdout=output)
+        with patch("capabilities.broker.CLIApprovalSurface", return_value=surface), patch(
+            "capabilities.broker.current_os_principal", return_value="test-os-user:1000"
+        ):
+            broker = CapabilityApprovalBroker(
+                project_root=self.root,
+                catalog_dir=self.catalog,
+                entrypoints=self.registry,
+                database=self.database,
+            )
+        try:
+            result = broker.approve_and_record(self._command())
+            self.assertFalse(result.approval.approved)
+            self.assertIsNone(result.execution)
+            self.assertEqual(broker._recording_adapter.invocations, [])
+            self.assertIn("SECURITY GATE", output.getvalue())
+            self.assertIn("ACTION REVIEW", output.getvalue())
+            self.assertIn("human approval was not confirmed", result.approval.reason)
+            self.assertTrue(broker._event_store.verify_chain())
+        finally:
+            broker.close()
+
+    def test_real_cli_surface_expiry_never_invokes_recording_adapter(self):
+        descriptor_path = self.catalog / "inspect.json"
+        descriptor = json.loads(descriptor_path.read_text(encoding="utf-8"))
+        descriptor["entrypoint"]["adapter"] = "recording"
+        descriptor_path.write_text(json.dumps(descriptor), encoding="utf-8")
+        self.registry = TrustedEntrypointRegistry({"recording": ["inspect"]})
+
+        output = _TTYOutput()
+        surface = CLIApprovalSurface(stdin=_FixedTTYInput(""), stdout=output)
+        with patch("capabilities.broker.CLIApprovalSurface", return_value=surface), patch(
+            "capabilities.broker.current_os_principal", return_value="test-os-user:1000"
+        ), patch("capabilities.broker.time.time", side_effect=[1000, 2000, 2000]):
+            broker = CapabilityApprovalBroker(
+                project_root=self.root,
+                catalog_dir=self.catalog,
+                entrypoints=self.registry,
+                database=self.database,
+            )
+            try:
+                result = broker.approve_and_record(self._command())
+                self.assertFalse(result.approval.approved)
+                self.assertIsNone(result.execution)
+                self.assertEqual(broker._recording_adapter.invocations, [])
+                self.assertIn("approval request has expired", result.approval.reason)
+                self.assertEqual(output.getvalue(), "")
+                self.assertTrue(broker._event_store.verify_chain())
+            finally:
+                broker.close()
 
     def test_denied_recording_approval_never_invokes_adapter(self):
         broker = self._recording_broker(FakeApprovalSurface(approve=False))
