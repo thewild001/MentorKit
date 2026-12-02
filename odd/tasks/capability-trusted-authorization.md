@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: planned — architecture decision and security contract required before implementation.**
+**Status: in progress — threat model and architecture baseline recorded; broker and durable replay implementation pending.**
 
 ## Objective
 
@@ -123,4 +123,5 @@ L3. Threat model documented in `capabilities/AUTHORIZATION-THREAT-MODEL.md`. Raw
 - Status: active
 - Branch: `feat/capability-runtime-integration`
 - Review candidate: pending
+- Architecture baseline: `capabilities/AUTHORIZATION-THREAT-MODEL.md`
 - Next step: define versioned request/receipt and SQLite replay contracts, then implement the foreground broker
