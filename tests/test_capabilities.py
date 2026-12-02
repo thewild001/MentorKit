@@ -186,7 +186,7 @@ class CapabilitySelectionTests(unittest.TestCase):
         scores = {x.descriptor.id: x.score for x in result.candidates}
         self.assertLessEqual(scores["mentorkit:code-review"] - 200, 20)
         self.assertGreaterEqual(scores["mentorkit:universal"] - 200, -20)
-        self.assertTrue(any("verified feedback" in reason for x in result.candidates for reason in x.reasons))
+        self.assertTrue(any("feedback signal" in reason for x in result.candidates for reason in x.reasons))
 
     def test_feedback_cannot_create_candidate_or_bypass_hard_filters(self):
         profile = RankingProfile(feedback=(CapabilityFeedbackSignal("mentorkit:code-review", useful=100000),))
