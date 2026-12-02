@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,6 +46,65 @@ def bridge_for(*descriptors):
         [source],
         entrypoints=TrustedEntrypointRegistry({"test-adapter": ["review"]}),
     )
+
+
+class OpenCodeInstallerConfigurationTests(unittest.TestCase):
+    def _helper(self):
+        path = ROOT / ".opencode" / "mentorkit.py"
+        spec = importlib.util.spec_from_file_location("mentorkit_installer_test", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_capability_mcp_merge_preserves_other_servers_and_custom_environment(self):
+        helper = self._helper()
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "opencode.json"
+            original = {
+                "model": "keep-this",
+                "mcp": {
+                    "codebase-memory-mcp": {"command": ["cbm"]},
+                    "another-server": {"command": ["other"]},
+                    "mentorkit-capabilities": {
+                        "environment": {
+                            "MENTORKIT_CAPABILITY_ENTRYPOINTS": "{\"trusted\":[\"run\"]}",
+                            "CUSTOM_VALUE": "preserve",
+                        }
+                    },
+                },
+            }
+            config.write_text(json.dumps(original), encoding="utf-8")
+            entry = {
+                "type": "local",
+                "command": ["python", "capabilities_mcp.py"],
+                "environment": {
+                    "MENTORKIT_CAPABILITY_CATALOG": ".mentor/capabilities",
+                    "MENTORKIT_CAPABILITY_ENTRYPOINTS": "{}",
+                },
+                "enabled": True,
+            }
+            status, _ = helper._merge_capabilities_mcp(config, entry)
+            self.assertEqual(status, "ok")
+            result = json.loads(config.read_text(encoding="utf-8"))
+            self.assertEqual(result["model"], "keep-this")
+            self.assertEqual(result["mcp"]["codebase-memory-mcp"], {"command": ["cbm"]})
+            self.assertEqual(result["mcp"]["another-server"], {"command": ["other"]})
+            env = result["mcp"]["mentorkit-capabilities"]["environment"]
+            self.assertEqual(env["MENTORKIT_CAPABILITY_ENTRYPOINTS"], "{\"trusted\":[\"run\"]}")
+            self.assertEqual(env["CUSTOM_VALUE"], "preserve")
+            self.assertEqual(result["mcp"]["mentorkit-capabilities"]["command"],
+                             ["python", "capabilities_mcp.py"])
+
+    def test_invalid_opencode_json_is_not_overwritten(self):
+        helper = self._helper()
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "opencode.json"
+            config.write_text("{invalid", encoding="utf-8")
+            status, _ = helper._merge_capabilities_mcp(config, {
+                "environment": {}, "command": ["python"], "type": "local"
+            })
+            self.assertEqual(status, "error")
+            self.assertEqual(config.read_text(encoding="utf-8"), "{invalid")
 
 
 class DirectoryCapabilitySourceTests(unittest.TestCase):
