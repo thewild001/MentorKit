@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
 
 from capabilities.approval import ApprovalOutcome
 from capabilities.approval_store import SQLiteODDApprovalEventStore
-from capabilities.broker import ApprovalCommand, CapabilityApprovalBroker
+from capabilities.broker import ApprovalCommand, CapabilityApprovalBroker, current_os_principal
 from capabilities.resolution import TrustedEntrypointRegistry
 
 
@@ -77,6 +77,15 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             "demo:inspect", "odd/tasks/demo.md",
             {"demo:inspect": {"query": "inspect current repository"}},
         )
+
+    def test_os_principal_comes_from_platform_identity_api(self):
+        principal = current_os_principal()
+        self.assertIsInstance(principal, str)
+        self.assertTrue(principal.strip())
+        if os.name == "nt":
+            self.assertTrue(principal.startswith("windows-sam:"))
+        else:
+            self.assertIn(":", principal)
 
     def test_re_resolves_and_records_approved_odd_event_and_signed_grant(self):
         surface = FakeApprovalSurface()
