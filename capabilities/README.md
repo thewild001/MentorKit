@@ -1,6 +1,6 @@
 # Capability discovery, selection, resolution, authorized execution, and lifecycle
 
-This package implements Phases 1–7 of [the capability-system contract](CONTRACT.md), plus Phase 8's foreground ODD approval broker, append-only approval-event ledger, and durable replay-claim integration. The core remains runtime-neutral and uses only the Python standard library. Phase 7 adds an OpenCode MCP bridge for read-only discovery, selection, and resolution; execution remains unavailable through the runtime.
+This package implements Phases 1–7 of [the capability-system contract](CONTRACT.md), plus Phase 8's foreground ODD approval broker, append-only approval-event ledger, and durable replay-claim integration. The core remains runtime-neutral and uses only the Python standard library. The premium terminal approval renderer uses optional Rich; a plain standard-library fallback remains available. Phase 7 adds an OpenCode MCP bridge for read-only discovery, selection, and resolution; execution remains unavailable through the runtime.
 
 ## Current boundary
 
@@ -41,6 +41,18 @@ Not implemented:
 - automatic scanning of the skills registry or agent runtime directories.
 
 The low-level HMAC authority is now held by CapabilityApprovalBroker, never by the agent-facing MCP process. The broker accepts a bounded request envelope, validates an ODD task reference, re-discovers a complete catalog, resolves the selected capability and dependencies against a host-owned entrypoint registry, and constructs the approval display itself. The OS principal and policy version are broker-derived. A confirmed decision is persisted as an ODD approval event and bound to a short-lived HMAC decision; the broker's DurableHMACAuthorizationVerifier claims each decision/nonce atomically in SQLite before any future effect. The CLI currently records approval only: it does not execute capabilities, and its in-memory grant is invalidated when the process exits. The event ledger's hash chain detects corruption/partial edits but is not a trust anchor against a same-user attacker. Discovery, selection, and resolution remain read-only; a resolved plan is not permission to execute. See the [authorization threat model](AUTHORIZATION-THREAT-MODEL.md) and [ODD implementation task](../odd/tasks/capability-trusted-authorization.md).
+
+## Premium terminal approval interface
+
+The foreground broker presents approval through `MENTORKIT · SECURITY GATE`. When the optional Rich dependency is installed and the output is an interactive terminal, the CLI renders a branded review panel with clear hierarchy, capability scope, ODD context, permissions, declared effects, redacted input metadata, plan digest, and the exact approval challenge. Descriptor-authored values are rendered as plain text rather than Rich markup, and terminal control characters are removed before display.
+
+Install the optional presentation dependency:
+
+```bash
+python -m pip install -r capabilities/requirements-ui.txt
+```
+
+Without Rich, the same approval data and confirmation protocol are rendered using the standard library. Redirected stdin/stdout are still rejected; the exact challenge, expiry checks, broker validation, HMAC signing, SQLite event ledger, and single-use claims are unchanged. The UI is a presentation adapter only: it cannot issue grants or execute capabilities. It does not classify risk from capability names or infer effects that the descriptor has not declared.
 
 ## OpenCode MCP bridge (Phase 7)
 
