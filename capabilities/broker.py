@@ -214,8 +214,6 @@ class CapabilityApprovalBroker:
         catalog_dir: str | Path,
         entrypoints: TrustedEntrypointRegistry,
         database: str | Path,
-        approval_surface: CLIApprovalSurface | None = None,
-        principal_provider=current_os_principal,
     ):
         self.project_root = Path(project_root).expanduser().resolve(strict=True)
         self.catalog_dir = Path(catalog_dir).expanduser()
@@ -224,24 +222,23 @@ class CapabilityApprovalBroker:
         if not isinstance(entrypoints, TrustedEntrypointRegistry):
             raise ValueError("trusted host entrypoint registry is required")
         self.entrypoints = entrypoints
-        self.approval_surface = approval_surface or CLIApprovalSurface()
-        self.principal_provider = principal_provider
-        self.broker_instance_id = secrets.token_hex(16)
+        self._approval_surface = CLIApprovalSurface()
+        self._broker_instance_id = secrets.token_hex(16)
         key = secrets.token_bytes(32)
-        self.authority = HMACAuthorizationAuthority(key)
+        self._authority = HMACAuthorizationAuthority(key)
         database_path = Path(database).expanduser()
         database_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         if os.name != "nt":
             os.chmod(database_path.parent, 0o700)
-        self.claim_store = SQLiteAuthorizationClaimStore(database_path)
+        self._claim_store = SQLiteAuthorizationClaimStore(database_path)
         self.verifier = DurableHMACAuthorizationVerifier(
-            key, self.claim_store, broker_instance_id=self.broker_instance_id
+            key, self._claim_store, broker_instance_id=self._broker_instance_id
         )
-        self.event_store = SQLiteODDApprovalEventStore(database_path)
+        self._event_store = SQLiteODDApprovalEventStore(database_path)
 
     def close(self) -> None:
-        self.event_store.close()
-        self.claim_store.close()
+        self._event_store.close()
+        self._claim_store.close()
 
     def approve(self, command: ApprovalCommand) -> BrokerApprovalResult:
         if not isinstance(command, ApprovalCommand):
@@ -267,7 +264,7 @@ class CapabilityApprovalBroker:
                 raise ValueError(
                     f"capability {step.capability_id} must explicitly declare permissions and effects before approval"
                 )
-        principal = self.principal_provider()
+        principal = current_os_principal()
         if not isinstance(principal, str) or not principal.strip():
             raise RuntimeError("OS principal could not be established")
         now = int(time.time())
@@ -302,7 +299,7 @@ class CapabilityApprovalBroker:
             odd_summary=odd_summary,
         )
         try:
-            outcome = self.approval_surface.request_approval(request)
+            outcome = self._approval_surface.request_approval(request)
         except Exception:
             outcome = ApprovalOutcome(request_id, plan.plan_id, False, "approval surface failed")
         if not isinstance(outcome, ApprovalOutcome):
@@ -324,17 +321,17 @@ class CapabilityApprovalBroker:
             "plan_digest": plan.plan_id,
             "decision": "approved" if outcome.approved else "denied",
             "reason": "human confirmation accepted" if outcome.approved else "human approval denied or unavailable",
-            "broker_instance_id": self.broker_instance_id,
+            "broker_instance_id": self._broker_instance_id,
             "created_at": created_at,
             "scope": _scope_payload(tuple(scope)),
         }
-        event = self.event_store.append(payload)
+        event = self._event_store.append(payload)
         if not outcome.approved:
             return BrokerApprovalResult(False, plan, plan.plan_id, event, None, "human approval denied or unavailable")
         ttl = min(3600, request.expires_at - created_at)
         if ttl < 1:
             raise RuntimeError("approval expired before authorization could be issued")
-        decision = self.authority.issue(
+        decision = self._authority.issue(
             plan, principal=principal, policy_version=POLICY_VERSION,
             approval_reference=event.event_id, issued_at=created_at, ttl_seconds=ttl,
         )

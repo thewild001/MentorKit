@@ -114,8 +114,6 @@ class ApprovalRequest:
             raise ValueError("ODD summary must be a string of at most 512 characters")
         if self.odd_summary:
             _bounded_text("ODD summary", self.odd_summary, 512)
-        if self.odd_summary:
-            _bounded_text("ODD summary", self.odd_summary, 512)
 
 
 @dataclass(frozen=True, slots=True)

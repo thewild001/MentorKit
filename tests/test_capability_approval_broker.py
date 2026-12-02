@@ -64,13 +64,17 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
         self.temp.cleanup()
 
     def _broker(self, surface):
+        surface_patch = patch("capabilities.broker.CLIApprovalSurface", return_value=surface)
+        principal_patch = patch("capabilities.broker.current_os_principal", return_value="test-os-user:1000")
+        surface_patch.start()
+        principal_patch.start()
+        self.addCleanup(surface_patch.stop)
+        self.addCleanup(principal_patch.stop)
         return CapabilityApprovalBroker(
             project_root=self.root,
             catalog_dir=self.catalog,
             entrypoints=self.registry,
             database=self.database,
-            approval_surface=surface,
-            principal_provider=lambda: "test-os-user:1000",
         )
 
     def _command(self):
@@ -100,11 +104,11 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             self.assertEqual(surface.request.odd_summary, "Demo task — in progress — Objective: Inspect the current repository for an approved capability operation.")
             self.assertEqual(surface.request.scope[0].inputs[0].value_type, "string")
             self.assertEqual(surface.request.scope[0].inputs[0].length, len('"inspect current repository"'))
-            self.assertTrue(broker.event_store.verify_chain())
+            self.assertTrue(broker._event_store.verify_chain())
             self.assertIsNone(
-                broker.verifier.verify_and_consume(result.authorization, result.plan)
+                broker._verifier.verify_and_consume(result.authorization, result.plan)
             )
-            replay = broker.verifier.verify_and_consume(result.authorization, result.plan)
+            replay = broker._verifier.verify_and_consume(result.authorization, result.plan)
             self.assertIsNotNone(replay)
             self.assertEqual(replay.code.value, "AUTHORIZATION_REPLAYED")
         finally:
@@ -132,7 +136,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
                 result = broker.approve(self._command())
             self.assertFalse(result.approved)
             self.assertIsNone(result.authorization)
-            row = broker.event_store._db.execute(
+            row = broker._event_store._db.execute(
                 "SELECT payload FROM odd_approval_events WHERE event_id=?",
                 (result.event.event_id,),
             ).fetchone()
@@ -146,7 +150,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             result = broker.approve(self._command())
             self.assertFalse(result.approved)
             self.assertIsNone(result.authorization)
-            row = broker.event_store._db.execute(
+            row = broker._event_store._db.execute(
                 "SELECT payload FROM odd_approval_events WHERE event_id=?",
                 (result.event.event_id,),
             ).fetchone()
