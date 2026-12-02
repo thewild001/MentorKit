@@ -20,9 +20,9 @@ from .approval import ApprovalOutcome, ApprovalRequest, ApprovalScopeItem, Input
 from .approval_cli import CLIApprovalSurface
 from .catalog import DirectoryCapabilitySource
 from .discovery import DiscoveryProvider
-from .execution import AuthorizationDecision, DurableHMACAuthorizationVerifier, HMACAuthorizationAuthority
+from .execution import AuthorizationDecision, HMACAuthorizationAuthority
 from .models import DiscoveryStatus
-from .replay import SQLiteAuthorizationClaimStore
+from .replay import DurableHMACAuthorizationVerifier, SQLiteAuthorizationClaimStore
 from .resolution import CapabilityResolver, ResolutionPlan, TrustedEntrypointRegistry
 from .approval_store import ApprovalEventReceipt, SQLiteODDApprovalEventStore
 
