@@ -105,10 +105,12 @@ import os
 import sys
 from pathlib import Path
 
+root = Path.cwd().resolve(strict=True)
+if str(root) not in sys.path:
+    sys.path.insert(0, str(root))
+
 from capabilities.broker import CapabilityApprovalBroker, load_approval_command
 from capabilities.resolution import TrustedEntrypointRegistry
-
-root = Path.cwd().resolve(strict=True)
 request_path = Path(os.environ["MENTORKIT_APPROVAL_REQUEST"]).expanduser()
 registry_path = Path(os.environ["MENTORKIT_APPROVAL_REGISTRY"]).expanduser()
 
