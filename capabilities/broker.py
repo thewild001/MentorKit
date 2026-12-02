@@ -231,7 +231,7 @@ class CapabilityApprovalBroker:
         if os.name != "nt":
             os.chmod(database_path.parent, 0o700)
         self._claim_store = SQLiteAuthorizationClaimStore(database_path)
-        self.verifier = DurableHMACAuthorizationVerifier(
+        self._verifier = DurableHMACAuthorizationVerifier(
             key, self._claim_store, broker_instance_id=self._broker_instance_id
         )
         self._event_store = SQLiteODDApprovalEventStore(database_path)
