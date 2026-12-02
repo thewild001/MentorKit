@@ -2,11 +2,11 @@
 
 ## Status
 
-**Status: Phases 1–4 implemented; evidence/feedback and runtime integration remain proposed.**
+**Status: Phases 1–5 implemented; intelligent ranking and runtime integration remain proposed.**
 
 This document defines the runtime-neutral contract for reusable capabilities in MentorKit. It is subordinate to [the ODD core contract](../odd/CONTRACT.md), consumes repository knowledge as defined by [the Codebase Knowledge Contract](../odd/knowledge/CONTRACT.md), and may use the optional skills catalog at [`.mentor/skills/REGISTRY.md`](../.mentor/skills/REGISTRY.md).
 
-The contract is normative. Phase 1 implements descriptor validation, immutable inventory snapshots, source provenance, partial-failure reporting, identity-conflict handling, deterministic eligibility filtering, and stable relevance ordering. Phase 2 implements exact descriptor binding, dependency/version resolution, typed scalar input validation, trusted entrypoint-reference resolution, and immutable invocation plans. Phase 3 implements plan integrity verification, explicit HMAC-authenticated plan-scoped authorization, one-time in-process decision consumption, a narrow execution-adapter protocol, structured outcomes, and a side-effect-free recording adapter. Phase 4 adds an explicit execution state machine, cooperative cancellation and monotonic deadlines, bounded opt-in retries, and descriptor-bound idempotency declarations. Evidence/feedback persistence and real runtime adapters are not implemented.
+The contract is normative. Phase 1 implements descriptor validation, immutable inventory snapshots, source provenance, partial-failure reporting, identity-conflict handling, deterministic eligibility filtering, and stable relevance ordering. Phase 2 implements exact descriptor binding, dependency/version resolution, typed scalar input validation, trusted entrypoint-reference resolution, and immutable invocation plans. Phase 3 implements plan integrity verification, explicit HMAC-authenticated plan-scoped authorization, one-time in-process decision consumption, a narrow execution-adapter protocol, structured outcomes, and a side-effect-free recording adapter. Phase 4 adds an explicit execution state machine, cooperative cancellation and monotonic deadlines, bounded opt-in retries, and descriptor-bound idempotency declarations. Phase 5 binds flat scalar output contracts to descriptor fingerprints and plan digests, validates outputs before success, and provides opt-in SQLite evidence/feedback persistence with transactional append-only records, per-execution SHA-256 chains, correlation, redaction, and feedback provenance. Real runtime adapters and distributed evidence/replay guarantees are not implemented.
 
 ## 1. Purpose and scope
 
@@ -342,7 +342,7 @@ Implementation proceeds in independently reviewable phases:
 | 2. Resolution | Exact snapshot binding, stable-version constraints, dependency graph, typed inputs/defaults, trusted entrypoint references, immutable invocation plan. | Missing, cyclic, incompatible, partial-inventory, untrusted-entrypoint, invalid-input, and substituted descriptors fail closed. |
 | 3. Execution interface | Plan digest verification, plan-scoped signed authorization, one-time verifier, adapter protocol, structured outcomes, and recording adapter. | Implemented: all preflight checks fail closed; no adapter invocation without a valid, unexpired, matching, unconsumed authorization. |
 | 4. Execution lifecycle | State machine, cooperative timeout/cancellation, bounded retry policy, idempotency boundaries. | Implemented: invalid transitions rejected; one monotonic deadline; retries require explicit idempotency and adapter support. |
-| 5. Evidence and feedback | Correlation, provenance, result validation, feedback storage. | Results are attributable and feedback cannot mutate policy silently. |
+| 5. Evidence and feedback | Correlation, provenance, flat output contracts, redacted SQLite evidence, integrity verification, attributable feedback. | Implemented: output contracts are bound to plans; local evidence is transactional and hash-chained; feedback is append-only and cannot mutate policy/capability state. |
 | 6. Intelligent ranking | Optional contextual ranking signals and feedback-derived relevance. | Hard filters remain deterministic; ranking is explainable and cannot authorize. |
 | 7. Runtime integration | Incremental adapters for supported agents. | Contract conformance tests pass per runtime; unsupported guarantees are declared. |
 

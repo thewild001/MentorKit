@@ -1,6 +1,6 @@
 # Capability discovery, selection, resolution, authorized execution, and lifecycle
 
-This package implements Phases 1–4 of [the capability-system contract](CONTRACT.md). It is runtime-neutral and uses only the Python standard library. The execution and lifecycle interfaces are available to explicitly integrated callers but are not wired into the bootstrap installer or any agent runtime.
+This package implements Phases 1–5 of [the capability-system contract](CONTRACT.md). It is runtime-neutral and uses only the Python standard library. The execution and lifecycle interfaces are available to explicitly integrated callers but are not wired into the bootstrap installer or any agent runtime.
 
 ## Current boundary
 
@@ -30,7 +30,7 @@ Not implemented:
 - hard preemption of non-cooperative adapters;
 - durable cross-process replay or idempotency storage;
 - rollback or exactly-once effect guarantees;
-- result validation, persistence, or feedback learning;
+- remote/distributed evidence storage, cross-process replay guarantees, or feedback-driven policy/ranking updates;
 - automatic scanning of the skills registry or agent runtime directories.
 
 Discovery, selection, and resolution never invoke entrypoints, install dependencies, mutate the repository, access credentials, or authorize work. Execution requires a valid signed decision bound to the exact plan digest and complete ordered scope. The signing authority must be held only by trusted ODD/policy integration; creating a resolved plan never grants permission.
@@ -188,6 +188,40 @@ result = CapabilityExecutor().execute(
 )
 ```
 
+## Evidence and feedback (Phase 5)
+
+Capability descriptors may declare a flat scalar output contract:
+
+```python
+"outputs": {"summary": "string", "findings": "integer", "passed": "boolean"}
+```
+
+Only string, integer, number, and boolean are supported. Every declared field is required; undeclared fields are rejected. Boolean values are not accepted as integers/numbers. Output validation occurs before the lifecycle reports a successful step. Output payloads are not persisted; only a SHA-256 digest is attached to the step result.
+
+Evidence is opt-in. The caller supplies an explicit SQLite path and persists a lifecycle result against its exact resolved plan:
+
+```python
+from capabilities import SQLiteEvidenceStore
+
+with SQLiteEvidenceStore(".mentor/evidence.sqlite3") as store:
+    receipt = store.append_execution(result, resolution.plan, correlation_id="trace-123")
+    verified = store.verify_execution(result.execution_id)
+```
+
+The store commits an execution and its ordered lifecycle events in one transaction. It rejects duplicate execution IDs and exposes no update/delete API; SQLite triggers also reject updates and deletes. The per-execution hash chain detects sequence gaps and record modification. It is not a digital signature or external trust anchor and cannot prevent an attacker with full file access from rewriting the complete database.
+
+Feedback is explicit and attributed:
+
+```python
+store.append_feedback(
+    result.execution_id, actor="reviewer-1", category="incomplete",
+    rationale="The result omitted one required check.",
+)
+store.verify_feedback_chain()
+```
+
+Allowed categories: useful, incorrect, incomplete, unsafe, other. Feedback requires an existing execution and is append-only. It is stored as an observation only: it cannot change descriptors, trust, policy, ranking, permissions, or authorization. No raw inputs, credentials, adapter summaries, exceptions, idempotency keys, or output payloads are written to evidence.
+
 ## Selection semantics
 
 Hard filters run before ranking: kind, runtime, platform, repository, and required-input availability. Relevance counts normalized Unicode query tokens shared with the descriptor identity, name, description, and tags. Ordering is deterministic: descending score, then identity, version, and source. This is a lexical baseline, not semantic/LLM ranking.
@@ -200,6 +234,8 @@ Hard filters run before ranking: kind, runtime, platform, repository, and requir
 - Selection: `CapabilitySelector`, `SelectionRequest`, `SelectionResult`.
 - Resolution: `CapabilityResolver`, `ResolutionResult`, `ResolutionPlan`, `compute_plan_digest`.
 - Execution: `CapabilityExecutor`, `ExecutionAdapter`, `ExecutionResult`, `ExecutionFailure`, `RecordingExecutionAdapter`.
+- Evidence: `SQLiteEvidenceStore`, `EvidenceReceipt`, `FeedbackReceipt`, `EvidenceIntegrityError`.
+- Output validation: `validate_capability_output`.
 - Lifecycle: `CapabilityLifecycleExecutor`, `LifecycleAdapter`, `LifecycleAdapterOutcome`, `LifecycleExecutionResult`, `LifecycleState`, `LifecycleEvent`, `ExecutionContext`, `CancellationToken`, `RetryPolicy`.
 - Authorization: `AuthorizationDecision`, `ExecutionScope`, `HMACAuthorizationAuthority`, `HMACAuthorizationVerifier`.
 - Entrypoints: `EntrypointRef`, `TrustedEntrypointRegistry`, `ResolvedEntrypoint`.

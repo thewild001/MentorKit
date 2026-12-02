@@ -32,14 +32,14 @@ Make capability executions auditable across their lifecycle without weakening OD
 
 ## Acceptance criteria
 
-- [ ] E1 — Add optional output schema declarations to descriptors and include them in descriptor fingerprints and plan integrity digests.
-- [ ] E2 — Add strict JSON-compatible output validation with bounded supported schema semantics and fail-closed behavior.
-- [ ] E3 — Extend lifecycle outcomes with optional structured output and validate it before marking a step successful.
-- [ ] E4 — Add immutable evidence records with stable execution/correlation IDs and ordered lifecycle event references.
-- [ ] E5 — Implement an opt-in SQLite evidence store with transactional append-only semantics and per-execution hash-chain verification.
-- [ ] E6 — Persist success, failure, cancellation, timeout, and partial execution evidence without persisting sensitive payloads.
-- [ ] E7 — Add explicit, attributable, bounded feedback records linked to existing evidence; feedback must not mutate policy or capability state.
-- [ ] E8 — Test tampering, duplicate/replay writes, transaction atomicity, redaction, output-schema validation, partial failures, and feedback isolation.
+- [x] E1 — Add optional output schema declarations to descriptors and include them in descriptor fingerprints and plan integrity digests.
+- [x] E2 — Add strict JSON-compatible output validation with bounded supported schema semantics and fail-closed behavior.
+- [x] E3 — Extend lifecycle outcomes with optional structured output and validate it before marking a step successful.
+- [x] E4 — Add immutable evidence records with stable execution/correlation IDs and ordered lifecycle event references.
+- [x] E5 — Implement an opt-in SQLite evidence store with transactional append-only semantics and per-execution hash-chain verification.
+- [x] E6 — Persist success, failure, cancellation, timeout, and partial execution evidence without persisting sensitive payloads.
+- [x] E7 — Add explicit, attributable, bounded feedback records linked to existing evidence; feedback must not mutate policy or capability state.
+- [x] E8 — Test tampering, duplicate/replay writes, transaction atomicity, redaction, output-schema validation, partial failures, and feedback isolation.
 - [ ] E9 — Update the capability contract, package guide, root README, and this ODD task.
 - [ ] E10 — Run full cross-platform CI and close this task only with successful evidence.
 
@@ -47,16 +47,17 @@ Make capability executions auditable across their lifecycle without weakening OD
 
 - [x] T1 — Inspect the Phase 1–4 descriptor, plan digest, execution lifecycle, CI, and documentation contracts.
 - [x] T2 — Record the phase design and security boundaries before implementation.
-- [ ] T3 — Implement output schema declarations, fingerprint/digest binding, and strict validation.
-- [ ] T4 — Implement immutable execution evidence and correlation model.
-- [ ] T5 — Implement the opt-in SQLite evidence store, atomic append, and hash-chain verification.
-- [ ] T6 — Implement explicit attributable feedback with policy-isolation guarantees.
-- [ ] T7 — Add adversarial and lifecycle integration tests.
-- [ ] T8 — Update all relevant documentation.
+- [x] T3 — Implement output schema declarations, fingerprint/digest binding, and strict validation.
+- [x] T4 — Implement immutable execution evidence and correlation model.
+- [x] T5 — Implement the opt-in SQLite evidence store, atomic append, and hash-chain verification.
+- [x] T6 — Implement explicit attributable feedback with policy-isolation guarantees.
+- [x] T7 — Add adversarial and lifecycle integration tests.
+- [x] T8 — Update all relevant documentation.
 - [ ] T9 — Run and inspect full CI on Linux, macOS, and Windows; close with run ID and commit evidence.
 
 ## Verification log
 
 - Base branch head: `bb86f195b33fd21bd24146299c4a8b4b03f7594c`.
 - Phase 4 final CI: [run 46792886075](https://github.com/thewild001/MentorKit/actions/runs/46792886075), all jobs successful on Linux, macOS, and Windows.
-- Phase 5 implementation and CI evidence will be appended here.
+- Implementation commits: 8b3e0c6c8ab661902b539ac42abdd6035050dde0 (output contracts), 183a45b98aeb2fe3cc4b699049806bfe6659df04 (SQLite evidence), 464475b89c52739bbd5efab44d0c1d06562aee72 (append-only guards and feedback-chain verification).
+- T3–T8 implemented; full cross-platform CI and final review remain pending.
