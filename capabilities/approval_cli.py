@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sys
 import time
+from datetime import datetime
 import unicodedata
 from typing import TextIO
 
@@ -22,6 +23,15 @@ def _terminal_text(value: str, *, limit: int = 240) -> str:
         for char in value
     )
     return " ".join(safe.split())[:limit]
+
+
+
+def _expiry_label(timestamp: int) -> str:
+    """Render a local, timezone-aware expiry while retaining a safe fallback."""
+    try:
+        return datetime.fromtimestamp(timestamp).astimezone().isoformat(timespec="seconds")
+    except (OverflowError, OSError, ValueError):
+        return f"Unix timestamp {timestamp}"
 
 
 def _is_tty(stream: TextIO) -> bool:
@@ -107,7 +117,7 @@ class CLIApprovalSurface(ApprovalSurface):
         metadata.add_row("Principal:", Text(_terminal_text(request.principal, limit=256)))
         metadata.add_row("Policy:", Text(_terminal_text(request.policy_version, limit=128)))
         metadata.add_row("Request:", Text(_terminal_text(request.request_id, limit=128)))
-        metadata.add_row("Expires (Unix):", str(request.expires_at))
+        metadata.add_row("Expires:", _expiry_label(request.expires_at))
         metadata.add_row("Plan SHA-256:", request.plan_digest)
         metadata.add_row("Input values:", "REDACTED (metadata only)")
 
