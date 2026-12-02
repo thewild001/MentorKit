@@ -10,6 +10,7 @@ from enum import Enum
 import hashlib
 import hmac
 import math
+import secrets
 import threading
 import time
 from typing import Mapping, Protocol
@@ -145,6 +146,7 @@ class LifecycleEvent:
 @dataclass(frozen=True, slots=True)
 class LifecycleExecutionResult:
     plan_id: str
+    execution_id: str
     state: LifecycleState
     steps: tuple[ExecutionStepResult, ...]
     events: tuple[LifecycleEvent, ...]
@@ -218,6 +220,7 @@ class CapabilityLifecycleExecutor:
         now: int | None = None,
     ) -> LifecycleExecutionResult:
         started = time.monotonic()
+        execution_id = secrets.token_hex(16)
         machine = _StateMachine(started)
         token = cancellation if cancellation is not None else CancellationToken()
         steps: list[ExecutionStepResult] = []
@@ -228,7 +231,7 @@ class CapabilityLifecycleExecutor:
             if machine.state not in _TERMINAL:
                 machine.transition(state, state.value.lower(), capability_id, attempt, time.monotonic())
             return LifecycleExecutionResult(
-                getattr(plan, "plan_id", ""), machine.state, tuple(steps),
+                getattr(plan, "plan_id", ""), execution_id, machine.state, tuple(steps),
                 tuple(machine.events), ExecutionFailure(
                     _execution_code(code), message
                 ),
@@ -277,7 +280,7 @@ class CapabilityLifecycleExecutor:
             for step in plan.steps:
                 adapter = adapters[step.entrypoint.adapter]
                 idempotency_key = hashlib.sha256(
-                    f"{plan.plan_id}:{step.capability_id}".encode("utf-8")
+                    f"{execution_id}:{plan.plan_id}:{step.capability_id}".encode("utf-8")
                 ).hexdigest()
                 attempt = 0
                 while True:
@@ -335,13 +338,13 @@ class CapabilityLifecycleExecutor:
                     machine.transition(LifecycleState.FAILED, "step_failed",
                                        step.capability_id, attempt, time.monotonic())
                     return LifecycleExecutionResult(
-                        plan.plan_id, state, tuple(steps), tuple(machine.events),
+                        plan.plan_id, execution_id, state, tuple(steps), tuple(machine.events),
                         ExecutionFailure(_execution_code(LifecycleFailureCode.ADAPTER_ERROR),
                                          "adapter invocation failed; sensitive details were suppressed"),
                     )
 
             machine.transition(LifecycleState.SUCCEEDED, "execution_succeeded", None, 0, time.monotonic())
-            return LifecycleExecutionResult(plan.plan_id, machine.state, tuple(steps),
+            return LifecycleExecutionResult(plan.plan_id, execution_id, machine.state, tuple(steps),
                                             tuple(machine.events), None)
         except LifecycleAbort as abort:
             code = (LifecycleFailureCode.CANCELLED if abort.state is LifecycleState.CANCELLED

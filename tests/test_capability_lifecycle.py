@@ -129,6 +129,20 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(adapter.calls[0][3], adapter.calls[1][3])
         self.assertEqual([call[2] for call in adapter.calls], [1, 2])
 
+    def test_new_execution_gets_a_new_idempotency_key(self):
+        plan = make_plan(idempotent=True)
+        first_adapter = TestAdapter()
+        first = self.execute(first_adapter, plan=plan, authorization=self.authorize(plan))
+        second_adapter = TestAdapter()
+        second = self.execute(
+            second_adapter, plan=plan, authorization=self.authorize(plan),
+            verifier=HMACAuthorizationVerifier(self.key),
+        )
+        self.assertTrue(first.success)
+        self.assertTrue(second.success)
+        self.assertNotEqual(first.execution_id, second.execution_id)
+        self.assertNotEqual(first_adapter.calls[0][3], second_adapter.calls[0][3])
+
     def test_non_idempotent_capability_is_never_retried(self):
         outcomes = iter([LifecycleAdapterOutcome(False, "temporary", True),
                          LifecycleAdapterOutcome(True, "must not run")])
