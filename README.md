@@ -33,6 +33,7 @@ MentorKit no impone una ceremonia uniforme. Decide cuánto proceso necesita cada
 - [PRD opcional y planificación](#prd-opcional-y-planificación)
 - [Comprensión del codebase](#comprensión-del-codebase)
 - [Arquitectura](#arquitectura)
+- [Sistema de capacidades](#sistema-de-capacidades)
 - [Persistencia y continuidad](#persistencia-y-continuidad)
 - [Compatibilidad con agentes](#compatibilidad-con-agentes)
 - [Compatibilidad multiplataforma](#compatibilidad-multiplataforma)
@@ -343,6 +344,14 @@ MentorKit
 
 La metodología ODD tiene un contrato común. Los archivos de cada agente son adaptadores nativos, no implementaciones independientes.
 
+### Sistema de capacidades
+
+El sistema de capacidades define cómo MentorKit descubre, selecciona y resuelve capacidades reutilizables de forma agnóstica al runtime. Es una capa subordinada a ODD, no un segundo orquestador. **Las Fases 1 y 2 implementan descriptores inmutables, discovery con procedencia, selección determinista, resolución de dependencias, validación de inputs y referencias de entrypoint confiables. Autorización y ejecución siguen pendientes.**
+
+Principio central: descubrir no significa seleccionar; seleccionar no autoriza; autorizar no ejecuta automáticamente.
+
+Consulta el [Contrato del sistema de capacidades](capabilities/CONTRACT.md) y la [guía de uso de la API](capabilities/README.md). La implementación actual es una biblioteca Python estándar, independiente del runtime de agentes. La resolución requiere un inventario completo y produce un plan inmutable; no ejecuta entrypoints ni concede permisos.
+
 ---
 
 ## Persistencia y continuidad
@@ -470,6 +479,13 @@ MentorKit/
 │   ├── mentorkit-odd-task.{sh,ps1,cmd}
 │   ├── mentorkit.py                 # instalación, MCP y verificación
 │   └── requirements.lock
+├── capabilities/
+│   ├── CONTRACT.md                # contrato arquitectónico
+│   ├── README.md                  # API y límites de Fases 1 y 2
+│   ├── models.py                  # contratos inmutables y validación
+│   ├── discovery.py               # fuentes e inventarios
+│   ├── selection.py               # filtros y ranking determinista
+│   └── resolution.py              # dependencias, inputs y planes de invocación
 ├── odd/
 │   ├── CONTRACT.md
 │   ├── PERSISTENCE.md
@@ -490,20 +506,23 @@ OpenSpec se conserva solo por compatibilidad durante la migración. El objetivo 
 
 ## Estado y alcance
 
-La rama `main` integra ODD y los seis adaptadores de agente: Claude Code, OpenCode, Codex, Cursor, Pi y VS Code Copilot.
+Esta versión integra ODD y los seis adaptadores de agente: Claude Code, OpenCode, Codex, Cursor, Pi y VS Code Copilot.
 
 | Objetivo | Estado |
 |---|---|
 | ODD como capa central de orquestación | Implementado |
 | PRD y planificación como capacidades opcionales | Implementado |
 | Comprensión del codebase con `codebase-memory-mcp` | Implementado para Claude, Codex, OpenCode y Cursor; configuración Pi/VS Code pendiente |
+| Contrato runtime-neutral del sistema de capacidades | Definido |
+| Discovery y selección determinista | Implementados |
+| Resolución de dependencias, inputs y entrypoints confiables | Implementada; autorización y ejecución pendientes |
 | Persistencia durable y recuperación entre sesiones | Implementado |
 | Contrato común y adaptadores existentes para OpenCode, Cursor, Codex y Claude Code | Implementado |
 | Adaptadores nativos Pi y VS Code Copilot | Implementados; validación funcional en entornos reales pendiente |
 | Retirada progresiva de OpenSpec | Pendiente de validar |
 | Validación funcional con casos reales | Pendiente |
 
-La rama `main` contiene la integración de ODD y los adaptadores para los seis agentes. Las capacidades pendientes de validación se identifican explícitamente en la tabla anterior; consulta las verificaciones disponibles y evalúa los requisitos de tu entorno antes de incorporarlo a tus flujos de trabajo.
+El proyecto contiene la integración de ODD y los adaptadores para los seis agentes. Las capacidades pendientes de validación se identifican explícitamente en la tabla anterior; consulta las verificaciones disponibles y evalúa los requisitos de tu entorno antes de incorporarlo a tus flujos de trabajo.
 
 ---
 

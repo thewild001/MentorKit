@@ -1,0 +1,355 @@
+# MentorKit Capability System Contract
+
+## Status
+
+**Status: Phases 1 and 2 implemented; authorization and execution phases remain proposed.**
+
+This document defines the runtime-neutral contract for reusable capabilities in MentorKit. It is subordinate to [the ODD core contract](../odd/CONTRACT.md), consumes repository knowledge as defined by [the Codebase Knowledge Contract](../odd/knowledge/CONTRACT.md), and may use the optional skills catalog at [`.mentor/skills/REGISTRY.md`](../.mentor/skills/REGISTRY.md).
+
+The contract is normative. Phase 1 implements descriptor validation, immutable inventory snapshots, source provenance, partial-failure reporting, identity-conflict handling, deterministic eligibility filtering, and stable relevance ordering. Phase 2 implements exact descriptor binding, dependency/version resolution, typed scalar input validation, trusted entrypoint-reference resolution, and immutable invocation plans. Authorization, execution, lifecycle management, result validation, and feedback engines are not implemented.
+
+## 1. Purpose and scope
+
+A capability is a reusable, discoverable unit of engineering work that MentorKit can describe, evaluate, authorize, and invoke through one or more runtime adapters.
+
+Examples may include code review, test generation, dependency analysis, documentation design, migration assistance, or repository-specific workflows.
+
+The capability system provides a common control plane across supported agent runtimes. It does not replace ODD, the agent itself, native runtime tools, or the skills catalog.
+
+### Goals
+
+- Describe capabilities independently of a particular agent runtime.
+- Discover available capabilities from explicit, inspectable sources.
+- Select suitable capabilities deterministically from a request and repository context.
+- Resolve capability references, versions, dependencies, and input contracts.
+- Enforce explicit authorization before execution and external side effects.
+- Expose execution outcomes and evidence in a traceable form.
+- Permit incremental adoption without breaking existing ODD and skill workflows.
+
+### Non-goals
+
+- Building another autonomous agent or general-purpose workflow engine.
+- Replacing ODD's authorization, classification, planning, or delivery semantics.
+- Treating every skill, MCP server, plugin, shell command, or agent as automatically executable.
+- Allowing an LLM to bypass deterministic eligibility checks or authorization.
+- Requiring a central service, database, network connection, or one runtime.
+- Executing arbitrary code merely because a capability was discovered.
+- Introducing mandatory ceremony for SMALL ODD work.
+
+## 2. Architectural position
+
+ODD remains the orchestration and policy layer. The capability system is a service used by ODD when a reusable capability materially helps the authorized work.
+
+```text
+User intent
+    |
+    v
+ODD: authorize scope, explore, classify, plan
+    |
+    v
+Capability control plane
+    |
+    +--> Discover
+    +--> Select
+    +--> Resolve
+    +--> Authorize execution (ODD / policy boundary)
+    +--> Execute through an adapter
+    +--> Validate and capture evidence
+    +--> Learn from explicit, attributable feedback
+    |
+    v
+ODD: verify, commit, review, deliver, close
+```
+
+The diagram describes responsibilities, not a mandatory sequence of tool calls. A task may skip capability discovery when no specialist capability is needed.
+
+## 3. Fundamental invariants
+
+1. **Repository-first:** observed repository state outranks stale indexes, memory, generated metadata, or model assumptions.
+2. **ODD supremacy:** this system cannot redefine ODD lifecycle semantics or authorize work.
+3. **Separation of concerns:** discovery, selection, resolution, authorization, execution, validation, and learning are distinct operations.
+4. **No implicit execution:** discovery and selection are read-only and side-effect free.
+5. **No implicit authorization:** selection, ranking, prior use, user intent to analyze, or a capability's own metadata never grants execution permission.
+6. **Deterministic core:** eligibility filters and final selection must be reproducible for the same normalized inputs, inventory snapshot, policy, and selector version.
+7. **Fail closed:** invalid contracts, unresolved identities, incompatible versions, missing required inputs, denied permissions, and ambiguous executable targets cannot proceed to execution.
+8. **Least privilege:** capabilities declare required permissions and effects; adapters expose only the authority granted for the current operation.
+9. **Traceability:** material decisions and execution outcomes identify their inputs, source, policy, and version.
+10. **Runtime neutrality:** adapters may differ in mechanics, not in the meaning of the contract.
+11. **Progressive enhancement:** unavailable optional providers degrade to supported alternatives or an explicit unavailable result; they do not fabricate success.
+12. **Human control:** material scope changes and external side effects remain governed by ODD and the user's authorization.
+
+## 4. Capability descriptor
+
+A capability source publishes a descriptor. The descriptor is declarative metadata, not executable authority.
+
+The canonical descriptor must define:
+
+| Field | Meaning |
+|---|---|
+| `id` | Stable, namespaced identity; unique within the capability namespace. |
+| `name` | Human-readable name. |
+| `version` | Explicit capability version using a documented versioning scheme. |
+| `description` | Concise purpose and intended outcome. |
+| `source` | Origin and provenance: repository path, runtime provider, package, or remote catalog. |
+| `kind` | Capability category, such as instruction, tool, workflow, or adapter. |
+| `inputs` | Typed input schema, required fields, constraints, and defaults where safe. |
+| `outputs` | Declared result shape and evidence produced. |
+| `dependencies` | Other capability identities and compatible version constraints. |
+| `permissions` | Required authority, including repository writes, shell, network, credentials, or external services. |
+| `effects` | Declared side effects and their scope. |
+| `constraints` | Runtime, platform, repository, policy, and environment requirements. |
+| `entrypoint` | Adapter-resolvable invocation reference; never an arbitrary implicit command. |
+| `integrity` | Optional digest/signature or other source-integrity evidence where supported. |
+
+Unknown optional metadata may be preserved for forward compatibility. Unknown required semantics must make the descriptor unsupported rather than guessed.
+
+A descriptor must not contain secrets. Credentials are resolved by the runtime's approved secret mechanism and are never stored in discovery records or audit output.
+
+## 5. Capability lifecycle
+
+### 5.1 Discover
+
+Find descriptors from explicitly configured sources and produce an inventory snapshot.
+
+Discovery responsibilities:
+- enumerate configured sources;
+- parse and validate descriptors;
+- preserve provenance and source freshness;
+- identify duplicate identities and conflicts;
+- report unavailable or malformed sources.
+
+Discovery must not execute capability entrypoints, install dependencies, mutate the repository, or grant permissions.
+
+Output: an immutable inventory snapshot plus diagnostics.
+
+### 5.2 Select
+
+Determine which discovered capabilities are eligible and relevant to a specific request.
+
+Selection has two distinct parts:
+
+1. **Eligibility filtering:** deterministic hard constraints such as availability, compatible version, runtime, platform, repository scope, required inputs, and policy restrictions.
+2. **Ranking:** deterministic ordering among eligible candidates using declared relevance signals and a documented tie-breaker.
+
+A candidate that fails a hard constraint cannot be rescued by a high relevance score.
+
+The selector must:
+- accept a normalized request and a specific inventory snapshot;
+- validate all arguments and reject invalid values;
+- produce stable ordering for identical inputs;
+- enforce a positive, bounded result limit;
+- avoid mutable cross-operation state;
+- return reasons for inclusion and exclusion;
+- distinguish no match from discovery failure and invalid request.
+
+An LLM may propose search terms or explain results, but it cannot override eligibility filters, invent inventory entries, or silently alter deterministic ordering.
+
+Output: ranked candidate references and an explanation; never an execution.
+
+### 5.3 Resolve
+
+Turn a selected reference into a fully specified, invocable capability.
+
+Resolution responsibilities:
+- verify the selected identity, version, source, and fingerprint against the exact inventory snapshot;
+- resolve dependency references and supported version constraints;
+- validate typed inputs, required values, defaults, enumerations, and declared bounds;
+- resolve the entrypoint adapter/key reference through an explicitly trusted registry;
+- detect dependency cycles, missing dependencies, and incompatible dependency graphs;
+- produce an immutable, deterministic invocation plan with dependency order, normalized inputs, declared permissions, and effects.
+
+The initial resolver supports stable `MAJOR.MINOR.PATCH` versions, exact constraints, `>=`, `>`, `<=`, `<`, comma-separated AND clauses, and `*`. It does not support prereleases, OR clauses, implicit latest-version selection, or network lookup. Input schemas initially support scalar `string`, `integer`, `number`, and `boolean` values. Dependency inputs are supplied explicitly by capability identity; no implicit propagation is performed.
+
+Resolution requires a complete inventory. A partial inventory cannot prove dependency closure and therefore fails closed. Entrypoints are adapter-owned identifiers, not shell commands, filesystem paths, URLs, or callables. The trusted registry stores only allowed adapter/key pairs.
+
+Resolution must not authorize, install, execute, access credentials, or request broader permissions by itself. Any dependency acquisition with side effects requires a separate authorized operation. A plan is not an authorization grant.
+
+Output: a resolved invocation plan or a structured resolution failure.
+
+### 5.4 Authorize
+
+Authorization is evaluated for the concrete invocation, not for the abstract capability name.
+
+The authorization decision must bind at least:
+- user-authorized ODD scope and intent;
+- capability identity and exact version;
+- normalized input or a safe input digest;
+- requested permissions and declared effects;
+- target repository/resource;
+- relevant policy decision and expiry/operation boundary.
+
+Authorization is not reusable across materially different operations, inputs, targets, or permission sets. A prior approval is not a blanket grant.
+
+Denied, missing, expired, or ambiguous authorization prevents execution.
+
+### 5.5 Execute
+
+Execution is delegated to a runtime adapter through a narrow interface.
+
+The adapter must:
+- confirm the resolved identity/version and authorization binding;
+- enforce granted permissions and declared effect boundaries;
+- pass validated inputs without silently changing their meaning;
+- support structured success, failure, timeout, and cancellation outcomes where the runtime permits;
+- return output references and execution metadata;
+- avoid reporting success when the underlying runtime cannot confirm it.
+
+An adapter must not broaden permissions or scope. If the runtime cannot enforce a required boundary, the capability is unavailable for that operation.
+
+### 5.6 Validate
+
+Execution success is not equivalent to task completion.
+
+ODD determines the required verification strategy. Validation checks the actual result against the requested outcome, capability output contract, repository state, and applicable tests. Failed or missing evidence must remain visible.
+
+### 5.7 Learn
+
+Feedback may improve descriptions, ranking signals, or future capability quality only when its provenance is retained.
+
+Learning must:
+- distinguish observed outcomes from user feedback and model inference;
+- avoid converting one successful execution into a universal policy;
+- never alter authorization rules;
+- never silently rewrite canonical descriptors or runtime adapters;
+- support inspection, correction, and rollback of derived ranking data.
+
+## 6. Core conceptual interfaces
+
+The first implementation should expose small interfaces with explicit inputs and outputs. Names are illustrative; the implementation language and concrete module layout are intentionally deferred until the contract is accepted.
+
+| Interface | Responsibility | Must not do |
+|---|---|---|
+| `CapabilitySource` | Read descriptors and source metadata. | Execute descriptors or authorize them. |
+| `DiscoveryProvider` | Aggregate and validate source inventories. | Rank or execute candidates. |
+| `CapabilitySelector` | Filter and deterministically rank candidates. | Resolve entrypoints or execute. |
+| `CapabilityResolver` | Resolve identity, dependencies, inputs, and invocation plan. | Acquire side-effecting dependencies without authorization. |
+| `AuthorizationPolicy` | Decide whether this exact invocation is permitted. | Infer approval from selection or prior unrelated operations. |
+| `ExecutionAdapter` | Invoke a resolved capability within granted authority. | Change scope or escalate permissions. |
+| `ResultValidator` | Evaluate outputs and evidence against expectations. | Mark unverified work complete. |
+| `FeedbackStore` | Persist attributable feedback and outcome signals. | Mutate policy or canonical descriptors silently. |
+
+The initial implementation may provide in-process implementations. No network service or persistent database is implied by these interfaces.
+
+## 7. Data and failure contracts
+
+Operations should return typed outcomes rather than ambiguous null values or success-shaped fallbacks.
+
+At minimum, distinguish:
+- `SUCCESS`
+- `NO_MATCH`
+- `UNAVAILABLE`
+- `INVALID_REQUEST`
+- `INVALID_DESCRIPTOR`
+- `IDENTITY_CONFLICT`
+- `INCOMPATIBLE_VERSION`
+- `MISSING_INPUT`
+- `DEPENDENCY_ERROR`
+- `AUTHORIZATION_REQUIRED`
+- `AUTHORIZATION_DENIED`
+- `RESOLUTION_ERROR`
+- `EXECUTION_ERROR`
+- `TIMED_OUT`
+- `CANCELLED`
+- `VALIDATION_FAILED`
+
+Each failure should include a stable machine-readable code, a concise human-readable explanation, operation correlation identity, and safe diagnostic context. Never include secrets or sensitive input values in logs.
+
+A partial discovery failure must be distinguishable from a complete inventory. Consumers must not interpret a partial inventory as proof that a capability does not exist.
+
+## 8. Determinism and isolation requirements
+
+For discovery and selection:
+- Normalize input data before comparison.
+- Use explicit ordering and stable tie-breakers.
+- Do not rely on hash-map iteration order, filesystem enumeration order, wall-clock time, or nondeterministic model output.
+- Pin the inventory snapshot and selector/policy version for each operation.
+- Validate limits as positive integers; reject booleans where integer values are expected.
+- Reject malformed types and unsupported parameter combinations at the boundary.
+- Keep operation-local state isolated; never reuse mutable candidate or evaluation state across requests.
+- Make duplicate identity handling explicit and deterministic; do not silently choose one conflicting source.
+
+These requirements are acceptance criteria for the discovery/selection implementation, not claims about existing code.
+
+## 9. Security and trust boundaries
+
+Capability metadata and source content are untrusted input until validated. A descriptor cannot instruct the host to ignore policy, reveal secrets, or execute a different entrypoint.
+
+The implementation must consider:
+- source allowlists and trust levels;
+- path traversal and repository-boundary escapes;
+- command/argument injection;
+- unsafe dependency acquisition;
+- secret exposure through inputs, logs, or outputs;
+- permission escalation and confused-deputy behavior;
+- stale or substituted descriptors between selection and execution;
+- integrity verification where source types support it.
+
+The resolved invocation must be bound to the descriptor identity/version and provenance that were reviewed and authorized. Re-check this binding immediately before execution.
+
+## 10. Runtime adapter contract
+
+Runtime adapters map native skills, tools, MCP servers, plugins, commands, or agent facilities to the common descriptor and execution contract.
+
+An adapter must declare:
+- supported capability kinds;
+- runtime and version constraints;
+- input/output translation behavior;
+- permission enforcement capabilities;
+- cancellation/timeout support;
+- known limitations.
+
+A native runtime feature is not automatically a MentorKit capability. It must be explicitly exposed through an adapter and satisfy the same authorization and traceability requirements.
+
+Adapters must not duplicate the ODD workflow or define independent authorization semantics.
+
+## 11. Relationship with the skills catalog
+
+The existing `.mentor/skills/REGISTRY.md` remains the canonical index of instruction-oriented skills and their phase-aware activation rules.
+
+A skill is not automatically an executable capability. Initially, skills may be represented as declarative capability descriptors for discovery and recommendation, while execution remains under the native agent's existing skill-loading mechanism.
+
+The capability system must preserve:
+- canonical skill definitions in `.mentor/skills/<name>/SKILL.md`;
+- runtime mirrors and their consistency checks;
+- ODD-controlled activation timing;
+- the rule that a skill cannot grant authorization or expand scope.
+
+Do not create a second manually maintained skill catalog. Any future bridge must derive metadata from canonical sources or validate generated descriptors against them.
+
+## 12. Incremental implementation roadmap
+
+Implementation proceeds in independently reviewable phases:
+
+| Phase | Scope | Exit criteria |
+|---|---|---|
+| 0. Contract | This document, invariants, acceptance criteria, documentation links. | Contract reviewed and consistent with ODD. |
+| 1. Discovery and deterministic selection | Descriptor schema, source interface, inventory snapshot, filters, stable ranking, validation, isolated operations, unit tests. | Deterministic tests cover malformed inputs, duplicate identities, partial source failure, limits, tie-breaks, and operation isolation. |
+| 2. Resolution | Exact snapshot binding, stable-version constraints, dependency graph, typed inputs/defaults, trusted entrypoint references, immutable invocation plan. | Missing, cyclic, incompatible, partial-inventory, untrusted-entrypoint, invalid-input, and substituted descriptors fail closed. |
+| 3. Execution interface | Adapter protocol and structured outcomes; initially in-process/test adapter. | No execution without a resolved plan and matching authorization. |
+| 4. Execution lifecycle | State transitions, timeout, cancellation, retries policy, idempotency boundaries. | Invalid transitions rejected; terminal states and retries are test-covered. |
+| 5. Evidence and feedback | Correlation, provenance, result validation, feedback storage. | Results are attributable and feedback cannot mutate policy silently. |
+| 6. Intelligent ranking | Optional contextual ranking signals and feedback-derived relevance. | Hard filters remain deterministic; ranking is explainable and cannot authorize. |
+| 7. Runtime integration | Incremental adapters for supported agents. | Contract conformance tests pass per runtime; unsupported guarantees are declared. |
+
+Do not implement all phases in one change. Each phase must update its ODD task, tests, relevant documentation, and README when user-facing behavior or architecture changes.
+
+## 13. Acceptance criteria for Phase 0
+
+Phase 0 is complete when:
+- this contract exists and is explicitly marked proposed/not implemented;
+- ODD, knowledge, planning, and skill-registry responsibilities are not duplicated;
+- the lifecycle and trust boundaries are unambiguous;
+- selection and authorization are explicitly independent;
+- runtime neutrality and incremental adoption are defined;
+- the repository README links to the contract and accurately describes its status;
+- no executable subsystem is implied to exist.
+
+## 14. Change control
+
+Changes to this contract are architectural changes. They require:
+1. evidence from the repository and the relevant implementation phase;
+2. an explicit rationale and impact assessment;
+3. updated acceptance criteria and tests where applicable;
+4. review against ODD and runtime-adapter compatibility.
+
+A proposed capability must never redefine this contract through its own metadata or output.
