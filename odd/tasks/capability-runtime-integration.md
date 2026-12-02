@@ -61,11 +61,11 @@ This is a deliberate security boundary, not a temporary success claim. A later e
 
 - [x] T1 — Inspect the current capability contracts, executor, lifecycle, OpenCode helper, and dependency strategy.
 - [x] T2 — Select OpenCode as the reference runtime and define the fail-closed read-only integration boundary.
-- [ ] T3 — Implement the runtime-neutral bridge facade and strict request/response contracts.
-- [ ] T4 — Implement the OpenCode MCP transport adapter without coupling it to the capability core.
-- [ ] T5 — Add protocol, domain, security-boundary, and cross-platform conformance tests.
-- [ ] T6 — Add opt-in OpenCode MCP configuration/verification without overwriting user settings.
-- [ ] T7 — Update capability contract, package README, root README, and runtime documentation.
+- [x] T3 — Implement the runtime-neutral bridge facade and strict request/response contracts.
+- [x] T4 — Implement the OpenCode MCP transport adapter without coupling it to the capability core.
+- [x] T5 — Add protocol, domain, security-boundary, and cross-platform conformance tests.
+- [x] T6 — Add opt-in OpenCode MCP configuration/verification without overwriting user settings.
+- [x] T7 — Update capability contract, package README, root README, and runtime documentation.
 - [ ] T8 — Run all applicable unit, integration, and platform CI checks; inspect the final diff.
 - [ ] T9 — Record commit and CI evidence; close this ODD task.
 
