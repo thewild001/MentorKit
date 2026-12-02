@@ -87,8 +87,6 @@ class SQLiteODDApprovalEventStore:
         if isinstance(created_at, bool) or not isinstance(created_at, int) or created_at <= 0:
             raise ValueError("approval event created_at must be a positive timestamp")
         event_id = uuid.uuid4().hex
-        body["event_id"] = event_id
-        encoded = _canonical(body)
         with self._db:
             self._db.execute("BEGIN IMMEDIATE")
             try:
@@ -97,16 +95,21 @@ class SQLiteODDApprovalEventStore:
                     "SELECT event_hash FROM odd_approval_events ORDER BY sequence DESC LIMIT 1"
                 ).fetchone()
                 previous_hash = row[0] if row else _ZERO_HASH
+                sequence = int(self._db.execute(
+                    "SELECT COALESCE(MAX(sequence), 0) + 1 FROM odd_approval_events"
+                ).fetchone()[0])
+                body["event_id"] = event_id
+                body["sequence"] = sequence
+                encoded = _canonical(body)
                 event_hash = hashlib.sha256(
                     (previous_hash + "\n" + encoded).encode("utf-8")
                 ).hexdigest()
-                cursor = self._db.execute(
+                self._db.execute(
                     """INSERT INTO odd_approval_events
-                       (event_id, request_id, payload, previous_hash, event_hash, created_at, schema_version)
-                       VALUES (?, ?, ?, ?, ?, ?, 1)""",
-                    (event_id, request_id, encoded, previous_hash, event_hash, created_at),
+                       (sequence, event_id, request_id, payload, previous_hash, event_hash, created_at, schema_version)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, 1)""",
+                    (sequence, event_id, request_id, encoded, previous_hash, event_hash, created_at),
                 )
-                sequence = int(cursor.lastrowid)
                 self._db.execute("COMMIT")
             except Exception:
                 if self._db.in_transaction:
@@ -117,15 +120,17 @@ class SQLiteODDApprovalEventStore:
     def verify_chain(self) -> bool:
         previous_hash = _ZERO_HASH
         rows = self._db.execute(
-            """SELECT event_id, request_id, created_at, payload, previous_hash, event_hash, schema_version
+            """SELECT sequence, event_id, request_id, created_at, payload, previous_hash, event_hash, schema_version
                FROM odd_approval_events ORDER BY sequence"""
         ).fetchall()
-        for event_id, request_id, created_at, payload, recorded_previous, recorded_hash, version in rows:
+        for sequence, event_id, request_id, created_at, payload, recorded_previous, recorded_hash, version in rows:
             if version != self.SCHEMA_VERSION or recorded_previous != previous_hash:
                 raise RuntimeError("ODD approval-event hash chain is inconsistent")
             try:
                 decoded = json.loads(payload)
                 if (not isinstance(decoded, dict)
+                        or decoded.get("schema_version") != version
+                        or decoded.get("sequence") != sequence
                         or decoded.get("event_id") != event_id
                         or decoded.get("request_id") != request_id
                         or decoded.get("created_at") != created_at):
