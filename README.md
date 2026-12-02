@@ -403,7 +403,7 @@ El workflow [`platform-smoke.yml`](.github/workflows/platform-smoke.yml) se ejec
 - la creación de documentos ODD (`odd-task`);
 - los contratos de planificación, PRD multiformato, conocimiento del codebase y compatibilidad entre agentes.
 
-Pendiente de validar a mano: Windows PowerShell 5.1 (CI usa PowerShell 7) y los escenarios funcionales de [Desarrollo y validación local](#desarrollo-y-validación-local).
+Pendiente de validar a mano: Windows PowerShell 5.1 (CI usa PowerShell 7), una sesión funcional real de OpenCode con el servidor MCP de capacidades y los escenarios de [Desarrollo y validación local](#desarrollo-y-validación-local).
 
 ---
 
