@@ -301,6 +301,7 @@ Hard filters run before ranking: kind, runtime, platform, repository, and requir
 - Output validation: `validate_capability_output`.
 - Lifecycle: `CapabilityLifecycleExecutor`, `LifecycleAdapter`, `LifecycleAdapterOutcome`, `LifecycleExecutionResult`, `LifecycleState`, `LifecycleEvent`, `ExecutionContext`, `CancellationToken`, `RetryPolicy`.
 - Authorization: `AuthorizationDecision`, `ExecutionScope`, `HMACAuthorizationAuthority`, `HMACAuthorizationVerifier`, `SQLiteAuthorizationClaimStore`, `DurableHMACAuthorizationVerifier` (Phase 8 host-side primitive).
+- Approval presentation: `ApprovalRequest`, `ApprovalScopeItem`, `InputDisclosure`, `ApprovalOutcome`, `ApprovalSurface`, `CLIApprovalSurface` (Phase 8 UI-only adapter; not an authorization source).
 - Entrypoints: `EntrypointRef`, `TrustedEntrypointRegistry`, `ResolvedEntrypoint`.
 - Declarations: `CapabilityDescriptor`, `DependencySpec`, `InputSpec`.
 

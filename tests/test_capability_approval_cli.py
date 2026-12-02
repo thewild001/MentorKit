@@ -98,6 +98,10 @@ class ApprovalCLITests(unittest.TestCase):
         self.assertNotIn("\x1b", stdout.getvalue())
         self.assertIn("repo:[31minspect", stdout.getvalue())
 
+    def test_contract_rejects_non_integer_schema_version(self):
+        with self.assertRaises(ValueError):
+            ApprovalRequest(1.0, "req", "odd-task", self.digest, self.request.scope)
+
     def test_contract_rejects_oversized_scope(self):
         with self.assertRaises(ValueError):
             ApprovalRequest(1, "req", "odd-task", self.digest, tuple(

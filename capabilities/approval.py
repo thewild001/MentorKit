@@ -73,7 +73,8 @@ class ApprovalRequest:
     SCHEMA_VERSION = 1
 
     def __post_init__(self) -> None:
-        if isinstance(self.schema_version, bool) or self.schema_version != self.SCHEMA_VERSION:
+        if (isinstance(self.schema_version, bool) or not isinstance(self.schema_version, int)
+                or self.schema_version != self.SCHEMA_VERSION):
             raise ValueError("unsupported approval request schema version")
         _bounded_text("request ID", self.request_id, 128)
         _bounded_text("ODD reference", self.odd_reference, 256)
