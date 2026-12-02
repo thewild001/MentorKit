@@ -88,6 +88,12 @@ class SQLiteEvidenceStore:
                 previous_hash TEXT NOT NULL,
                 record_hash TEXT NOT NULL
             );
+            CREATE TRIGGER IF NOT EXISTS executions_no_update BEFORE UPDATE ON executions BEGIN SELECT RAISE(ABORT, 'execution evidence is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS executions_no_delete BEFORE DELETE ON executions BEGIN SELECT RAISE(ABORT, 'execution evidence is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS evidence_events_no_update BEFORE UPDATE ON evidence_events BEGIN SELECT RAISE(ABORT, 'execution evidence is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS evidence_events_no_delete BEFORE DELETE ON evidence_events BEGIN SELECT RAISE(ABORT, 'execution evidence is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS feedback_no_update BEFORE UPDATE ON feedback BEGIN SELECT RAISE(ABORT, 'feedback evidence is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS feedback_no_delete BEFORE DELETE ON feedback BEGIN SELECT RAISE(ABORT, 'feedback evidence is append-only'); END;
         """)
 
     def close(self) -> None:
@@ -229,6 +235,24 @@ class SQLiteEvidenceStore:
             self._db.execute("ROLLBACK")
             raise
         return FeedbackReceipt(feedback_id, execution_id, actor, category, record_hash)
+
+    def verify_feedback_chain(self) -> int:
+        rows = self._db.execute(
+            "SELECT feedback_id, execution_id, actor, category, rationale, previous_hash, record_hash FROM feedback ORDER BY rowid"
+        ).fetchall()
+        previous = "0" * 64
+        for row in rows:
+            feedback_id, execution_id, actor, category, rationale, previous_hash, record_hash = row
+            if previous_hash != previous:
+                raise EvidenceIntegrityError("feedback previous hash mismatch")
+            payload = _canonical({
+                "feedback_id": feedback_id, "execution_id": execution_id,
+                "actor": actor, "category": category, "rationale": rationale,
+            })
+            if _digest(previous + payload) != record_hash:
+                raise EvidenceIntegrityError("feedback record hash mismatch")
+            previous = record_hash
+        return len(rows)
 
     def list_feedback(self, execution_id: str) -> tuple[FeedbackReceipt, ...]:
         execution_id = _bounded(execution_id, "execution_id", 128)

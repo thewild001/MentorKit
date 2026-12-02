@@ -88,6 +88,7 @@ class EvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with SQLiteEvidenceStore(str(Path(tmp) / "evidence.sqlite")) as store:
                 store.append_execution(result, self.plan)
+                store._db.execute("DROP TRIGGER evidence_events_no_update")
                 store._db.execute("UPDATE evidence_events SET payload=? WHERE sequence=1", ('{"tampered":true}',))
                 with self.assertRaises(EvidenceIntegrityError):
                     store.verify_execution(result.execution_id)
@@ -114,6 +115,17 @@ class EvidenceTests(unittest.TestCase):
                 )
                 self.assertEqual(feedback.actor, "reviewer-1")
                 self.assertEqual(len(store.list_feedback(result.execution_id)), 1)
+                self.assertEqual(store.verify_feedback_chain(), 1)
+
+    def test_storage_api_rejects_updates_and_deletes(self):
+        result = self.run_execution({"count": 1, "ok": True})
+        with tempfile.TemporaryDirectory() as tmp:
+            with SQLiteEvidenceStore(str(Path(tmp) / "evidence.sqlite")) as store:
+                store.append_execution(result, self.plan)
+                with self.assertRaises(Exception):
+                    store._db.execute("DELETE FROM evidence_events")
+                with self.assertRaises(Exception):
+                    store._db.execute("UPDATE executions SET terminal_state='FAILED'")
 
     def test_feedback_rejects_unbounded_or_unknown_values(self):
         result = self.run_execution({"count": 1, "ok": True})

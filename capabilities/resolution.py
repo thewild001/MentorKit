@@ -125,6 +125,13 @@ def compute_plan_digest(plan: ResolutionPlan) -> str:
     for step in plan.steps:
         if not isinstance(step.idempotent, bool):
             raise ValueError("plan idempotency declaration must be boolean")
+        if (not isinstance(step.outputs, tuple) or any(
+            not isinstance(item, tuple) or len(item) != 2
+            or not isinstance(item[0], str)
+            or item[1] not in {"string", "integer", "number", "boolean"}
+            for item in step.outputs
+        )):
+            raise ValueError("plan output schema is malformed")
         if not isinstance(step.entrypoint, ResolvedEntrypoint):
             raise ValueError("plan contains an invalid entrypoint")
         values = (step.capability_id, step.version, step.fingerprint,

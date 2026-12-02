@@ -18,6 +18,9 @@ from .execution import (
     ExecutionStepResult, HMACAuthorizationAuthority, HMACAuthorizationVerifier,
     RecordingExecutionAdapter,
 )
+from .evidence import (
+    EvidenceIntegrityError, EvidenceReceipt, FeedbackReceipt, SQLiteEvidenceStore,
+)
 from .lifecycle import (
     CancellationToken, CapabilityLifecycleExecutor, ExecutionContext,
     LifecycleAdapter, LifecycleAdapterOutcome, LifecycleEvent,
@@ -39,4 +42,5 @@ __all__ = [
     "CancellationToken", "CapabilityLifecycleExecutor", "ExecutionContext",
     "LifecycleAdapter", "LifecycleAdapterOutcome", "LifecycleEvent",
     "LifecycleExecutionResult", "LifecycleFailureCode", "LifecycleState", "RetryPolicy",
+    "EvidenceIntegrityError", "EvidenceReceipt", "FeedbackReceipt", "SQLiteEvidenceStore",
 ]
