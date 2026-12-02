@@ -306,7 +306,7 @@ class CapabilityLifecycleExecutor:
                     if outcome.success:
                         steps.append(ExecutionStepResult(
                             step.capability_id, step.entrypoint.adapter, step.entrypoint.key,
-                            ExecutionStatus.SUCCESS, outcome.summary.strip()[:240],
+                            ExecutionStatus.SUCCESS, "adapter completed",
                         ))
                         machine.record("step_succeeded", step.capability_id, attempt, time.monotonic())
                         break
