@@ -109,6 +109,7 @@ class CapabilityDescriptor:
     entrypoint: EntrypointRef | None = None
     permissions: tuple[str, ...] = ()
     effects: tuple[str, ...] = ()
+    idempotent: bool = False
     metadata: tuple[tuple[str, Any], ...] = ()
 
     @classmethod
@@ -231,10 +232,13 @@ class CapabilityDescriptor:
             entrypoint = EntrypointRef(adapter, key)
         permissions = _string_tuple(raw.get("permissions", ()), "permissions")
         effects = _string_tuple(raw.get("effects", ()), "effects")
+        idempotent = raw.get("idempotent", False)
+        if not isinstance(idempotent, bool):
+            raise ValueError("idempotent must be boolean")
         known = {
             "id", "name", "version", "description", "source", "kind", "tags",
             "runtimes", "platforms", "repositories", "required_inputs", "dependencies",
-            "inputs", "entrypoint", "permissions", "effects",
+            "inputs", "entrypoint", "permissions", "effects", "idempotent",
         }
         extra = {str(k): v for k, v in raw.items() if k not in known}
         return cls(
@@ -248,7 +252,7 @@ class CapabilityDescriptor:
             dependencies=tuple(sorted(dependencies, key=lambda item: item.capability_id.casefold())),
             inputs=tuple(sorted(inputs_by_name.values(), key=lambda item: item.name.casefold())),
             entrypoint=entrypoint, permissions=permissions, effects=effects,
-            metadata=_freeze(extra),
+            idempotent=idempotent, metadata=_freeze(extra),
         )
 
     def fingerprint(self) -> str:
@@ -264,7 +268,8 @@ class CapabilityDescriptor:
                 for item in self.inputs
             ],
             "entrypoint": (self.entrypoint.adapter, self.entrypoint.key) if self.entrypoint else None,
-            "permissions": self.permissions, "effects": self.effects, "metadata": self.metadata,
+            "permissions": self.permissions, "effects": self.effects,
+            "idempotent": self.idempotent, "metadata": self.metadata,
         }
         encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=list)
         return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
