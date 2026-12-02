@@ -31,7 +31,7 @@ class _ChallengeTTYInput:
         return True
 
     def readline(self, size=-1):
-        return f"{self.challenge or 'DENY'}\\n"
+        return f"{self.challenge or 'DENY'}\n"
 
 
 class _TTYOutput(io.StringIO):
