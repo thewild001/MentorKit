@@ -65,10 +65,10 @@ class ApprovalCLITests(unittest.TestCase):
     def test_security_gate_brand_and_plan_details_are_rendered(self):
         stdout = TTYStringIO()
         outcome = CLIApprovalSurface(
-            stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\\n"), stdout=stdout
+            stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\n"), stdout=stdout
         ).request_approval(self.request)
         self.assertTrue(outcome.approved)
-        rendered = re.sub(r"\\x1b\\[[0-?]*[ -/]*[@-~]", "", stdout.getvalue())
+        rendered = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", stdout.getvalue())
         self.assertIn("SECURITY GATE", rendered)
         self.assertIn("ACTION REVIEW", rendered)
         self.assertIn("Plan SHA-256", rendered)
@@ -80,7 +80,7 @@ class ApprovalCLITests(unittest.TestCase):
         expired = dataclasses.replace(self.request, expires_at=1)
         stdout = TTYStringIO()
         outcome = CLIApprovalSurface(
-            stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\\n"), stdout=stdout
+            stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\n"), stdout=stdout
         ).request_approval(expired)
         self.assertFalse(outcome.approved)
         self.assertEqual(outcome.plan_digest, self.digest)
