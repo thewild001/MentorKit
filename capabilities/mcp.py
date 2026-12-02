@@ -31,8 +31,6 @@ _TOOLS = [
                 "snapshot_id": {"type": "string", "maxLength": 64},
                 "query": {"type": "string", "minLength": 1, "maxLength": 512},
                 "kind": {"type": "string", "maxLength": 128},
-                "runtime": {"type": "string", "maxLength": 128},
-                "platform": {"type": "string", "maxLength": 128},
                 "repository": {"type": "string", "maxLength": 128},
                 "available_inputs": {"type": "array", "items": {"type": "string", "maxLength": 128}, "maxItems": 50},
                 "preferred_tags": {"type": "array", "items": {"type": "string", "maxLength": 128}, "maxItems": 30},
