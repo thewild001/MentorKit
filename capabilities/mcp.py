@@ -9,7 +9,7 @@ import json
 import sys
 from typing import Any, Mapping
 
-from .runtime import OpenCodeCapabilityBridge
+from .runtime import CapabilityRuntimeAdapter
 
 
 PROTOCOL_VERSION = "2025-03-26"
@@ -59,7 +59,7 @@ _TOOLS = [
 
 
 class CapabilityMCPServer:
-    def __init__(self, bridge: OpenCodeCapabilityBridge):
+    def __init__(self, bridge: CapabilityRuntimeAdapter):
         self._bridge = bridge
 
     @staticmethod
