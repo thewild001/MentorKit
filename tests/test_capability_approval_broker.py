@@ -123,7 +123,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
 
         second = self._broker(FakeApprovalSurface())
         try:
-            failure = second.verifier.verify_and_consume(decision, plan)
+            failure = second._verifier.verify_and_consume(decision, plan)
             self.assertIsNotNone(failure)
             self.assertEqual(failure.code.value, "AUTHORIZATION_INVALID")
         finally:
