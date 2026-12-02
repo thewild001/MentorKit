@@ -5,7 +5,7 @@ This package implements Phases 1–7 of [the capability-system contract](CONTRAC
 ## Current boundary
 
 Implemented:
-- immutable descriptor, request, result, and resolution-plan models, including an explicit `idempotent` declaration (false by default);
+- immutable descriptor, request, result, and resolution-plan models, including an explicit `idempotent` declaration (false by default);\n- a transport-independent `CapabilityRuntimeAdapter` protocol for read-only discovery, selection, and resolution;
 - explicit capability sources, provenance, and immutable inventory snapshots;
 - visible invalid-descriptor and source-failure diagnostics;
 - partial/unavailable inventory states and duplicate-identity conflict handling;
