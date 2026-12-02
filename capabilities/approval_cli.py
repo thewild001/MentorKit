@@ -109,7 +109,7 @@ class CLIApprovalSurface(ApprovalSurface):
         metadata.add_row("Request", Text(_terminal_text(request.request_id, limit=128)))
         metadata.add_row("Expires (Unix)", str(request.expires_at))
         metadata.add_row("Plan SHA-256", request.plan_digest)
-        metadata.add_row("Inputs", "REDACTED — metadata only")
+        metadata.add_row("Input values", "REDACTED (metadata only)")
 
         scope_panels = []
         for index, item in enumerate(request.scope, start=1):
