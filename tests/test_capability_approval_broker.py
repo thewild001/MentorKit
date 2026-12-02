@@ -234,6 +234,57 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
         finally:
             broker.close()
 
+    def _recording_broker(self, surface):
+        descriptor_path = self.catalog / "inspect.json"
+        descriptor = json.loads(descriptor_path.read_text(encoding="utf-8"))
+        descriptor["entrypoint"]["adapter"] = "recording"
+        descriptor_path.write_text(json.dumps(descriptor), encoding="utf-8")
+        self.registry = TrustedEntrypointRegistry({"recording": ["inspect"]})
+        return self._broker(surface)
+
+    def test_approved_recording_execution_consumes_grant_and_redacts_values(self):
+        surface = FakeApprovalSurface()
+        broker = self._recording_broker(surface)
+        try:
+            result = broker.approve_and_record(self._command())
+            self.assertTrue(result.approval.approved)
+            self.assertIsNotNone(result.execution)
+            self.assertEqual(result.execution.status.value, "SUCCESS")
+            self.assertEqual(
+                broker._recording_adapter.invocations,
+                [("inspect", ("query",))],
+            )
+            self.assertNotIn("inspect current repository", repr(result.execution))
+            self.assertTrue(broker._event_store.verify_chain())
+            replay = broker._verifier.verify_and_consume(
+                result.approval.authorization, result.approval.plan
+            )
+            self.assertIsNotNone(replay)
+            self.assertEqual(replay.code.value, "AUTHORIZATION_REPLAYED")
+        finally:
+            broker.close()
+
+    def test_denied_recording_approval_never_invokes_adapter(self):
+        broker = self._recording_broker(FakeApprovalSurface(approve=False))
+        try:
+            result = broker.approve_and_record(self._command())
+            self.assertFalse(result.approval.approved)
+            self.assertIsNone(result.execution)
+            self.assertEqual(broker._recording_adapter.invocations, [])
+        finally:
+            broker.close()
+
+    def test_recording_execution_rejects_unsupported_adapter_before_prompt(self):
+        surface = FakeApprovalSurface()
+        broker = self._broker(surface)  # descriptor uses test-adapter
+        try:
+            with self.assertRaisesRegex(ValueError, "unsupported adapter namespaces"):
+                broker.approve_and_record(self._command())
+            self.assertIsNone(surface.request)
+            self.assertEqual(broker._recording_adapter.invocations, [])
+        finally:
+            broker.close()
+
 
 class ODDApprovalEventStoreTests(unittest.TestCase):
     def test_hash_chain_detects_modified_event(self):
