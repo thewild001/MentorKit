@@ -209,7 +209,7 @@ class CLIApprovalSurface(ApprovalSurface):
         out.write(f"Principal: {_terminal_text(request.principal, limit=256)}\n")
         out.write(f"Policy version: {_terminal_text(request.policy_version, limit=128)}\n")
         out.write(f"Request: {_terminal_text(request.request_id, limit=128)}\n")
-        out.write(f"Expires (Unix): {request.expires_at}\n")
+        out.write(f"Expires: {_expiry_label(request.expires_at)}\n")
         out.write(f"Plan SHA-256: {request.plan_digest}\n")
         out.write("Input values: REDACTED (only metadata is shown)\n\n")
         for index, item in enumerate(request.scope, start=1):
