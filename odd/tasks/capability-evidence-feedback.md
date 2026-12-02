@@ -1,0 +1,62 @@
+# Capability Evidence & Feedback
+
+- Status: active
+- Phase: 5 — Evidence & feedback
+- Branch: `feat/capability-system-contract`
+- Parent work: `odd/tasks/capability-execution-lifecycle.md`
+- Base commit: `bb86f195b33fd21bd24146299c4a8b4b03f7594c`
+- Scope: execution correlation, validated output contracts, append-only evidence, integrity verification, and explicit attributable feedback.
+
+## Objective
+
+Make capability executions auditable across their lifecycle without weakening ODD authorization, leaking sensitive inputs, or allowing feedback to mutate trusted policy or capability metadata.
+
+## Non-goals
+
+- No remote evidence service, external database, or mandatory runtime integration.
+- No distributed exactly-once guarantee or cross-process authorization replay protection.
+- No automatic policy, ranking, trust, descriptor, or authorization updates from feedback.
+- No storage of raw inputs, credentials, idempotency keys, adapter exceptions, or untrusted summaries.
+- No claims that a local hash chain is tamper-proof against an actor able to rewrite the entire store.
+
+## Design decisions
+
+1. **Execution correlation.** Every execution has an opaque execution ID. Evidence records bind the execution ID to the canonical plan digest, capability/version/fingerprint, lifecycle event sequence, and terminal outcome. Correlation IDs are metadata, never authorization.
+2. **Output contract.** Capability descriptors may declare a deliberately small JSON-compatible output schema. The lifecycle adapter outcome may carry structured output; output is validated before success is recorded. Unsupported schema constructs fail closed. Raw output is not persisted by default; evidence stores validation status and a digest.
+3. **Append-only local evidence.** Provide a standard-library SQLite store with transactional append, unique event IDs/sequences, canonical serialization, and a per-execution hash chain. The store is opt-in and caller-owned; no hidden default filesystem location is created.
+4. **Integrity semantics.** Verify sequence continuity, previous-hash linkage, and record hashes on read. This detects accidental or partial tampering, not malicious full-store rewrite or rollback. No cryptographic signing key or external trust anchor is invented.
+5. **Atomicity.** Persist a complete execution evidence batch in one transaction. Duplicate execution/event identities are rejected. Partial execution and failed terminal outcomes remain evidence; an incomplete batch is not presented as a completed audit trail.
+6. **Feedback provenance.** Feedback requires an explicit actor, category, target execution, and bounded textual rationale. It references evidence but cannot alter descriptors, trust, policy, ranking weights, permissions, or authorization decisions.
+7. **Redaction.** Evidence excludes raw inputs, output payloads, credentials, signatures, nonces, idempotency keys, adapter exception text, and arbitrary adapter summaries. Only normalized identifiers, lifecycle transitions, result codes, timestamps/durations, schema-validation status, and digests are eligible.
+8. **ODD supremacy.** ODD remains the authority for scope, approval, policy, and closure. Evidence supports review; feedback is a human-attributed observation, not an instruction to self-modify.
+
+## Acceptance criteria
+
+- [ ] E1 — Add optional output schema declarations to descriptors and include them in descriptor fingerprints and plan integrity digests.
+- [ ] E2 — Add strict JSON-compatible output validation with bounded supported schema semantics and fail-closed behavior.
+- [ ] E3 — Extend lifecycle outcomes with optional structured output and validate it before marking a step successful.
+- [ ] E4 — Add immutable evidence records with stable execution/correlation IDs and ordered lifecycle event references.
+- [ ] E5 — Implement an opt-in SQLite evidence store with transactional append-only semantics and per-execution hash-chain verification.
+- [ ] E6 — Persist success, failure, cancellation, timeout, and partial execution evidence without persisting sensitive payloads.
+- [ ] E7 — Add explicit, attributable, bounded feedback records linked to existing evidence; feedback must not mutate policy or capability state.
+- [ ] E8 — Test tampering, duplicate/replay writes, transaction atomicity, redaction, output-schema validation, partial failures, and feedback isolation.
+- [ ] E9 — Update the capability contract, package guide, root README, and this ODD task.
+- [ ] E10 — Run full cross-platform CI and close this task only with successful evidence.
+
+## Tasks
+
+- [x] T1 — Inspect the Phase 1–4 descriptor, plan digest, execution lifecycle, CI, and documentation contracts.
+- [x] T2 — Record the phase design and security boundaries before implementation.
+- [ ] T3 — Implement output schema declarations, fingerprint/digest binding, and strict validation.
+- [ ] T4 — Implement immutable execution evidence and correlation model.
+- [ ] T5 — Implement the opt-in SQLite evidence store, atomic append, and hash-chain verification.
+- [ ] T6 — Implement explicit attributable feedback with policy-isolation guarantees.
+- [ ] T7 — Add adversarial and lifecycle integration tests.
+- [ ] T8 — Update all relevant documentation.
+- [ ] T9 — Run and inspect full CI on Linux, macOS, and Windows; close with run ID and commit evidence.
+
+## Verification log
+
+- Base branch head: `bb86f195b33fd21bd24146299c4a8b4b03f7594c`.
+- Phase 4 final CI: [run 46792886075](https://github.com/thewild001/MentorKit/actions/runs/46792886075), all jobs successful on Linux, macOS, and Windows.
+- Phase 5 implementation and CI evidence will be appended here.
