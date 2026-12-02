@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from enum import Enum
 import hashlib
 import hmac
+import json
 import math
 import secrets
 import threading
@@ -316,7 +317,8 @@ class CapabilityLifecycleExecutor:
                     if outcome.success:
                         steps.append(ExecutionStepResult(
                             step.capability_id, step.entrypoint.adapter, step.entrypoint.key,
-                            ExecutionStatus.SUCCESS, "adapter completed",
+                            ExecutionStatus.SUCCESS, "adapter completed", None,
+                            hashlib.sha256(json.dumps(outcome.output, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest() if outcome.output is not None else None,
                         ))
                         machine.record("step_succeeded", step.capability_id, attempt, time.monotonic())
                         break

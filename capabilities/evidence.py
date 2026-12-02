@@ -1,0 +1,239 @@
+"""Opt-in, append-only local evidence and attributable feedback.
+
+The SQLite hash chain detects partial/accidental modification. It is not a
+signature, remote trust anchor, or protection against rewriting the full DB.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+import re
+import secrets
+import sqlite3
+from typing import Any
+
+from .lifecycle import LifecycleExecutionResult
+from .resolution import ResolutionPlan, compute_plan_digest
+
+
+def _canonical(value: object) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def _digest(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _bounded(value: object, field: str, limit: int) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit:
+        raise ValueError(f"{field} must be a non-empty string of at most {limit} characters")
+    return value.strip()
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceReceipt:
+    execution_id: str
+    correlation_id: str
+    event_count: int
+    terminal_state: str
+    final_hash: str
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackReceipt:
+    feedback_id: str
+    execution_id: str
+    actor: str
+    category: str
+    record_hash: str
+
+
+class EvidenceIntegrityError(ValueError):
+    """Raised when stored evidence fails its hash-chain or sequence checks."""
+
+
+class SQLiteEvidenceStore:
+    """Explicit-path SQLite store; creates no implicit files or global state."""
+
+    def __init__(self, database: str):
+        if not isinstance(database, str) or not database.strip():
+            raise ValueError("database must be an explicit SQLite path")
+        self._db = sqlite3.connect(database, isolation_level=None)
+        self._db.execute("PRAGMA foreign_keys = ON")
+        self._db.execute("PRAGMA busy_timeout = 5000")
+        self._db.executescript("""
+            CREATE TABLE IF NOT EXISTS executions (
+                execution_id TEXT PRIMARY KEY,
+                correlation_id TEXT NOT NULL,
+                plan_id TEXT NOT NULL,
+                terminal_state TEXT NOT NULL,
+                final_hash TEXT NOT NULL,
+                event_count INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS evidence_events (
+                execution_id TEXT NOT NULL REFERENCES executions(execution_id),
+                sequence INTEGER NOT NULL,
+                payload TEXT NOT NULL,
+                previous_hash TEXT NOT NULL,
+                record_hash TEXT NOT NULL,
+                PRIMARY KEY (execution_id, sequence)
+            );
+            CREATE TABLE IF NOT EXISTS feedback (
+                feedback_id TEXT PRIMARY KEY,
+                execution_id TEXT NOT NULL REFERENCES executions(execution_id),
+                actor TEXT NOT NULL,
+                category TEXT NOT NULL,
+                rationale TEXT NOT NULL,
+                previous_hash TEXT NOT NULL,
+                record_hash TEXT NOT NULL
+            );
+        """)
+
+    def close(self) -> None:
+        self._db.close()
+
+    def __enter__(self) -> "SQLiteEvidenceStore":
+        return self
+
+    def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+        self.close()
+
+    def append_execution(
+        self, result: LifecycleExecutionResult, plan: ResolutionPlan,
+        *, correlation_id: str | None = None,
+    ) -> EvidenceReceipt:
+        if not isinstance(result, LifecycleExecutionResult) or not isinstance(plan, ResolutionPlan):
+            raise ValueError("a lifecycle result and resolved plan are required")
+        if result.plan_id != plan.plan_id or compute_plan_digest(plan) != plan.plan_id:
+            raise ValueError("execution result is not bound to this valid plan")
+        execution_id = _bounded(result.execution_id, "execution_id", 128)
+        correlation = _bounded(correlation_id or execution_id, "correlation_id", 128)
+        events = []
+        for sequence, event in enumerate(result.events, start=1):
+            payload = {
+                "kind": "lifecycle_event",
+                "state": event.state.value,
+                "event_type": _bounded(event.event_type, "event_type", 64),
+                "capability_id": event.capability_id,
+                "attempt": event.attempt,
+                "elapsed_seconds": event.elapsed_seconds,
+            }
+            if payload["capability_id"] is not None:
+                payload["capability_id"] = _bounded(payload["capability_id"], "capability_id", 255)
+            events.append((sequence, payload))
+        final_payload = {
+            "kind": "execution_terminal",
+            "plan_id": plan.plan_id,
+            "root_id": plan.root_id,
+            "state": result.state.value,
+            "failure_code": result.failure.code.value if result.failure else None,
+            "steps": [
+                {
+                    "capability_id": step.capability_id,
+                    "version": next(item.version for item in plan.steps if item.capability_id == step.capability_id),
+                    "status": step.status.value,
+                    "failure_code": step.failure_code.value if step.failure_code else None,
+                    "output_digest": step.output_digest,
+                }
+                for step in result.steps
+            ],
+        }
+        events.append((len(events) + 1, final_payload))
+        previous = "0" * 64
+        records = []
+        for sequence, payload in events:
+            encoded = _canonical(payload)
+            record_hash = _digest(previous + encoded)
+            records.append((sequence, encoded, previous, record_hash))
+            previous = record_hash
+        try:
+            self._db.execute("BEGIN IMMEDIATE")
+            self._db.execute(
+                "INSERT INTO executions VALUES (?, ?, ?, ?, ?, ?)",
+                (execution_id, correlation, plan.plan_id, result.state.value, previous, len(records)),
+            )
+            self._db.executemany(
+                "INSERT INTO evidence_events VALUES (?, ?, ?, ?, ?)",
+                [(execution_id, *record) for record in records],
+            )
+            self._db.execute("COMMIT")
+        except Exception:
+            self._db.execute("ROLLBACK")
+            raise
+        return EvidenceReceipt(execution_id, correlation, len(records), result.state.value, previous)
+
+    def verify_execution(self, execution_id: str) -> EvidenceReceipt:
+        execution_id = _bounded(execution_id, "execution_id", 128)
+        row = self._db.execute(
+            "SELECT correlation_id, terminal_state, final_hash, event_count FROM executions WHERE execution_id=?",
+            (execution_id,),
+        ).fetchone()
+        if row is None:
+            raise KeyError(execution_id)
+        correlation, terminal, expected_final, expected_count = row
+        stored = self._db.execute(
+            "SELECT sequence, payload, previous_hash, record_hash FROM evidence_events WHERE execution_id=? ORDER BY sequence",
+            (execution_id,),
+        ).fetchall()
+        previous = "0" * 64
+        if len(stored) != expected_count:
+            raise EvidenceIntegrityError("evidence event count mismatch")
+        for expected_sequence, (sequence, payload, previous_hash, record_hash) in enumerate(stored, start=1):
+            if sequence != expected_sequence or previous_hash != previous:
+                raise EvidenceIntegrityError("evidence sequence or previous hash mismatch")
+            if _digest(previous + payload) != record_hash:
+                raise EvidenceIntegrityError("evidence record hash mismatch")
+            try:
+                json.loads(payload)
+            except (TypeError, ValueError) as exc:
+                raise EvidenceIntegrityError("evidence payload is invalid") from exc
+            previous = record_hash
+        if previous != expected_final:
+            raise EvidenceIntegrityError("execution final hash mismatch")
+        return EvidenceReceipt(execution_id, correlation, len(stored), terminal, previous)
+
+    def append_feedback(
+        self, execution_id: str, *, actor: str, category: str, rationale: str,
+    ) -> FeedbackReceipt:
+        execution_id = _bounded(execution_id, "execution_id", 128)
+        actor = _bounded(actor, "actor", 128)
+        rationale = _bounded(rationale, "rationale", 1000)
+        category = _bounded(category, "category", 32).casefold()
+        allowed = {"useful", "incorrect", "incomplete", "unsafe", "other"}
+        if category not in allowed:
+            raise ValueError("unsupported feedback category")
+        feedback_id = secrets.token_hex(16)
+        try:
+            self._db.execute("BEGIN IMMEDIATE")
+            exists = self._db.execute(
+                "SELECT 1 FROM executions WHERE execution_id=?", (execution_id,)
+            ).fetchone()
+            if exists is None:
+                raise KeyError(execution_id)
+            previous_row = self._db.execute(
+                "SELECT record_hash FROM feedback ORDER BY rowid DESC LIMIT 1"
+            ).fetchone()
+            previous = previous_row[0] if previous_row else "0" * 64
+            payload = _canonical({
+                "feedback_id": feedback_id, "execution_id": execution_id,
+                "actor": actor, "category": category, "rationale": rationale,
+            })
+            record_hash = _digest(previous + payload)
+            self._db.execute(
+                "INSERT INTO feedback VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (feedback_id, execution_id, actor, category, rationale, previous, record_hash),
+            )
+            self._db.execute("COMMIT")
+        except Exception:
+            self._db.execute("ROLLBACK")
+            raise
+        return FeedbackReceipt(feedback_id, execution_id, actor, category, record_hash)
+
+    def list_feedback(self, execution_id: str) -> tuple[FeedbackReceipt, ...]:
+        execution_id = _bounded(execution_id, "execution_id", 128)
+        rows = self._db.execute(
+            "SELECT feedback_id, actor, category, record_hash FROM feedback WHERE execution_id=? ORDER BY rowid",
+            (execution_id,),
+        ).fetchall()
+        return tuple(FeedbackReceipt(row[0], execution_id, row[1], row[2], row[3]) for row in rows)

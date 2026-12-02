@@ -1,0 +1,130 @@
+"""Evidence persistence, integrity, output validation, and feedback isolation tests."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from capabilities import (
+    CapabilityDescriptor, CapabilityResolver, DiscoveryProvider,
+    HMACAuthorizationAuthority, HMACAuthorizationVerifier, LifecycleAdapterOutcome,
+    CapabilityLifecycleExecutor, StaticCapabilitySource, TrustedEntrypointRegistry,
+)
+from capabilities.evidence import EvidenceIntegrityError, SQLiteEvidenceStore
+
+
+def build_plan():
+    descriptor = {
+        "id": "evidence:root", "name": "Evidence", "version": "1.0.0",
+        "description": "Evidence test", "kind": "workflow",
+        "inputs": [{"name": "prompt", "type": "string"}],
+        "outputs": {"count": "integer", "ok": "boolean"},
+        "entrypoint": {"adapter": "evidence-test", "key": "run"},
+    }
+    inventory = DiscoveryProvider([StaticCapabilitySource("evidence", [descriptor])]).discover().inventory
+    plan = CapabilityResolver().resolve(
+        inventory, inventory.descriptors[0],
+        inputs_by_capability={"evidence:root": {"prompt": "private input"}},
+        entrypoints=TrustedEntrypointRegistry({"evidence-test": ["run"]}),
+    ).plan
+    return plan
+
+
+class Adapter:
+    supports_idempotency = False
+    def __init__(self, output=None):
+        self.output = output
+    def invoke(self, key, inputs, context):
+        return LifecycleAdapterOutcome(True, "adapter summary must not be persisted", output=self.output)
+
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = build_plan()
+        self.key = b"evidence-test-key-material-at-least-32-bytes"
+        self.authority = HMACAuthorizationAuthority(self.key)
+        self.verifier = HMACAuthorizationVerifier(self.key)
+
+    def run_execution(self, output):
+        decision = self.authority.issue(
+            self.plan, principal="test-policy", policy_version="1",
+            approval_reference="ODD-approved", issued_at=1000,
+        )
+        return CapabilityLifecycleExecutor().execute(
+            self.plan, decision, adapters={"evidence-test": Adapter(output)},
+            verifier=self.verifier, now=1010,
+        )
+
+    def test_declared_output_is_validated_and_only_digest_is_persisted(self):
+        result = self.run_execution({"count": 3, "ok": True})
+        self.assertTrue(result.success)
+        self.assertIsNotNone(result.steps[0].output_digest)
+        with tempfile.TemporaryDirectory() as tmp:
+            with SQLiteEvidenceStore(str(Path(tmp) / "evidence.sqlite")) as store:
+                receipt = store.append_execution(result, self.plan, correlation_id="trace-123")
+                verified = store.verify_execution(result.execution_id)
+                self.assertEqual(receipt.final_hash, verified.final_hash)
+                raw = store._db.execute("SELECT payload FROM evidence_events").fetchall()
+                serialized = json.dumps(raw)
+                self.assertNotIn("private input", serialized)
+                self.assertNotIn("adapter summary", serialized)
+                self.assertNotIn('"count": 3', serialized)
+                self.assertIn(result.steps[0].output_digest, serialized)
+
+    def test_invalid_output_fails_closed_before_success(self):
+        result = self.run_execution({"count": True, "ok": True})
+        self.assertFalse(result.success)
+        self.assertEqual(result.steps[0].status.value, "FAILED")
+
+    def test_missing_or_extra_output_fields_fail_closed(self):
+        for output in ({"count": 1}, {"count": 1, "ok": True, "extra": "x"}):
+            result = self.run_execution(output)
+            self.assertFalse(result.success)
+
+    def test_tampered_event_is_detected(self):
+        result = self.run_execution({"count": 1, "ok": True})
+        with tempfile.TemporaryDirectory() as tmp:
+            with SQLiteEvidenceStore(str(Path(tmp) / "evidence.sqlite")) as store:
+                store.append_execution(result, self.plan)
+                store._db.execute("UPDATE evidence_events SET payload=? WHERE sequence=1", ('{"tampered":true}',))
+                with self.assertRaises(EvidenceIntegrityError):
+                    store.verify_execution(result.execution_id)
+
+    def test_duplicate_execution_append_is_rejected_atomically(self):
+        result = self.run_execution({"count": 1, "ok": True})
+        with tempfile.TemporaryDirectory() as tmp:
+            with SQLiteEvidenceStore(str(Path(tmp) / "evidence.sqlite")) as store:
+                store.append_execution(result, self.plan)
+                with self.assertRaises(Exception):
+                    store.append_execution(result, self.plan)
+                self.assertEqual(store.verify_execution(result.execution_id).event_count, len(result.events) + 1)
+
+    def test_feedback_requires_existing_execution_and_is_attributable(self):
+        result = self.run_execution({"count": 1, "ok": True})
+        with tempfile.TemporaryDirectory() as tmp:
+            with SQLiteEvidenceStore(str(Path(tmp) / "evidence.sqlite")) as store:
+                with self.assertRaises(KeyError):
+                    store.append_feedback("missing", actor="reviewer", category="useful", rationale="ok")
+                store.append_execution(result, self.plan)
+                feedback = store.append_feedback(
+                    result.execution_id, actor="reviewer-1", category="incomplete",
+                    rationale="The result omitted one required check.",
+                )
+                self.assertEqual(feedback.actor, "reviewer-1")
+                self.assertEqual(len(store.list_feedback(result.execution_id)), 1)
+
+    def test_feedback_rejects_unbounded_or_unknown_values(self):
+        result = self.run_execution({"count": 1, "ok": True})
+        with tempfile.TemporaryDirectory() as tmp:
+            with SQLiteEvidenceStore(str(Path(tmp) / "evidence.sqlite")) as store:
+                store.append_execution(result, self.plan)
+                with self.assertRaises(ValueError):
+                    store.append_feedback(result.execution_id, actor="x", category="grant-admin", rationale="no")
+                with self.assertRaises(ValueError):
+                    store.append_feedback(result.execution_id, actor="x", category="other", rationale="x" * 1001)
+
+
+if __name__ == "__main__":
+    unittest.main()

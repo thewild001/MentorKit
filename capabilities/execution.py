@@ -96,6 +96,7 @@ class ExecutionStepResult:
     status: ExecutionStatus
     summary: str
     failure_code: ExecutionFailureCode | None = None
+    output_digest: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
