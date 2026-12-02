@@ -14,13 +14,22 @@ Implemented:
 - dependency-graph resolution with cycle detection and stable topological ordering;
 - typed scalar input validation, defaults, enumerations, and bounds;
 - trusted adapter/key entrypoint allowlisting;
-- immutable, traceable invocation plans with permissions, effects, and idempotency semantics preserved;\n- canonical plan integrity digests;\n- HMAC-authenticated, plan-scoped authorization decisions issued through an explicit trusted ODD/policy boundary;\n- one-time in-process authorization consumption and replay rejection;\n- a narrow execution adapter protocol, structured outcomes, and a side-effect-free recording adapter;\n- an explicit lifecycle state machine with cooperative cancellation and monotonic deadlines;\n- bounded retries gated by retryable outcomes, descriptor idempotency, and adapter idempotency support;\n- immutable lifecycle events with sensitive values and adapter-provided summaries excluded.
+- immutable, traceable invocation plans with permissions, effects, and idempotency semantics preserved;
+- canonical plan integrity digests;
+- HMAC-authenticated, plan-scoped authorization decisions issued through an explicit trusted ODD/policy boundary;
+- one-time in-process authorization consumption and replay rejection;
+- a narrow execution adapter protocol, structured outcomes, and a side-effect-free recording adapter;
+- an explicit lifecycle state machine with cooperative cancellation and monotonic deadlines;
+- bounded retries gated by retryable outcomes, descriptor idempotency, and adapter idempotency support;
+- immutable lifecycle events with sensitive values and adapter-provided summaries excluded.
 
 Not implemented:
 - authorization decisions or permission grants;
-- execution adapters or invocation;
+- real agent/runtime adapters or external invocation;
 - dependency installation or network resolution;
-- hard preemption of non-cooperative adapters;\n- durable cross-process replay or idempotency storage;\n- rollback or exactly-once effect guarantees;
+- hard preemption of non-cooperative adapters;
+- durable cross-process replay or idempotency storage;
+- rollback or exactly-once effect guarantees;
 - result validation, persistence, or feedback learning;
 - automatic scanning of the skills registry or agent runtime directories.
 
@@ -115,9 +124,41 @@ Phase 3 adds an explicit execution boundary. It does not provide a policy engine
 
 Replay protection is process-local in this phase. It does not survive process restarts and is not shared across workers. A production multi-process deployment must provide a durable atomic replay store before relying on this guarantee across instances.
 
-`CapabilityExecutor` preflights every adapter before consuming authorization, then invokes plan steps in their resolved dependency order. If a step fails, later steps are not invoked; earlier successful steps are reported as partial execution. There is no automatic rollback or retry. Adapter exceptions are suppressed from result diagnostics to avoid leaking secrets. Adapters are trusted code and must not return sensitive values in `AdapterOutcome.summary`.
+`CapabilityExecutor` preflights every adapter before consuming authorization, then invokes plan steps in their resolved dependency order. If a step fails, later steps are not invoked; earlier successful steps are retained in the structured result. There is no automatic rollback or retry. Adapter exceptions are suppressed from result diagnostics to avoid leaking secrets. Adapters are trusted code and must not return sensitive values in `AdapterOutcome.summary`.
 
 `RecordingExecutionAdapter` records only entrypoint keys and input names. It performs no external effects and is intended for tests, not production execution.
+
+## Execution lifecycle (Phase 4)
+
+Use `CapabilityLifecycleExecutor` with adapters implementing `invoke(entrypoint_key, inputs, context)`. The context provides a monotonic deadline, a thread-safe cancellation token, the current attempt number, and a stable idempotency key. Long-running adapters must call `context.check()` regularly and honor cancellation.
+
+```python
+from capabilities import (
+    CapabilityLifecycleExecutor, LifecycleAdapterOutcome,
+    RetryPolicy, CancellationToken,
+)
+
+class MyAdapter:
+    supports_idempotency = True
+
+    def invoke(self, entrypoint_key, inputs, context):
+        context.check()  # repeat during long-running work
+        return LifecycleAdapterOutcome(True, "completed")
+
+result = CapabilityLifecycleExecutor().execute(
+    resolution.plan,
+    decision,  # explicit Phase 3 decision, scoped to this exact plan
+    adapters={"review-adapter": MyAdapter()},
+    verifier=verifier,
+    timeout_seconds=120,
+    cancellation=CancellationToken(),
+    retry_policy=RetryPolicy(max_attempts=2),
+)
+```
+
+Retries are disabled by default (`max_attempts=1`) and capped at five attempts. A retry occurs only when the adapter reports a retryable failure, the resolved descriptor declares `idempotent: true`, and the adapter declares `supports_idempotency = True`. Every attempt for one capability in one plan receives the same key. The adapter must enforce deduplication at the external effect boundary.
+
+Timeouts and cancellation are cooperative, not forced preemption. A non-cooperative blocking adapter may continue running after the deadline; a timeout does not imply rollback. The lifecycle returns immutable state-transition events and does not copy adapter summaries, raw idempotency keys, inputs, or exception text into its result. Authorization is still consumed once before execution; retries do not bypass or renew it.
 
 Example (illustrative only; the authority must be owned by trusted ODD/policy code):
 
@@ -157,7 +198,10 @@ Hard filters run before ranking: kind, runtime, platform, repository, and requir
 
 - Discovery: `CapabilitySource`, `StaticCapabilitySource`, `DiscoveryProvider`.
 - Selection: `CapabilitySelector`, `SelectionRequest`, `SelectionResult`.
-- Resolution: `CapabilityResolver`, `ResolutionResult`, `ResolutionPlan`, `compute_plan_digest`.\n- Execution: `CapabilityExecutor`, `ExecutionAdapter`, `ExecutionResult`, `ExecutionFailure`, `RecordingExecutionAdapter`.\n- Authorization: `AuthorizationDecision`, `ExecutionScope`, `HMACAuthorizationAuthority`, `HMACAuthorizationVerifier`.
+- Resolution: `CapabilityResolver`, `ResolutionResult`, `ResolutionPlan`, `compute_plan_digest`.
+- Execution: `CapabilityExecutor`, `ExecutionAdapter`, `ExecutionResult`, `ExecutionFailure`, `RecordingExecutionAdapter`.
+- Lifecycle: `CapabilityLifecycleExecutor`, `LifecycleAdapter`, `LifecycleAdapterOutcome`, `LifecycleExecutionResult`, `LifecycleState`, `LifecycleEvent`, `ExecutionContext`, `CancellationToken`, `RetryPolicy`.
+- Authorization: `AuthorizationDecision`, `ExecutionScope`, `HMACAuthorizationAuthority`, `HMACAuthorizationVerifier`.
 - Entrypoints: `EntrypointRef`, `TrustedEntrypointRegistry`, `ResolvedEntrypoint`.
 - Declarations: `CapabilityDescriptor`, `DependencySpec`, `InputSpec`.
 
