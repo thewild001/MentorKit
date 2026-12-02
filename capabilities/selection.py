@@ -61,7 +61,7 @@ class CapabilitySelector:
             if tag_matches:
                 reasons.append(f"preferred tags (+{context_bonus}): {', '.join(tag_matches)}")
             if signal is not None and any((signal.useful, signal.incorrect, signal.incomplete, signal.unsafe)):
-                reasons.append(f"verified feedback ({feedback_adjustment:+d}; useful={signal.useful}, incorrect={signal.incorrect}, incomplete={signal.incomplete}, unsafe={signal.unsafe})")
+                reasons.append(f"feedback signal ({feedback_adjustment:+d}; useful={signal.useful}, incorrect={signal.incorrect}, incomplete={signal.incomplete}, unsafe={signal.unsafe})")
             candidates.append(SelectionCandidate(descriptor, score, tuple(reasons)))
 
         candidates.sort(key=lambda item: (
