@@ -51,6 +51,7 @@ _TOOLS = [
                 "snapshot_id": {"type": "string", "maxLength": 64},
                 "capability_id": {"type": "string", "maxLength": 255},
                 "inputs": {"type": "object", "maxProperties": 32},
+                "inputs_by_capability": {"type": "object", "maxProperties": 16},
             },
             "required": ["snapshot_id", "capability_id"],
             "additionalProperties": False,
@@ -80,7 +81,8 @@ class CapabilityMCPServer:
             return None
         if method == "initialize":
             requested = params.get("protocolVersion", PROTOCOL_VERSION)
-            version = requested if requested == PROTOCOL_VERSION else PROTOCOL_VERSION
+            supported = {PROTOCOL_VERSION, "2024-11-05"}
+            version = requested if requested in supported else PROTOCOL_VERSION
             return {"jsonrpc": "2.0", "id": request_id, "result": {
                 "protocolVersion": version,
                 "capabilities": {"tools": {"listChanged": False}},
