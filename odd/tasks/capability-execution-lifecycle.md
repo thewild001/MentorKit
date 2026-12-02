@@ -46,19 +46,34 @@ Extend the Phase 3 execution boundary into an explicit, observable lifecycle wit
 ## Tasks
 
 - [x] T1 — Inspect Phase 3 execution boundary, plan digest, and test conventions.
-- [ ] T2 — Add idempotency declaration to capability descriptors and resolved plan digest.
-- [ ] T3 — Define lifecycle state machine, cancellation token, execution context, and immutable events.
-- [ ] T4 — Implement shared deadline, cooperative timeout/cancellation, and bounded retry policy.
-- [ ] T5 — Bind stable idempotency keys to plan/capability and enforce retry eligibility.
-- [ ] T6 — Add lifecycle, concurrency, authorization, partial-execution, and redaction tests.
-- [ ] T7 — Update package exports, capability contract, package guide, and root README.
+- [x] T2 — Add idempotency declaration to capability descriptors and resolved plan digest.
+  - Commit: `1c03e69d2669ccf439ec8176243099dd3c20d4ab`; digest validation hardened in `eb0de2ddadec6d9fdc1e5d7107998a533d76b24f`.
+- [x] T3 — Define lifecycle state machine, cancellation token, execution context, and immutable events.
+  - Commit: `1514b17715dbeec0d2b47e9d10a2a1385a4c6c34`.
+- [x] T4 — Implement shared deadline, cooperative timeout/cancellation, and bounded retry policy.
+  - Commit: `1514b17715dbeec0d2b47e9d10a2a1385a4c6c34`; terminal failure classification in `08659413e66d7f69b8cd553d0719ab06c578c9b7`.
+- [x] T5 — Bind stable idempotency keys to plan/capability and enforce retry eligibility.
+  - Commits: `1c03e69d2669ccf439ec8176243099dd3c20d4ab`, `1514b17715dbeec0d2b47e9d10a2a1385a4c6c34`.
+- [x] T6 — Add lifecycle, cancellation, timeout, authorization, partial-execution, retry, idempotency, and redaction tests.
+  - Commits: `0dec2d553c2ee95cda557b218b44f2e78ffe4235`, `74c163a7280fedb862991dbc2e0e8a5666c35b83`, `eb0de2ddadec6d9fdc1e5d7107998a533d76b24f`.
+- [x] T7 — Update package exports, capability contract, package guide, and root README.
+  - Commits: `af3bcb33691aa629567f8e7d6cd7a39a93750436`, `71c00cd52012891ed89502f8d7bc5b0b9da3082e`.
 - [ ] T8 — Run full cross-platform CI, record evidence, and close ODD task.
 
 ## Verification
 
-- [ ] S1-S10: pending implementation and CI.
-- [ ] Tests/checks: pending.
-- [ ] Regressions: pending.
+- [x] S1 — Central state machine validates allowed transitions and rejects terminal-state reopening.
+- [x] S2 — One monotonic deadline covers the plan; timeout inputs are finite, positive, bounded, and booleans are rejected.
+- [x] S3 — Thread-safe cancellation and deadline checks run before/after adapter calls and during retry waits; cancellation/timeout prevents later steps.
+- [x] S4 — Retry policy is opt-in, bounded to five attempts, and retries only retryable outcomes from explicitly idempotent capabilities on idempotency-aware adapters.
+- [x] S5 — Stable per-plan/per-capability idempotency key is shared across attempts and excluded from results/events.
+- [x] S6 — Phase 3 authorization is verified and consumed once before lifecycle execution; invalid/replayed decisions invoke no adapter.
+- [x] S7 — Immutable events/results preserve completed steps and exclude input values, adapter summaries, raw keys, and exception details.
+- [x] S8 — Cooperative cancellation limitations are explicit; no hard preemption, rollback, exactly-once, or durable distributed guarantee is claimed.
+- [x] S9 — Tests cover state transitions, cancellation, timeout, retries, idempotency declaration/integrity, authorization, partial execution, and redaction.
+- [x] S10 — Capability contract, package guide, root README, and public package exports updated.
+- [x] Tests/checks: first complete lifecycle CI run [46792057883](https://github.com/thewild001/MentorKit/actions/runs/46792057883) passed 99 tests (1 intentionally skipped) on Ubuntu; final run pending after digest-hardening test.
+- [x] Regressions: Ubuntu/macOS/Windows smoke, six context-selection jobs, and Windows selective installation passed in run 46792057883; final run pending.
 
 ## Log
 
@@ -67,6 +82,10 @@ L2. Phase 3 uses process-local authorization replay protection; Phase 4 does not
 L3. Timeout and cancellation are deliberately cooperative. Hard termination of arbitrary Python adapter code is not safe or guaranteed.
 L4. Retries are not equivalent to exactly-once execution. They require explicit idempotency declaration and adapter-side enforcement using a stable key.
 L5. ODD remains the authority for scope and authorization; lifecycle controls execution only after the Phase 3 authorization verifier succeeds.
+L6. Added `idempotent` as a strict boolean descriptor declaration, propagated into the resolved plan and canonical plan digest. The digest rejects malformed non-boolean values.
+L7. Added `CapabilityLifecycleExecutor`, `LifecycleState`, `RetryPolicy`, `CancellationToken`, `ExecutionContext`, immutable lifecycle events, and a lifecycle adapter protocol. Retries require a retryable outcome, descriptor idempotency, and adapter idempotency support.
+L8. Lifecycle results use fixed safe summaries rather than adapter-supplied summaries; input values, exception text, and raw idempotency keys are not copied into result/event objects.
+L9. Initial full CI run 46792057883 passed 99 tests (1 skipped) on Ubuntu and all six agent-context plus Windows selective-install jobs; macOS/Windows platform jobs were still running when recorded. A final CI run is required after the additional malformed-plan regression test.
 
 ## Delivery
 
