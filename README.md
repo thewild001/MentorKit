@@ -489,7 +489,6 @@ MentorKit/
 │   ├── evidence.py                # evidencia y feedback SQLite
 │   ├── execution.py               # autorización y executor host-side
 │   ├── replay.py                  # claims SQLite durables (Fase 8)
-│   ├── replay.py                  # claims SQLite durables (Fase 8)
 │   ├── lifecycle.py               # ciclo de ejecución cooperativo
 │   ├── models.py                  # contratos inmutables y validación
 │   ├── discovery.py               # fuentes e inventarios
