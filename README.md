@@ -486,6 +486,9 @@ MentorKit/
 │   ├── catalog.py                 # fuente JSON explícita y acotada
 │   ├── mcp.py                     # transporte MCP stdio
 │   ├── runtime.py                 # fachada read-only para agentes
+│   ├── evidence.py                # evidencia y feedback SQLite
+│   ├── execution.py               # autorización y executor host-side
+│   ├── lifecycle.py               # ciclo de ejecución cooperativo
 │   ├── models.py                  # contratos inmutables y validación
 │   ├── discovery.py               # fuentes e inventarios
 │   ├── selection.py               # filtros y ranking determinista
