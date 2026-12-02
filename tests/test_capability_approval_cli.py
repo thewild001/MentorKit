@@ -166,7 +166,7 @@ class ApprovalCLITests(unittest.TestCase):
         ).request_approval(malicious)
         rendered = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", stdout.getvalue())
         self.assertNotIn("\x1b", rendered)
-        self.assertIn("repo:[31minspect", rendered)
+        self.assertIn("repo: [31minspect", rendered)
 
     def test_line_breaks_in_untrusted_text_remain_separators(self):
         from dataclasses import replace
