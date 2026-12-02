@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 
 from capabilities import (
     CapabilityMCPServer,
+    CapabilityRuntimeAdapter,
     DirectoryCapabilitySource,
     OpenCodeCapabilityBridge,
     StaticCapabilitySource,
@@ -149,6 +150,7 @@ class DirectoryCapabilitySourceTests(unittest.TestCase):
 class OpenCodeCapabilityBridgeTests(unittest.TestCase):
     def test_discovery_returns_snapshot_and_redacts_defaults_and_metadata(self):
         bridge = bridge_for(descriptor())
+        self.assertIsInstance(bridge, CapabilityRuntimeAdapter)
         result = bridge.discover()
         self.assertEqual(result["status"], "SUCCESS")
         self.assertTrue(result["complete"])
