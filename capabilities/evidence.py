@@ -13,7 +13,7 @@ import secrets
 import sqlite3
 from typing import Any
 
-from .lifecycle import LifecycleExecutionResult
+from .lifecycle import LifecycleExecutionResult, LifecycleState
 from .resolution import ResolutionPlan, compute_plan_digest
 
 
@@ -119,10 +119,17 @@ class SQLiteEvidenceStore:
             raise ValueError("a lifecycle result and resolved plan are required")
         if result.plan_id != plan.plan_id or compute_plan_digest(plan) != plan.plan_id:
             raise ValueError("execution result is not bound to this valid plan")
+        if not isinstance(result.state, LifecycleState) or not isinstance(result.events, tuple) or not isinstance(result.steps, tuple):
+            raise ValueError("lifecycle result collections or state are malformed")
         execution_id = _bounded(result.execution_id, "execution_id", 128)
         correlation = _bounded(correlation_id or execution_id, "correlation_id", 128)
         events = []
         for sequence, event in enumerate(result.events, start=1):
+            if (not isinstance(event.state, LifecycleState)
+                    or isinstance(event.attempt, bool) or not isinstance(event.attempt, int) or event.attempt < 0
+                    or isinstance(event.elapsed_seconds, bool) or not isinstance(event.elapsed_seconds, (int, float))
+                    or event.elapsed_seconds < 0):
+                raise ValueError("lifecycle event contains invalid state, attempt, or elapsed time")
             payload = {
                 "kind": "lifecycle_event",
                 "state": event.state.value,
@@ -218,6 +225,7 @@ class SQLiteEvidenceStore:
         feedback_id = secrets.token_hex(16)
         try:
             self._db.execute("BEGIN IMMEDIATE")
+            self.verify_feedback_chain()
             exists = self._db.execute(
                 "SELECT 1 FROM executions WHERE execution_id=?", (execution_id,)
             ).fetchone()
