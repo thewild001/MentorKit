@@ -97,7 +97,7 @@ Selected baseline: separate foreground host-side approval broker, with a per-pro
 - [x] T5 — Implement the trusted foreground host broker and manual CLI without exposing signing material to MCP.
 - [x] T6 — Integrate atomic durable single-use authorization consumption, exact-plan verification, and broker-restart key rotation. (Cross-process CI verification remains in T7.)
 - [ ] T7 — Add adversarial, process-boundary, persistence, and cross-platform tests. (Broker tests cover fresh re-resolution, denial, forged/mismatched UI outcomes, ODD event recording, event-chain tampering, durable replay, restart invalidation, incomplete catalog, and ODD path traversal; process-level isolation and full platform CI remain.)
-- [ ] T8 — Update capability/ODD contracts, package/root READMEs, and relevant runtime documentation.
+- [x] T8 — Update capability/ODD contracts, package/root READMEs, and relevant runtime documentation.
 - [ ] T9 — Run CI, inspect the complete diff, record evidence, and close this task.
 
 ## Verification

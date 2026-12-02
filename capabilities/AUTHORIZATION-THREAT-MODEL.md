@@ -62,7 +62,7 @@ Authorization must not live in the OpenCode MCP process. The first broker should
 - invalidate all outstanding decisions when the broker exits or restarts, because the ephemeral signing key is not persisted;
 - keep trusted adapters and any later execution inside the broker, not the MCP server.
 
-An agent may request approval, but only the broker's visible host interaction can grant it. If a future runtime provides a verifiable human approval event, it may be evaluated as an alternative transport; a normal MCP tool confirmation is not assumed to be such an event.
+An agent may prepare an untrusted request file, but there is no MCP approval tool. The user must launch the broker manually from a separately opened terminal; only the broker's visible host interaction can produce the approval event. If a future runtime provides a verifiable human approval event, it may be evaluated as an alternative transport; a normal MCP tool confirmation is not assumed to be such an event.
 
 ### Approval rendering and inputs
 

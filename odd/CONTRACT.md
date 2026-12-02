@@ -90,7 +90,7 @@ The trusted foreground host broker records an `odd.capability.approval` event co
 
 Events are persisted locally in a versioned SQLite ledger and linked by a SHA-256 hash chain. The chain detects accidental corruption and partial modification; it is not cryptographic protection against a compromised same-user account capable of rewriting the database. Raw input values, credentials, and payloads are never copied into the event ledger.
 
-An approval produces only a short-lived, single-use authorization decision for that exact plan. The signing key exists only in the foreground broker process; restart invalidates outstanding grants. The agent-facing MCP process cannot read the ledger, access the key, create an event, or consume a grant. Approval alone does not execute a capability. Any later execution must consume the durable claim before the first external effect and remain separately authorized under the relevant ODD scope.
+An approval produces only a short-lived, single-use authorization decision for that exact plan. The signing key exists only in the foreground broker process; restart invalidates outstanding grants. The agent-facing MCP protocol exposes no operation to read or mutate the ledger, access the key, create an event, or consume a grant. This is an application boundary, not OS-level isolation: a compromised process running as the same OS user remains outside the guarantee. Approval alone does not execute a capability. Any later execution must consume the durable claim before the first external effect and remain separately authorized under the relevant ODD scope.
 
 ## 4. Explore
 
