@@ -110,6 +110,8 @@ class ApprovalRequest:
             raise ValueError("approval scope must contain between 1 and 128 items")
         if any(not isinstance(item, ApprovalScopeItem) for item in self.scope):
             raise ValueError("approval scope contains an invalid item")
+        if not isinstance(self.odd_summary, str) or len(self.odd_summary) > 512:
+            raise ValueError("ODD summary must be a string of at most 512 characters")
         if self.odd_summary:
             _bounded_text("ODD summary", self.odd_summary, 512)
         if self.odd_summary:

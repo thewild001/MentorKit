@@ -182,10 +182,10 @@ class ODDApprovalEventStoreTests(unittest.TestCase):
             store.append(payload)
             self.assertTrue(store.verify_chain())
             store._db.execute(
-                "UPDATE odd_approval_events SET payload=?",
-                (json.dumps({**payload, "decision": "denied"}, sort_keys=True, separators=(",", ":")),),
+                "UPDATE odd_approval_events SET event_id=?",
+                ("tampered-event-id",),
             )
-            with self.assertRaisesRegex(RuntimeError, "hash chain"):
+            with self.assertRaisesRegex(RuntimeError, "metadata"):
                 store.verify_chain()
             store.close()
 

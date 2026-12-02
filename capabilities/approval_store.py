@@ -88,6 +88,7 @@ class SQLiteODDApprovalEventStore:
         if isinstance(created_at, bool) or not isinstance(created_at, int) or created_at <= 0:
             raise ValueError("approval event created_at must be a positive timestamp")
         event_id = uuid.uuid4().hex
+        body["event_id"] = event_id
         encoded = _canonical(body)
         with self._db:
             self._db.execute("BEGIN IMMEDIATE")
@@ -117,16 +118,19 @@ class SQLiteODDApprovalEventStore:
     def verify_chain(self) -> bool:
         previous_hash = _ZERO_HASH
         rows = self._db.execute(
-            """SELECT payload, previous_hash, event_hash, schema_version
+            """SELECT event_id, request_id, created_at, payload, previous_hash, event_hash, schema_version
                FROM odd_approval_events ORDER BY sequence"""
         ).fetchall()
-        for payload, recorded_previous, recorded_hash, version in rows:
+        for event_id, request_id, created_at, payload, recorded_previous, recorded_hash, version in rows:
             if version != self.SCHEMA_VERSION or recorded_previous != previous_hash:
                 raise RuntimeError("ODD approval-event hash chain is inconsistent")
             try:
                 decoded = json.loads(payload)
-                if not isinstance(decoded, dict) or decoded.get("request_id") is None:
-                    raise ValueError("event payload has no request identity")
+                if (not isinstance(decoded, dict)
+                        or decoded.get("event_id") != event_id
+                        or decoded.get("request_id") != request_id
+                        or decoded.get("created_at") != created_at):
+                    raise ValueError("event payload metadata does not match its indexed columns")
                 if _canonical(decoded) != payload:
                     raise ValueError("non-canonical event")
                 expected = hashlib.sha256(
