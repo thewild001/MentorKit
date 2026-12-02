@@ -30,8 +30,8 @@ def descriptor(identifier="tests:root", **extra):
     return value
 
 
-def make_plan(prompt="private input"):
-    inventory = DiscoveryProvider([StaticCapabilitySource("tests", [descriptor()])]).discover().inventory
+def make_plan(prompt="private input", identifier="tests:root"):
+    inventory = DiscoveryProvider([StaticCapabilitySource("tests", [descriptor(identifier)])]).discover().inventory
     selected = inventory.descriptors[0]
     result = CapabilityResolver().resolve(
         inventory, selected,
@@ -111,7 +111,7 @@ class ExecutionBoundaryTests(unittest.TestCase):
         self.assertEqual(len(self.adapter.invocations), 1)
 
     def test_wrong_plan_is_rejected(self):
-        other = make_plan("different input")
+        other = make_plan("different input", "tests:other")
         decision = self.authorize()
         result = self.executor.execute(
             other, decision, adapters=self.adapters, verifier=self.verifier, now=1010
