@@ -1,0 +1,99 @@
+# Broker-to-Executor Integration — Recording Adapter Only
+
+## Status
+
+**Status: active — design approved for implementation; no external execution adapters or runtime execution are in scope.**
+
+## Objective
+
+Integrate the trusted foreground `CapabilityApprovalBroker` with the existing host-side `CapabilityExecutor` so an approval grant can be consumed in the same broker process that issued it. The first vertical slice must use only the built-in `RecordingExecutionAdapter`, which records invocation metadata and performs no external effects.
+
+The goal is to prove the complete control flow:
+
+`fresh discovery → fresh resolution → human approval → ODD event → one-shot durable claim → executor → recording result`.
+
+This task does not enable arbitrary capability execution, external side effects, or an agent-callable execution interface.
+
+## Context and constraints
+
+- Phase 8 implements approval and issues a short-lived HMAC decision, but the current CLI closes the broker immediately after approval. Consequently, the in-memory grant is intentionally discarded and cannot be consumed by a later process.
+- `CapabilityExecutor` already performs plan-digest and scope verification, adapter preflight, one-shot authorization consumption, and safe result normalization.
+- `DurableHMACAuthorizationVerifier` must remain the verifier used by the broker; do not substitute the process-local verifier.
+- `RecordingExecutionAdapter` records entrypoint and input field names only. It must remain the only adapter enabled by this task.
+- OpenCode MCP and all agent-facing runtime surfaces remain read-only. No `execute` or `authorize` tool may be added.
+- No caller-provided adapter mapping, callable, factory, module path, shell command, or dynamic import may cross the broker boundary.
+- No retries, lifecycle scheduling, background process, daemon, IPC, network listener, or persistent signing key are introduced.
+- Same-user shell/PTY compromise remains an explicit non-goal; this task does not strengthen the Phase 8 OS identity boundary.
+
+## Scope
+
+### S1 — Broker-owned recording execution
+
+- Add one explicit broker operation that performs approval and, only after approval, invokes `CapabilityExecutor` using a broker-owned `RecordingExecutionAdapter`.
+- The broker must reject plans containing any adapter namespace other than the exact recording adapter namespace supported by the implementation.
+- The adapter instance and mapping must be created/owned internally; callers cannot inject executable objects.
+- The method must consume the exact authorization returned by the current approval operation with the existing durable verifier before any adapter invocation.
+- Denial, approval-surface failure, expired grants, invalid plans, missing/unsupported adapter references, or durable claim-store failure must produce no adapter invocation.
+- Return a structured result that distinguishes approval denial, execution failure, and successful recording. Do not imply that a recorded invocation performed the declared external effect.
+
+### S2 — One-shot and plan-bound behavior
+
+- Preserve the existing exact plan digest and ordered scope checks.
+- The authorization must be consumed once through SQLite before the recording adapter is called.
+- A second attempt to consume the same decision must be rejected as replay.
+- A changed plan or changed scope must never be executable with the original grant.
+- The approval event must exist before execution begins and retain the exact approved plan digest and scope.
+
+### S3 — CLI behavior
+
+- Keep the existing `python -m capabilities.approve` command approval-only and preserve its explicit `Execution: DISABLED` output.
+- Do not add a CLI switch that lets an agent or request file activate execution.
+- The new broker operation is a trusted-host API for controlled integration tests and future separately reviewed host workflows; it is not exposed through MCP or the default CLI.
+
+### S4 — Tests
+
+Add focused tests proving:
+- approved recording plan invokes the recording adapter exactly once;
+- denied approval never invokes it;
+- unsupported adapter namespace fails closed before approval/execution;
+- malformed or altered plan cannot execute;
+- durable replay claims are committed before invocation and duplicate consumption is rejected;
+- broker restart invalidates outstanding authorization as before;
+- MCP import/process boundary remains free of broker, signer, verifier, replay, and executor imports;
+- recording results and summaries do not expose raw input values.
+
+### S5 — Documentation and verification
+
+- Update `capabilities/CONTRACT.md`, `capabilities/README.md`, and root `README.md` to distinguish the new recording-only host integration from real execution.
+- State explicitly that no real adapter, external effect, or agent-facing execution path is enabled.
+- Update this ODD task with implementation decisions, tests, CI evidence, and commit SHA.
+- Run focused unit tests and the complete applicable test suite; run cross-platform CI on Ubuntu, macOS, and Windows.
+- Review the complete diff and verify that MCP remains read-only.
+
+## Design decisions
+
+1. Use `CapabilityExecutor` for the first vertical slice; do not add lifecycle retries, cancellation, timeout orchestration, or evidence persistence to this integration.
+2. Keep the broker as the only owner of the ephemeral signing authority, durable verifier, and recording adapter instance.
+3. Do not accept adapters as method parameters. The implementation itself constructs the sole permitted recording adapter.
+4. Preserve the existing approval-only CLI. This phase proves the in-process handoff without creating a new user-facing execution command.
+5. Treat `RecordingExecutionAdapter` as a verification instrument, not as a production adapter or a simulation of external side-effect safety.
+
+## Tasks
+
+- [ ] T1 — Inspect executor, broker, replay verifier, MCP import boundary, and current tests; confirm no contract conflict.
+- [ ] T2 — Implement the broker-owned recording-only approval/execution operation and structured result.
+- [ ] T3 — Add adversarial tests for denial, unsupported adapter, altered plan, replay, and redaction.
+- [ ] T4 — Update capability contract, capability guide, root README, and this ODD task.
+- [ ] T5 — Run focused and full tests, cross-platform CI, inspect final diff, and record evidence.
+
+## Verification log
+
+Implementation and verification evidence will be appended here. A green test suite does not authorize real execution adapters or external effects.
+
+## Delivery
+
+- Branch: `feat/security-gate-premium-cli`
+- Review candidate: pending
+- Real adapters: not in scope
+- MCP execution: disabled
+- Merge/PR: not authorized by this task
