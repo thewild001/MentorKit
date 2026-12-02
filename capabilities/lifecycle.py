@@ -21,6 +21,7 @@ from .execution import (
     HMACAuthorizationVerifier,
 )
 from .resolution import ResolutionPlan, ResolvedCapability, compute_plan_digest
+from .models import validate_capability_output
 
 
 class LifecycleState(str, Enum):
@@ -122,6 +123,7 @@ class LifecycleAdapterOutcome:
     success: bool
     summary: str
     retryable: bool = False
+    output: Mapping[str, object] | None = None
 
 
 class LifecycleAdapter(Protocol):
@@ -306,6 +308,11 @@ class CapabilityLifecycleExecutor:
                     except Exception:
                         outcome = LifecycleAdapterOutcome(False, "adapter invocation failed", False)
 
+                    if outcome.success:
+                        try:
+                            validate_capability_output(step.outputs, outcome.output)
+                        except (TypeError, ValueError):
+                            outcome = LifecycleAdapterOutcome(False, "adapter output failed contract validation", False)
                     if outcome.success:
                         steps.append(ExecutionStepResult(
                             step.capability_id, step.entrypoint.adapter, step.entrypoint.key,

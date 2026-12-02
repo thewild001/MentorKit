@@ -110,6 +110,7 @@ class CapabilityDescriptor:
     permissions: tuple[str, ...] = ()
     effects: tuple[str, ...] = ()
     idempotent: bool = False
+    outputs: tuple[tuple[str, str], ...] = ()
     metadata: tuple[tuple[str, Any], ...] = ()
 
     @classmethod
@@ -235,10 +236,26 @@ class CapabilityDescriptor:
         idempotent = raw.get("idempotent", False)
         if not isinstance(idempotent, bool):
             raise ValueError("idempotent must be boolean")
+        outputs_raw = raw.get("outputs", {})
+        if not isinstance(outputs_raw, Mapping):
+            raise ValueError("outputs must be a mapping of field names to scalar types")
+        output_types = {"string", "integer", "number", "boolean"}
+        outputs = []
+        for output_name, output_type in outputs_raw.items():
+            normalized_name = _string(output_name, "outputs field").casefold()
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,63}", normalized_name):
+                raise ValueError("outputs field names must be safe identifiers")
+            if normalized_name in {name for name, _ in outputs}:
+                raise ValueError("outputs field names must be unique after normalization")
+            normalized_type = _string(output_type, f"outputs.{normalized_name}").casefold()
+            if normalized_type not in output_types:
+                raise ValueError("outputs support only string, integer, number, and boolean")
+            outputs.append((normalized_name, normalized_type))
+        outputs = tuple(sorted(outputs))
         known = {
             "id", "name", "version", "description", "source", "kind", "tags",
             "runtimes", "platforms", "repositories", "required_inputs", "dependencies",
-            "inputs", "entrypoint", "permissions", "effects", "idempotent",
+            "inputs", "entrypoint", "permissions", "effects", "idempotent", "outputs",
         }
         extra = {str(k): v for k, v in raw.items() if k not in known}
         return cls(
@@ -252,7 +269,7 @@ class CapabilityDescriptor:
             dependencies=tuple(sorted(dependencies, key=lambda item: item.capability_id.casefold())),
             inputs=tuple(sorted(inputs_by_name.values(), key=lambda item: item.name.casefold())),
             entrypoint=entrypoint, permissions=permissions, effects=effects,
-            idempotent=idempotent, metadata=_freeze(extra),
+            idempotent=idempotent, outputs=outputs, metadata=_freeze(extra),
         )
 
     def fingerprint(self) -> str:
@@ -269,10 +286,32 @@ class CapabilityDescriptor:
             ],
             "entrypoint": (self.entrypoint.adapter, self.entrypoint.key) if self.entrypoint else None,
             "permissions": self.permissions, "effects": self.effects,
-            "idempotent": self.idempotent, "metadata": self.metadata,
+            "idempotent": self.idempotent, "outputs": self.outputs, "metadata": self.metadata,
         }
         encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=list)
         return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def validate_capability_output(schema: tuple[tuple[str, str], ...], output: Any) -> None:
+    """Validate a declared flat JSON-scalar output contract; never coerces values."""
+    if not isinstance(schema, tuple) or any(
+        not isinstance(item, tuple) or len(item) != 2
+        or not isinstance(item[0], str) or item[1] not in {"string", "integer", "number", "boolean"}
+        for item in schema
+    ):
+        raise ValueError("output schema is malformed")
+    if not schema:
+        if output is not None:
+            raise ValueError("capability did not declare structured outputs")
+        return
+    if not isinstance(output, Mapping) or set(output) != {name for name, _ in schema}:
+        raise ValueError("output fields do not match the declared contract")
+    for name, value_type in schema:
+        value = output[name]
+        if not _input_value_matches(value, value_type):
+            raise ValueError(f"output field {name} must be {value_type}")
+        if isinstance(value, str) and len(value) > 4096:
+            raise ValueError(f"output field {name} exceeds the maximum length")
 
 
 @dataclass(frozen=True, slots=True)

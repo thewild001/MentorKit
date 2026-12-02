@@ -1,7 +1,7 @@
 """MentorKit capability discovery, selection, resolution, and execution contracts."""
 from .discovery import CapabilitySource, DiscoveryProvider, StaticCapabilitySource
 from .models import (
-    CapabilityDescriptor, DependencySpec, EntrypointRef, InputSpec,
+    CapabilityDescriptor, DependencySpec, EntrypointRef, InputSpec, validate_capability_output,
     DiagnosticCode, DiscoveryDiagnostic, DiscoveryResult,
     DiscoveryStatus, ExcludedCandidate, InventorySnapshot, SelectionCandidate,
     SelectionRequest, SelectionResult,
@@ -25,7 +25,7 @@ from .lifecycle import (
 )
 
 __all__ = [
-    "CapabilityDescriptor", "CapabilityResolver", "CapabilitySelector", "CapabilitySource",
+    "CapabilityDescriptor", "validate_capability_output", "CapabilityResolver", "CapabilitySelector", "CapabilitySource",
     "DependencySpec", "EntrypointRef", "InputSpec", "ResolutionCode",
     "ResolutionFailure", "ResolutionPlan", "ResolutionResult",
     "ResolvedCapability", "ResolvedEntrypoint", "TrustedEntrypointRegistry",

@@ -82,6 +82,7 @@ class ResolvedCapability:
     permissions: tuple[str, ...]
     effects: tuple[str, ...]
     idempotent: bool
+    outputs: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,6 +151,7 @@ def compute_plan_digest(plan: ResolutionPlan) -> str:
                 "permissions": step.permissions,
                 "effects": step.effects,
                 "idempotent": step.idempotent,
+                "outputs": step.outputs,
             }
             for step in plan.steps
         ],
@@ -368,6 +370,7 @@ class CapabilityResolver:
                     permissions=descriptor.permissions,
                     effects=descriptor.effects,
                     idempotent=descriptor.idempotent,
+                    outputs=descriptor.outputs,
                 ))
 
             visit(matches[0])
