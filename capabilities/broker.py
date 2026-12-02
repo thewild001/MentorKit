@@ -89,11 +89,20 @@ def current_os_principal() -> str:
         import ctypes
         from ctypes import wintypes
 
-        size = wintypes.ULONG(256)
+        get_user_name = ctypes.WinDLL("secur32", use_last_error=True).GetUserNameExW
+        get_user_name.argtypes = [
+            wintypes.ULONG, wintypes.LPWSTR, ctypes.POINTER(wintypes.ULONG)
+        ]
+        get_user_name.restype = wintypes.BOOL
+        name_sam_compatible = 2
+        size = wintypes.ULONG(0)
+        get_user_name(name_sam_compatible, None, ctypes.byref(size))
+        if size.value <= 1 or size.value > 512:
+            raise OSError("could not determine Windows logon identity size")
         buffer = ctypes.create_unicode_buffer(size.value)
-        if not ctypes.windll.advapi32.GetUserNameW(buffer, ctypes.byref(size)):
+        if not get_user_name(name_sam_compatible, buffer, ctypes.byref(size)):
             raise OSError("could not obtain Windows logon identity")
-        return f"windows:{buffer.value}"
+        return f"windows-sam:{buffer.value}"
     import pwd
     uid = os.getuid()
     try:

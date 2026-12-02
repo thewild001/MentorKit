@@ -6,6 +6,7 @@ typing the approval challenge to an agent or pass confirmation through flags.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -36,7 +37,7 @@ def _load_registry(path: Path, project_root: Path) -> TrustedEntrypointRegistry:
 
 
 def _default_state_dir(project_root: Path) -> Path:
-    project_id = __import__("hashlib").sha256(str(project_root).encode("utf-8")).hexdigest()[:24]
+    project_id = hashlib.sha256(str(project_root).encode("utf-8")).hexdigest()[:24]
     if os.name == "nt":
         base = Path.home() / "AppData" / "Local" / "MentorKit" / "state"
     elif sys.platform == "darwin":
