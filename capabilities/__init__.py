@@ -15,20 +15,35 @@ from .resolution import (
     ResolutionResult, ResolvedCapability, ResolvedEntrypoint,
     TrustedEntrypointRegistry, compute_plan_digest,
 )
-from .execution import (
-    AdapterOutcome, AuthorizationDecision, CapabilityExecutor, ExecutionAdapter, ExecutionFailure,
-    ExecutionFailureCode, ExecutionResult, ExecutionScope, ExecutionStatus,
-    ExecutionStepResult, HMACAuthorizationAuthority, HMACAuthorizationVerifier,
-    RecordingExecutionAdapter,
-)
 from .evidence import (
     EvidenceIntegrityError, EvidenceReceipt, FeedbackReceipt, SQLiteEvidenceStore,
 )
-from .lifecycle import (
-    CancellationToken, CapabilityLifecycleExecutor, ExecutionContext,
-    LifecycleAdapter, LifecycleAdapterOutcome, LifecycleEvent,
-    LifecycleExecutionResult, LifecycleFailureCode, LifecycleState, RetryPolicy,
-)
+
+import importlib
+
+_EXECUTION_EXPORTS = {
+    "AdapterOutcome", "AuthorizationDecision", "CapabilityExecutor", "ExecutionAdapter",
+    "ExecutionFailure", "ExecutionFailureCode", "ExecutionResult", "ExecutionScope",
+    "ExecutionStatus", "ExecutionStepResult", "HMACAuthorizationAuthority",
+    "HMACAuthorizationVerifier", "RecordingExecutionAdapter",
+}
+_LIFECYCLE_EXPORTS = {
+    "CancellationToken", "CapabilityLifecycleExecutor", "ExecutionContext",
+    "LifecycleAdapter", "LifecycleAdapterOutcome", "LifecycleEvent",
+    "LifecycleExecutionResult", "LifecycleFailureCode", "LifecycleState", "RetryPolicy",
+}
+
+
+def __getattr__(name: str):
+    """Load privileged execution code only when a host explicitly requests it."""
+    if name in _EXECUTION_EXPORTS:
+        module = importlib.import_module(".execution", __name__)
+        return getattr(module, name)
+    if name in _LIFECYCLE_EXPORTS:
+        module = importlib.import_module(".lifecycle", __name__)
+        return getattr(module, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "CapabilityDescriptor", "validate_capability_output", "CapabilityResolver", "CapabilitySelector", "CapabilitySource",
