@@ -141,7 +141,7 @@ class CLIApprovalSurface(ApprovalSurface):
                 details.add_row("Inputs", Text("\n".join(disclosures)))
             scope_panels.append(Panel(
                 details,
-                title=f"[bold]SCOPE {index:02d} · {_terminal_text(item.name, limit=160)}[/]",
+                title=Text(f"SCOPE {index:02d} · {_terminal_text(item.name, limit=160)}", style="bold"),
                 border_style="bright_blue",
                 padding=(0, 1),
             ))
