@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import re
 from contextlib import redirect_stderr
 import sys
 import unittest
@@ -60,6 +61,19 @@ class ApprovalCLITests(unittest.TestCase):
         self.assertIn("Principal: local-user", stdout.getvalue())
         self.assertIn("values: REDACTED", stdout.getvalue())
         self.assertNotIn("private input", stdout.getvalue())
+
+    def test_security_gate_brand_and_plan_details_are_rendered(self):
+        stdout = TTYStringIO()
+        outcome = CLIApprovalSurface(
+            stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\\n"), stdout=stdout
+        ).request_approval(self.request)
+        self.assertTrue(outcome.approved)
+        rendered = re.sub(r"\\x1b\\[[0-?]*[ -/]*[@-~]", "", stdout.getvalue())
+        self.assertIn("SECURITY GATE", rendered)
+        self.assertIn("ACTION REVIEW", rendered)
+        self.assertIn("Plan SHA-256", rendered)
+        self.assertIn("Effects", rendered)
+        self.assertIn("APPROVE", rendered)
 
     def test_expired_request_is_denied_before_prompt(self):
         import dataclasses
@@ -126,8 +140,9 @@ class ApprovalCLITests(unittest.TestCase):
         CLIApprovalSurface(
             stdin=TTYStringIO("no\n"), stdout=stdout
         ).request_approval(malicious)
-        self.assertNotIn("\x1b", stdout.getvalue())
-        self.assertIn("repo:[31minspect", stdout.getvalue())
+        rendered = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", stdout.getvalue())
+        self.assertNotIn("\x1b", rendered)
+        self.assertIn("repo:[31minspect", rendered)
 
     def test_cli_has_no_confirmation_flag(self):
         stderr = io.StringIO()
