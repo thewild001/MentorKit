@@ -39,7 +39,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / "odd" / "tasks").mkdir(parents=True)
         (self.root / "odd" / "tasks" / "demo.md").write_text(
-            "# Demo task\n\nStatus: in progress\n", encoding="utf-8"
+            "# Demo task\n\nStatus: in progress\n\n## Objective\nInspect the current repository for an approved capability operation.\n", encoding="utf-8"
         )
         catalog = self.root / ".mentor" / "capabilities"
         catalog.mkdir(parents=True)
@@ -97,7 +97,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             self.assertIsNotNone(result.authorization)
             self.assertEqual(result.authorization.approval_reference, result.event.event_id)
             self.assertEqual(result.authorization.plan_digest, result.plan_digest)
-            self.assertEqual(surface.request.odd_summary, "Demo task — in progress")
+            self.assertEqual(surface.request.odd_summary, "Demo task — in progress — Objective: Inspect the current repository for an approved capability operation.")
             self.assertEqual(surface.request.scope[0].inputs[0].value_type, "string")
             self.assertEqual(surface.request.scope[0].inputs[0].length, len('"inspect current repository"'))
             self.assertTrue(broker.event_store.verify_chain())
@@ -198,11 +198,23 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
 
     def test_closed_odd_task_cannot_be_approved(self):
         task = self.root / "odd" / "tasks" / "demo.md"
-        task.write_text("# Demo task\n\nStatus: complete\n", encoding="utf-8")
+        task.write_text("# Demo task\n\nStatus: complete\n\n## Objective\nInspect the current repository.\n", encoding="utf-8")
         surface = FakeApprovalSurface()
         broker = self._broker(surface)
         try:
             with self.assertRaisesRegex(ValueError, "not active"):
+                broker.approve(self._command())
+            self.assertIsNone(surface.request)
+        finally:
+            broker.close()
+
+    def test_odd_task_without_objective_fails_closed(self):
+        task = self.root / "odd" / "tasks" / "demo.md"
+        task.write_text("# Demo task\n\nStatus: in progress\n", encoding="utf-8")
+        surface = FakeApprovalSurface()
+        broker = self._broker(surface)
+        try:
+            with self.assertRaisesRegex(ValueError, "Objective section"):
                 broker.approve(self._command())
             self.assertIsNone(surface.request)
         finally:

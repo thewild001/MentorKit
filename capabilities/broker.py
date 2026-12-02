@@ -163,7 +163,24 @@ def _odd_task(root: Path, reference: str) -> tuple[str, str]:
     status_value = re.sub(r"[*_]", "", status_line.split(":", 1)[1]).strip()
     if re.search(r"\b(complete|completed|closed|done|cancelled|canceled)\b", status_value, re.IGNORECASE):
         raise ValueError("ODD task is not active; a completed or closed task cannot authorize a new capability approval")
-    summary = f"{title} — {status_value}"
+    lines = content.splitlines()
+    objective_index = next(
+        (index for index, line in enumerate(lines)
+         if re.match(r"^\s*#{2,3}\s+Objective\b", line, re.IGNORECASE)),
+        None,
+    )
+    if objective_index is None:
+        raise ValueError("ODD task must declare an Objective section for informed capability approval")
+    objective_lines = []
+    for line in lines[objective_index + 1:]:
+        if re.match(r"^\s*#{1,6}\s+", line):
+            break
+        if line.strip():
+            objective_lines.append(line.strip())
+    objective = re.sub(r"\s+", " ", " ".join(objective_lines)).strip()
+    if not objective:
+        raise ValueError("ODD task Objective section must contain a summary")
+    summary = f"{title} — {status_value} — Objective: {objective}"
     return relative.as_posix(), summary[:512]
 
 
