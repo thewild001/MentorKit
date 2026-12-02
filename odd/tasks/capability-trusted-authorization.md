@@ -82,21 +82,17 @@ This phase does not enable arbitrary capability execution from OpenCode MCP. Run
 - Run cross-platform CI (Ubuntu, macOS, Windows) and inspect the final diff.
 - Keep all runtime execution paths closed unless a subsequent task explicitly authorizes and verifies them.
 
-## Architecture decision to resolve during Explore
+## Architecture decision
 
-Compare at least these approaches before implementation:
+The decision and threat model are recorded in [`capabilities/AUTHORIZATION-THREAT-MODEL.md`](../../capabilities/AUTHORIZATION-THREAT-MODEL.md).
 
-1. **In-process host callback:** smallest surface, but only safe if the runtime can supply a verifiable human approval event and keep authority outside the agent-facing process.
-2. **Interactive local broker:** separate trusted host process, human approval in its own TTY/UI, key held by the broker, and durable replay store. This is the leading candidate, subject to IPC, lifecycle, OS support, and human identity constraints.
-3. **OS-native authorization service:** stronger key custody where supported, but likely introduces platform-specific implementations and dependencies.
-
-Do not select an approach solely for implementation convenience. State which attacker each approach resists and which same-user/host compromise cases remain out of scope.
+Selected baseline: separate foreground host-side approval broker, with a per-process ephemeral HMAC key, fresh plan re-resolution, explicit interactive approval, and transactional SQLite single-use claims. No daemon, network listener, persistent signing key, or runtime execution is introduced in this phase. The same-user/OS-session compromise limitation is explicit.
 
 ## Tasks
 
-- [ ] T1 — Reconcile ODD authorization semantics, capability executor behavior, MCP process boundary, and installer lifecycle.
-- [ ] T2 — Produce a threat model with assets, trust boundaries, attackers, abuse cases, and explicit non-goals.
-- [ ] T3 — Compare approval transport and key-custody options; record the selected architecture and rejected alternatives.
+- [x] T1 — Reconcile ODD authorization semantics, capability executor behavior, MCP process boundary, and installer lifecycle.
+- [x] T2 — Produce a threat model with assets, trust boundaries, attackers, abuse cases, and explicit non-goals.
+- [x] T3 — Compare approval transport and key-custody options; record the selected architecture and rejected alternatives.
 - [ ] T4 — Define versioned approval, authorization, and durable replay-claim contracts.
 - [ ] T5 — Implement the trusted host authorization broker or the safer justified alternative, without exposing signing material to MCP.
 - [ ] T6 — Implement atomic durable single-use authorization consumption and restart/concurrency protections.
@@ -118,9 +114,13 @@ Do not select an approach solely for implementation convenience. State which att
 
 L1. Initial exploration confirms that the current HMAC authority is a low-level signer, not proof of ODD approval; verifier replay tracking is process-local. ODD currently describes user intent authorization but has no machine-verifiable approval event contract.
 
+L2. Compared an in-process callback, foreground local broker, background daemon, and OS-native secret service. Selected a foreground broker: smallest trusted computing base without exposing the signer to MCP or introducing a service lifecycle. The broker will use an ephemeral in-memory key and durable SQLite claims; restart invalidates outstanding decisions. Same-user session compromise remains out of scope.
+
+L3. Threat model documented in `capabilities/AUTHORIZATION-THREAT-MODEL.md`. Raw inputs are redacted in the approval display; the plan digest binds their exact values. If purpose/effects/source do not provide enough information for informed consent, approval must be denied.
+
 ## Delivery
 
 - Status: active
 - Branch: `feat/capability-runtime-integration`
 - Review candidate: pending
-- Next step: complete threat model and architecture decision before implementation
+- Next step: define versioned request/receipt and SQLite replay contracts, then implement the foreground broker
