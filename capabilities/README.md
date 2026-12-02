@@ -1,6 +1,6 @@
-# Capability discovery, selection, and resolution
+# Capability discovery, selection, resolution, and authorized execution
 
-This package implements Phases 1 and 2 of [the capability-system contract](CONTRACT.md). It is runtime-neutral, uses only the Python standard library, and remains read-only. It is source-repository code and is not yet wired into the bootstrap installer or any agent runtime.
+This package implements Phases 1, 2, and 3 of [the capability-system contract](CONTRACT.md). It is runtime-neutral and uses only the Python standard library. The execution interface is available to explicitly integrated callers but is not wired into the bootstrap installer or any agent runtime.
 
 ## Current boundary
 
@@ -14,7 +14,7 @@ Implemented:
 - dependency-graph resolution with cycle detection and stable topological ordering;
 - typed scalar input validation, defaults, enumerations, and bounds;
 - trusted adapter/key entrypoint allowlisting;
-- immutable, traceable invocation plans with permissions and effects preserved.
+- immutable, traceable invocation plans with permissions and effects preserved;\n- canonical plan integrity digests;\n- HMAC-authenticated, plan-scoped authorization decisions issued through an explicit trusted ODD/policy boundary;\n- one-time in-process authorization consumption and replay rejection;\n- a narrow execution adapter protocol, structured outcomes, and a side-effect-free recording adapter.
 
 Not implemented:
 - authorization decisions or permission grants;
@@ -24,7 +24,7 @@ Not implemented:
 - result validation, persistence, or feedback learning;
 - automatic scanning of the skills registry or agent runtime directories.
 
-Discovery, selection, and resolution never invoke entrypoints, install dependencies, mutate the repository, access credentials, or authorize work.
+Discovery, selection, and resolution never invoke entrypoints, install dependencies, mutate the repository, access credentials, or authorize work. Execution requires a valid signed decision bound to the exact plan digest and complete ordered scope. The signing authority must be held only by trusted ODD/policy integration; creating a resolved plan never grants permission.
 
 ## Minimal example
 
@@ -101,6 +101,52 @@ Dependency versions use stable `MAJOR.MINOR.PATCH` values. Supported constraints
 - Entrypoints resolve only when the declared adapter/key pair exists in the explicitly supplied `TrustedEntrypointRegistry`. The registry stores identifiers, not callables.
 - The plan records snapshot identity, descriptor fingerprints, normalized immutable inputs, dependency order, permissions, effects, and resolver version.
 
+## Execution and authorization boundary
+
+Phase 3 adds an explicit execution boundary. It does not provide a policy engine or connect to any agent runtime.
+
+`HMACAuthorizationAuthority` is a privileged signing component. Trusted ODD/policy integration may call `issue()` only after making its own approval decision and supplying a policy version and approval reference. The resulting immutable decision binds:
+- principal and policy/approval references;
+- the canonical digest of the exact resolution plan, including normalized inputs;
+- the exact ordered capability IDs, adapter/key entrypoints, permissions, and effects;
+- issue/expiry timestamps, a unique decision ID, and a nonce.
+
+`HMACAuthorizationVerifier` checks the signature, plan digest, exact scope, decision, and validity window, then consumes the decision ID/nonce once before the first adapter call. A missing, forged, denied, expired, future-dated, mismatched, or replayed decision fails closed. The HMAC key must be at least 32 bytes and must be provisioned out-of-band; never commit or log it.
+
+Replay protection is process-local in this phase. It does not survive process restarts and is not shared across workers. A production multi-process deployment must provide a durable atomic replay store before relying on this guarantee across instances.
+
+`CapabilityExecutor` preflights every adapter before consuming authorization, then invokes plan steps in their resolved dependency order. If a step fails, later steps are not invoked; earlier successful steps are reported as partial execution. There is no automatic rollback or retry. Adapter exceptions are suppressed from result diagnostics to avoid leaking secrets. Adapters are trusted code and must not return sensitive values in `AdapterOutcome.summary`.
+
+`RecordingExecutionAdapter` records only entrypoint keys and input names. It performs no external effects and is intended for tests, not production execution.
+
+Example (illustrative only; the authority must be owned by trusted ODD/policy code):
+
+```python
+from capabilities import (
+    CapabilityExecutor, HMACAuthorizationAuthority, HMACAuthorizationVerifier,
+    RecordingExecutionAdapter,
+)
+
+# Provision the same secret key securely to the trusted authority and verifier.
+authority = HMACAuthorizationAuthority(secret_key)
+verifier = HMACAuthorizationVerifier(secret_key)
+
+# Call only after ODD policy has explicitly approved this exact plan.
+decision = authority.issue(
+    resolution.plan,
+    principal="odd-policy",
+    policy_version="2026-12",
+    approval_reference="ODD-task-T7-approved",
+)
+
+result = CapabilityExecutor().execute(
+    resolution.plan,
+    decision,
+    adapters={"review-adapter": RecordingExecutionAdapter()},
+    verifier=verifier,
+)
+```
+
 ## Selection semantics
 
 Hard filters run before ranking: kind, runtime, platform, repository, and required-input availability. Relevance counts normalized Unicode query tokens shared with the descriptor identity, name, description, and tags. Ordering is deterministic: descending score, then identity, version, and source. This is a lexical baseline, not semantic/LLM ranking.
@@ -111,7 +157,7 @@ Hard filters run before ranking: kind, runtime, platform, repository, and requir
 
 - Discovery: `CapabilitySource`, `StaticCapabilitySource`, `DiscoveryProvider`.
 - Selection: `CapabilitySelector`, `SelectionRequest`, `SelectionResult`.
-- Resolution: `CapabilityResolver`, `ResolutionResult`, `ResolutionPlan`.
+- Resolution: `CapabilityResolver`, `ResolutionResult`, `ResolutionPlan`, `compute_plan_digest`.\n- Execution: `CapabilityExecutor`, `ExecutionAdapter`, `ExecutionResult`, `ExecutionFailure`, `RecordingExecutionAdapter`.\n- Authorization: `AuthorizationDecision`, `ExecutionScope`, `HMACAuthorizationAuthority`, `HMACAuthorizationVerifier`.
 - Entrypoints: `EntrypointRef`, `TrustedEntrypointRegistry`, `ResolvedEntrypoint`.
 - Declarations: `CapabilityDescriptor`, `DependencySpec`, `InputSpec`.
 

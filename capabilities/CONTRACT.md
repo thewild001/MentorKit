@@ -2,11 +2,11 @@
 
 ## Status
 
-**Status: Phases 1 and 2 implemented; authorization and execution phases remain proposed.**
+**Status: Phases 1, 2, and 3 implemented; execution lifecycle and runtime integration remain proposed.**
 
 This document defines the runtime-neutral contract for reusable capabilities in MentorKit. It is subordinate to [the ODD core contract](../odd/CONTRACT.md), consumes repository knowledge as defined by [the Codebase Knowledge Contract](../odd/knowledge/CONTRACT.md), and may use the optional skills catalog at [`.mentor/skills/REGISTRY.md`](../.mentor/skills/REGISTRY.md).
 
-The contract is normative. Phase 1 implements descriptor validation, immutable inventory snapshots, source provenance, partial-failure reporting, identity-conflict handling, deterministic eligibility filtering, and stable relevance ordering. Phase 2 implements exact descriptor binding, dependency/version resolution, typed scalar input validation, trusted entrypoint-reference resolution, and immutable invocation plans. Authorization, execution, lifecycle management, result validation, and feedback engines are not implemented.
+The contract is normative. Phase 1 implements descriptor validation, immutable inventory snapshots, source provenance, partial-failure reporting, identity-conflict handling, deterministic eligibility filtering, and stable relevance ordering. Phase 2 implements exact descriptor binding, dependency/version resolution, typed scalar input validation, trusted entrypoint-reference resolution, and immutable invocation plans. Phase 3 implements plan integrity verification, explicit HMAC-authenticated plan-scoped authorization, one-time in-process decision consumption, a narrow execution-adapter protocol, structured outcomes, and a side-effect-free recording adapter. Real runtime adapters, execution lifecycle management, result validation, and feedback engines are not implemented.
 
 ## 1. Purpose and scope
 
@@ -325,7 +325,7 @@ Implementation proceeds in independently reviewable phases:
 | 0. Contract | This document, invariants, acceptance criteria, documentation links. | Contract reviewed and consistent with ODD. |
 | 1. Discovery and deterministic selection | Descriptor schema, source interface, inventory snapshot, filters, stable ranking, validation, isolated operations, unit tests. | Deterministic tests cover malformed inputs, duplicate identities, partial source failure, limits, tie-breaks, and operation isolation. |
 | 2. Resolution | Exact snapshot binding, stable-version constraints, dependency graph, typed inputs/defaults, trusted entrypoint references, immutable invocation plan. | Missing, cyclic, incompatible, partial-inventory, untrusted-entrypoint, invalid-input, and substituted descriptors fail closed. |
-| 3. Execution interface | Adapter protocol and structured outcomes; initially in-process/test adapter. | No execution without a resolved plan and matching authorization. |
+| 3. Execution interface | Plan digest verification, plan-scoped signed authorization, one-time verifier, adapter protocol, structured outcomes, and recording adapter. | Implemented: all preflight checks fail closed; no adapter invocation without a valid, unexpired, matching, unconsumed authorization. |
 | 4. Execution lifecycle | State transitions, timeout, cancellation, retries policy, idempotency boundaries. | Invalid transitions rejected; terminal states and retries are test-covered. |
 | 5. Evidence and feedback | Correlation, provenance, result validation, feedback storage. | Results are attributable and feedback cannot mutate policy silently. |
 | 6. Intelligent ranking | Optional contextual ranking signals and feedback-derived relevance. | Hard filters remain deterministic; ranking is explainable and cannot authorize. |

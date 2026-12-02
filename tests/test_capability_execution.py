@@ -30,12 +30,12 @@ def descriptor(identifier="tests:root", **extra):
     return value
 
 
-def make_plan():
+def make_plan(prompt="private input"):
     inventory = DiscoveryProvider([StaticCapabilitySource("tests", [descriptor()])]).discover().inventory
     selected = inventory.descriptors[0]
     result = CapabilityResolver().resolve(
         inventory, selected,
-        inputs_by_capability={"tests:root": {"prompt": "private input"}},
+        inputs_by_capability={"tests:root": {"prompt": prompt}},
         entrypoints=TrustedEntrypointRegistry({"recording": ["run"]}),
     )
     assert result.success
@@ -111,7 +111,7 @@ class ExecutionBoundaryTests(unittest.TestCase):
         self.assertEqual(len(self.adapter.invocations), 1)
 
     def test_wrong_plan_is_rejected(self):
-        other = make_plan()
+        other = make_plan("different input")
         decision = self.authorize()
         result = self.executor.execute(
             other, decision, adapters=self.adapters, verifier=self.verifier, now=1010
@@ -205,7 +205,7 @@ class ExecutionBoundaryTests(unittest.TestCase):
         ])]).discover().inventory
         root = next(item for item in inventory.descriptors if item.id == "tests:root")
         resolved = CapabilityResolver().resolve(
-            inventory, root, entrypoints=TrustedEntrypointRegistry({"recording": ["run"]})
+            inventory, root, inputs_by_capability={"tests:root": {"prompt": "root input"}},\n            entrypoints=TrustedEntrypointRegistry({"recording": ["run"]})
         )
         plan = resolved.plan
         decision = self.authority.issue(

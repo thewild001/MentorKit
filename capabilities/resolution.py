@@ -108,6 +108,28 @@ def compute_plan_digest(plan: ResolutionPlan) -> str:
     """Return the canonical integrity digest for every execution-relevant plan field."""
     if not isinstance(plan, ResolutionPlan):
         raise ValueError("plan must be a ResolutionPlan")
+    required = (plan.snapshot_id, plan.root_id, plan.root_version,
+                plan.root_fingerprint, plan.resolver_version)
+    if any(not isinstance(value, str) or not value.strip() for value in required):
+        raise ValueError("plan metadata must contain non-empty strings")
+    if not isinstance(plan.steps, tuple) or not plan.steps:
+        raise ValueError("plan must contain at least one resolved step")
+    if any(not isinstance(step, ResolvedCapability) for step in plan.steps):
+        raise ValueError("plan contains an invalid resolved step")
+    root = plan.steps[-1]
+    if (root.capability_id != plan.root_id or root.version != plan.root_version
+            or root.fingerprint != plan.root_fingerprint):
+        raise ValueError("plan root metadata does not match its final step")
+    for step in plan.steps:
+        if not isinstance(step.entrypoint, ResolvedEntrypoint):
+            raise ValueError("plan contains an invalid entrypoint")
+        values = (step.capability_id, step.version, step.fingerprint,
+                  step.entrypoint.adapter, step.entrypoint.key)
+        if any(not isinstance(value, str) or not value.strip() for value in values):
+            raise ValueError("plan contains malformed execution identifiers")
+        if any(not isinstance(value, tuple) for value in
+               (step.inputs, step.dependencies, step.permissions, step.effects)):
+            raise ValueError("plan contains malformed execution collections")
     payload = {
         "snapshot_id": plan.snapshot_id,
         "root_id": plan.root_id,

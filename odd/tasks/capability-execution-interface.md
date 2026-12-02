@@ -61,7 +61,7 @@ S7. ODD and project documentation accurately describe the new boundary.
 
 ## Tasks
 
-- [ ] T1 — Inspect post-squash branch, resolution-plan model, ODD authorization contract, and test conventions
+- [x] T1 — Inspect post-squash branch, resolution-plan model, ODD authorization contract, and test conventions
   - Spec: S1-S7
   - Route: `capabilities/resolution.py`, `capabilities/__init__.py`, `odd/CONTRACT.md`, `tests/`
 - [ ] T2 — Add canonical plan digest and integrity validation

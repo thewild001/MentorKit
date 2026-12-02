@@ -196,7 +196,7 @@ class HMACAuthorizationAuthority:
             signature="",
         )
         signature = hmac.new(self._key, _canonical_bytes(_decision_payload(unsigned)), hashlib.sha256).hexdigest()
-        return AuthorizationDecision(**{**unsigned.__dict__, "signature": signature}) if hasattr(unsigned, "__dict__") else AuthorizationDecision(
+        return AuthorizationDecision(
             unsigned.decision_id, unsigned.principal, unsigned.decision, unsigned.plan_digest,
             unsigned.scopes, unsigned.policy_version, unsigned.approval_reference,
             unsigned.issued_at, unsigned.expires_at, unsigned.nonce, signature,
