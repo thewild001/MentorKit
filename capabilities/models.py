@@ -348,8 +348,8 @@ class SelectionRequest:
     platform: str | None = None
     repository: str | None = None
     available_inputs: tuple[str, ...] = ()
-    preferred_tags: tuple[str, ...] = ()
     max_results: int = 10
+    preferred_tags: tuple[str, ...] = ()
 
     def validated(self) -> "SelectionRequest":
         if not isinstance(self.query, str) or not self.query.strip():
@@ -388,8 +388,9 @@ class CapabilityFeedbackSignal:
     other: int = 0
 
     def validated(self) -> "CapabilityFeedbackSignal":
-        if not isinstance(self.capability_id, str) or not self.capability_id.strip():
-            raise ValueError("feedback signal capability_id must be non-empty")
+        if (not isinstance(self.capability_id, str) or not self.capability_id.strip()
+                or self.capability_id != self.capability_id.strip() or len(self.capability_id) > 255):
+            raise ValueError("feedback signal capability_id must be a trimmed non-empty string of at most 255 characters")
         for field in ("useful", "incorrect", "incomplete", "unsafe", "other"):
             value = getattr(self, field)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0 or value > 1_000_000:
@@ -403,7 +404,7 @@ class RankingProfile:
     feedback: tuple[CapabilityFeedbackSignal, ...] = ()
 
     def validated(self) -> "RankingProfile":
-        if isinstance(self.version, bool) or self.version != 1:
+        if isinstance(self.version, bool) or not isinstance(self.version, int) or self.version != 1:
             raise ValueError("unsupported ranking profile version")
         if not isinstance(self.feedback, tuple) or any(not isinstance(x, CapabilityFeedbackSignal) for x in self.feedback):
             raise ValueError("ranking feedback must be a tuple of capability feedback signals")

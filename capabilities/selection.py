@@ -28,6 +28,8 @@ class CapabilitySelector:
         query_tokens = _tokens(normalized.query)
         available_inputs = set(normalized.available_inputs)
         preferred_tags = set(normalized.preferred_tags)
+        if ranking_profile is not None and not isinstance(ranking_profile, RankingProfile):
+            raise ValueError("ranking_profile must be a RankingProfile or None")
         profile = ranking_profile.validated() if ranking_profile is not None else RankingProfile()
         feedback_by_id = {item.capability_id.casefold(): item for item in profile.feedback}
         candidates: list[SelectionCandidate] = []

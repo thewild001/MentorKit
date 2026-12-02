@@ -197,6 +197,10 @@ class CapabilitySelectionTests(unittest.TestCase):
         ), ranking_profile=profile)
         self.assertNotIn("mentorkit:code-review", [x.descriptor.id for x in filtered.candidates])
 
+    def test_legacy_positional_max_results_argument_is_preserved(self):
+        request = SelectionRequest("review", None, None, None, None, ("diff",), 1)
+        self.assertEqual(request.validated().max_results, 1)
+
     def test_invalid_ranking_profile_is_rejected(self):
         with self.assertRaises(ValueError):
             self.selector.select(self.inventory, SelectionRequest(query="review", available_inputs=("diff",)),
