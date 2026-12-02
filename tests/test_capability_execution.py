@@ -35,7 +35,7 @@ def make_plan(prompt="private input", identifier="tests:root"):
     selected = inventory.descriptors[0]
     result = CapabilityResolver().resolve(
         inventory, selected,
-        inputs_by_capability={"tests:root": {"prompt": prompt}},
+        inputs_by_capability={identifier: {"prompt": prompt}},
         entrypoints=TrustedEntrypointRegistry({"recording": ["run"]}),
     )
     assert result.success
