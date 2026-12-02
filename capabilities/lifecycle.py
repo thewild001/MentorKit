@@ -331,7 +331,7 @@ class CapabilityLifecycleExecutor:
                         step.capability_id, step.entrypoint.adapter, step.entrypoint.key,
                         ExecutionStatus.FAILED, "adapter invocation failed",
                     ))
-                    state = LifecycleState.PARTIAL if len(steps) > 1 else LifecycleState.FAILED
+                    state = LifecycleState.FAILED
                     machine.transition(LifecycleState.FAILED, "step_failed",
                                        step.capability_id, attempt, time.monotonic())
                     return LifecycleExecutionResult(
@@ -370,9 +370,9 @@ def _execution_code(code: LifecycleFailureCode) -> ExecutionFailureCode:
         LifecycleFailureCode.AUTHORIZATION_REPLAYED: ExecutionFailureCode.AUTHORIZATION_REPLAYED,
         LifecycleFailureCode.ADAPTER_MISSING: ExecutionFailureCode.ADAPTER_MISSING,
         LifecycleFailureCode.ADAPTER_ERROR: ExecutionFailureCode.ADAPTER_ERROR,
-        LifecycleFailureCode.CANCELLED: ExecutionFailureCode.AUTHORIZATION_INVALID,
-        LifecycleFailureCode.TIMED_OUT: ExecutionFailureCode.AUTHORIZATION_INVALID,
-        LifecycleFailureCode.INVALID_TIMEOUT: ExecutionFailureCode.INVALID_PLAN,
-        LifecycleFailureCode.INVALID_RETRY_POLICY: ExecutionFailureCode.INVALID_PLAN,
+        LifecycleFailureCode.CANCELLED: ExecutionFailureCode.CANCELLED,
+        LifecycleFailureCode.TIMED_OUT: ExecutionFailureCode.TIMED_OUT,
+        LifecycleFailureCode.INVALID_TIMEOUT: ExecutionFailureCode.INVALID_TIMEOUT,
+        LifecycleFailureCode.INVALID_RETRY_POLICY: ExecutionFailureCode.INVALID_RETRY_POLICY,
     }
     return mapping[code]
