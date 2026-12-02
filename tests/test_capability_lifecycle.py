@@ -167,6 +167,14 @@ class LifecycleTests(unittest.TestCase):
             result = self.execute(TestAdapter(), retry_policy=policy)
             self.assertEqual(result.failure.code, ExecutionFailureCode.INVALID_RETRY_POLICY)
 
+    def test_malformed_plan_idempotency_flag_fails_closed(self):
+        altered_step = dataclasses.replace(self.plan.steps[0], idempotent="true")
+        altered = dataclasses.replace(self.plan, steps=(altered_step,))
+        adapter = TestAdapter()
+        result = self.execute(adapter, plan=altered)
+        self.assertEqual(result.failure.code, ExecutionFailureCode.INVALID_PLAN)
+        self.assertEqual(adapter.calls, [])
+
     def test_idempotency_declaration_is_part_of_plan_integrity(self):
         non_idempotent = make_plan(idempotent=False)
         idempotent = make_plan(idempotent=True)

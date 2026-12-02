@@ -122,6 +122,8 @@ def compute_plan_digest(plan: ResolutionPlan) -> str:
             or root.fingerprint != plan.root_fingerprint):
         raise ValueError("plan root metadata does not match its final step")
     for step in plan.steps:
+        if not isinstance(step.idempotent, bool):
+            raise ValueError("plan idempotency declaration must be boolean")
         if not isinstance(step.entrypoint, ResolvedEntrypoint):
             raise ValueError("plan contains an invalid entrypoint")
         values = (step.capability_id, step.version, step.fingerprint,
