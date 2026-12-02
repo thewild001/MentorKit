@@ -313,3 +313,28 @@ Use the canonical skill registry for skills. This package does not create or mai
 
 
 The package root lazily exposes host execution, lifecycle, and evidence APIs. Importing `capabilities.runtime` for the OpenCode bridge does not import `capabilities.execution`, `capabilities.lifecycle`, or `capabilities.evidence`; a subprocess regression test guards this boundary. Host applications that explicitly request execution exports load those modules on demand.
+
+
+### Phase 8 CLI approval surface (initial increment)
+
+The runtime-neutral approval UI contracts are defined in `capabilities.approval`:
+`ApprovalRequest`, `ApprovalScopeItem`, `InputDisclosure`, `ApprovalOutcome`, and
+the `ApprovalSurface` port. The first adapter is `CLIApprovalSurface` in
+`capabilities.approval_cli`.
+
+The CLI requires interactive stdin and stdout, displays the ordered scope,
+entrypoints, declared permissions/effects, and input metadata, and asks the
+operator to type `APPROVE <first-12-hex-plan-digest>`. All other responses,
+including EOF/incomplete input, deny. Terminal control/format characters in
+descriptor-authored display strings are removed. Raw input values are not part
+of the display contract; only field name, declared type, length, and a
+SHA-256 fingerprint prefix are shown.
+
+**Security boundary:** the adapter returns only an `ApprovalOutcome`. This is
+an untrusted presentation result, not an ODD approval event, signed
+authorization, or receipt. `isatty()` rejects redirected streams but cannot
+prove terminal independence or human presence. The user must launch the
+foreground broker from a separately opened terminal; the broker must rebuild
+and validate the request, derive the principal independently, and persist the
+ODD approval event before issuing any authorization. No broker, signer, or
+execution path is implemented by this CLI increment.

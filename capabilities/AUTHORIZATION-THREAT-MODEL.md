@@ -118,3 +118,19 @@ The existing HMACAuthorizationAuthority is a low-level signing primitive. Its ca
 ## Package import boundary verification
 
 The `capabilities` package now lazily loads `execution`, `lifecycle`, and `evidence` modules. Importing `capabilities.runtime` for the read-only bridge does not load the HMAC authority, verifier, lifecycle executor, or evidence store. A subprocess regression test asserts this import boundary. This is a Python module-loading boundary, not OS-level isolation against a compromised same-user process.
+
+
+## CLI approval surface implementation boundary
+
+The first presentation adapter is `CLIApprovalSurface` (schema v1). It
+requires TTY-backed input and output, renders only bounded request fields,
+strips terminal control/format characters, redacts raw inputs, and requires an
+exact digest challenge. The adapter's `ApprovalOutcome` is deliberately
+untrusted: it is not a machine-verifiable ODD event and cannot be passed to
+the executor as authorization.
+
+TTY detection is not proof of an independent terminal or human presence. The
+user must explicitly start the foreground broker from a separately opened
+terminal session. Broker-side re-discovery, principal derivation, ODD event
+persistence, signing, durable claim integration, and receipt verification
+remain mandatory before this surface can participate in authorization.

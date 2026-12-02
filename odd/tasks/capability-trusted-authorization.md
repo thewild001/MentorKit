@@ -2,7 +2,7 @@
 
 ## Status
 
-**Status: in progress — threat model and architecture baseline recorded; durable replay-claim primitive implemented; trusted broker and ODD approval integration pending.**
+**Status: in progress — threat model and architecture baseline recorded; durable replay-claim primitive and versioned CLI approval-surface contracts implemented; trusted broker and ODD approval-event integration pending.**
 
 ## Objective
 
@@ -93,10 +93,10 @@ Selected baseline: separate foreground host-side approval broker, with a per-pro
 - [x] T1 — Reconcile ODD authorization semantics, capability executor behavior, MCP process boundary, and installer lifecycle.
 - [x] T2 — Produce a threat model with assets, trust boundaries, attackers, abuse cases, and explicit non-goals.
 - [x] T3 — Compare approval transport and key-custody options; record the selected architecture and rejected alternatives.
-- [ ] T4 — Define versioned approval, authorization, and durable replay-claim contracts.
+- [ ] T4 — Define versioned approval, authorization, and durable replay-claim contracts. (Approval request/scope/input-disclosure/outcome contracts v1 implemented; authorization receipt and broker protocol remain pending.)
 - [ ] T5 — Implement the trusted host authorization broker or the safer justified alternative, without exposing signing material to MCP.
 - [ ] T6 — Integrate and fully verify atomic durable single-use authorization consumption and restart/concurrency protections (SQLite claim primitive added; broker integration pending).
-- [ ] T7 — Add adversarial, process-boundary, persistence, and cross-platform tests.
+- [ ] T7 — Add adversarial, process-boundary, persistence, and cross-platform tests. (CLI surface tests cover exact challenge, denial, non-interactive streams, incomplete input, bounded scope, and terminal-control sanitization; broker/process tests remain pending.)
 - [ ] T8 — Update capability/ODD contracts and all affected READMEs and installer documentation.
 - [ ] T9 — Run CI, inspect the complete diff, record evidence, and close this task.
 
@@ -120,7 +120,7 @@ L3. Threat model documented in `capabilities/AUTHORIZATION-THREAT-MODEL.md`. Raw
 
 L4. Added `capabilities/replay.py`: versioned SQLite claim schema, `BEGIN IMMEDIATE` transaction, unique decision-ID and nonce constraints, and a durable verifier wrapper that fails closed on storage errors. Added tests for verifier recreation, restart key rotation, duplicate claims, concurrent independent connections, and rejection of in-memory storage. This is a primitive only: it is not yet connected to a trusted interactive broker, the default executor, or ODD's currently missing machine-verifiable approval event.
 
-L5. Auditing the Python import graph found that the package root eagerly imported execution/lifecycle/evidence modules even though the MCP exposed no such tools. Refactored these exports to lazy loading and added a subprocess test asserting that importing the read-only runtime does not load those modules. This closes an unintended in-process code-loading path; it is not an OS security boundary.
+L6. Added versioned, immutable approval-surface contracts and a CLI adapter. The CLI displays bounded ODD scope, ordered capabilities, entrypoints, permissions, effects, and input metadata only; it never renders raw input values. It requires interactive stdin/stdout and an exact digest challenge; any mismatch, incomplete input, or redirected stream denies. The returned `ApprovalOutcome` is explicitly an untrusted UI result, not an ODD approval event, signed decision, or authorization receipt. TTY detection cannot prove terminal independence or human presence; the foreground broker must be launched by the user from a separately opened terminal and must independently validate and record the result. No broker, signing, or execution path was added in this increment.\n\nL5. Auditing the Python import graph found that the package root eagerly imported execution/lifecycle/evidence modules even though the MCP exposed no such tools. Refactored these exports to lazy loading and added a subprocess test asserting that importing the read-only runtime does not load those modules. This closes an unintended in-process code-loading path; it is not an OS security boundary.
 
 ## Delivery
 
@@ -128,4 +128,4 @@ L5. Auditing the Python import graph found that the package root eagerly importe
 - Branch: `feat/capability-runtime-integration`
 - Review candidate: pending
 - Architecture baseline: `capabilities/AUTHORIZATION-THREAT-MODEL.md`
-- Next step: define the versioned approval request/receipt contract and determine the ODD approval-event source before implementing the foreground broker; integrate and verify durable claims
+- Next step: define the versioned authorization receipt and ODD approval-event contract, then implement the foreground broker around this CLI surface; integrate and verify durable claims

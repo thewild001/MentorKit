@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+import io
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from capabilities.approval import (
+    ApprovalRequest, ApprovalScopeItem, InputDisclosure,
+)
+from capabilities.approval_cli import CLIApprovalSurface
+
+
+class TTYStringIO(io.StringIO):
+    def isatty(self):
+        return True
+
+
+class ApprovalCLITests(unittest.TestCase):
+    def setUp(self):
+        self.digest = "a" * 64
+        self.request = ApprovalRequest(
+            schema_version=1,
+            request_id="req-123",
+            odd_reference="odd/tasks/example.md#T4",
+            plan_digest=self.digest,
+            scope=(ApprovalScopeItem(
+                capability_id="repo:inspect",
+                version="1.2.3",
+                adapter="host-readonly",
+                entrypoint_key="inspect",
+                permissions=("repository.read",),
+                effects=("read-only",),
+                inputs=(InputDisclosure("query", "string", 17, "b" * 64),),
+            ),),
+        )
+
+    def test_exact_digest_challenge_approves_ui_request(self):
+        stdin = TTYStringIO(f"APPROVE {self.digest[:12]}\\n")
+        stdout = TTYStringIO()
+        outcome = CLIApprovalSurface(stdin=stdin, stdout=stdout).request_approval(self.request)
+        self.assertTrue(outcome.approved)
+        self.assertIn("Plan SHA-256", stdout.getvalue())
+        self.assertIn("values: REDACTED", stdout.getvalue())
+        self.assertNotIn("private input", stdout.getvalue())
+
+    def test_wrong_phrase_denies(self):
+        outcome = CLIApprovalSurface(
+            stdin=TTYStringIO("yes\\n"), stdout=TTYStringIO()
+        ).request_approval(self.request)
+        self.assertFalse(outcome.approved)
+
+    def test_non_interactive_stdin_fails_closed(self):
+        outcome = CLIApprovalSurface(
+            stdin=io.StringIO(f"APPROVE {self.digest[:12]}\\n"),
+            stdout=TTYStringIO(),
+        ).request_approval(self.request)
+        self.assertFalse(outcome.approved)
+        self.assertIn("interactive terminal required", outcome.reason)
+
+    def test_non_interactive_stdout_fails_closed(self):
+        outcome = CLIApprovalSurface(
+            stdin=TTYStringIO(f"APPROVE {self.digest[:12]}\\n"),
+            stdout=io.StringIO(),
+        ).request_approval(self.request)
+        self.assertFalse(outcome.approved)
+
+    def test_incomplete_input_denies(self):
+        outcome = CLIApprovalSurface(
+            stdin=TTYStringIO(f"APPROVE {self.digest[:12]}"),
+            stdout=TTYStringIO(),
+        ).request_approval(self.request)
+        self.assertFalse(outcome.approved)
+
+    def test_terminal_control_characters_are_removed(self):
+        malicious = ApprovalRequest(
+            schema_version=1,
+            request_id="req-123",
+            odd_reference="odd\\x1b[2J/tasks/example.md",
+            plan_digest=self.digest,
+            scope=(ApprovalScopeItem(
+                capability_id="repo:\\x1b[31minspect",
+                version="1.2.3",
+                adapter="host-readonly",
+                entrypoint_key="inspect",
+                permissions=("repository.read",),
+                effects=("read-only",),
+            ),),
+        )
+        stdout = TTYStringIO()
+        CLIApprovalSurface(
+            stdin=TTYStringIO("no\\n"), stdout=stdout
+        ).request_approval(malicious)
+        self.assertNotIn("\\x1b", stdout.getvalue())
+        self.assertIn("repo:[31minspect", stdout.getvalue())
+
+    def test_contract_rejects_oversized_scope(self):
+        with self.assertRaises(ValueError):
+            ApprovalRequest(1, "req", "odd-task", self.digest, tuple(
+                ApprovalScopeItem("cap", "1.0.0", "adapter", "key", (), ())
+                for _ in range(129)
+            ))
+
+
+if __name__ == "__main__":
+    unittest.main()

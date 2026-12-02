@@ -346,7 +346,7 @@ La metodología ODD tiene un contrato común. Los archivos de cada agente son ad
 
 ### Sistema de capacidades
 
-El sistema de capacidades define cómo MentorKit descubre, selecciona y resuelve capacidades reutilizables de forma agnóstica al runtime. Es una capa subordinada a ODD, no un segundo orquestador. **Las Fases 1–6 implementan descriptores inmutables, discovery con procedencia, resolución, primitivas host-side de autorización/ejecución, evidencia local auditable y ranking contextual determinista. Esas primitivas HMAC no acreditan por sí mismas una aprobación humana u ODD. La Fase 7 incorpora un servidor MCP local para OpenCode con discovery, selección y resolución de solo lectura; no expone ejecución ni autorización. La integración confiable de aprobación ODD y los adaptadores de ejecución para runtimes reales siguen pendientes. La Fase 8 añade una primitiva SQLite de replay durable, aún no conectada al broker ni al executor por defecto.**
+El sistema de capacidades define cómo MentorKit descubre, selecciona y resuelve capacidades reutilizables de forma agnóstica al runtime. Es una capa subordinada a ODD, no un segundo orquestador. **Las Fases 1–6 implementan descriptores inmutables, discovery con procedencia, resolución, primitivas host-side de autorización/ejecución, evidencia local auditable y ranking contextual determinista. Esas primitivas HMAC no acreditan por sí mismas una aprobación humana u ODD. La Fase 7 incorpora un servidor MCP local para OpenCode con discovery, selección y resolución de solo lectura; no expone ejecución ni autorización. La integración confiable de aprobación ODD y los adaptadores de ejecución para runtimes reales siguen pendientes. La Fase 8 añade una primitiva SQLite de replay durable y los contratos versionados de aprobación con una superficie CLI interactiva inicial; el broker confiable, el evento de aprobación ODD y la integración del replay siguen pendientes.**
 
 Principio central: descubrir no significa seleccionar; seleccionar no autoriza; autorizar no ejecuta automáticamente.
 
@@ -596,3 +596,6 @@ En consecuencia, los cambios `SMALL` normalmente no activan ninguna de estas ski
 Desarrollado por [thewild001](https://github.com/thewild001) · [github.com/thewild001/MentorKit](https://github.com/thewild001/MentorKit)
 
 </div>
+
+
+La primera superficie CLI de aprobación está implementada como adaptador host-side: requiere terminal interactiva, presenta el alcance exacto y metadatos de inputs sin revelar valores, y exige un desafío ligado al digest del plan. Su resultado es solo una respuesta de interfaz; no constituye autorización ni habilita ejecución. El broker foreground y la integración verificable con ODD siguen pendientes.
