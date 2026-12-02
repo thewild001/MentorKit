@@ -1,0 +1,289 @@
+"""Trusted foreground broker for ODD capability approval.
+
+The broker accepts only an untrusted request envelope, re-discovers and
+re-resolves the capability, derives the principal from the OS, obtains explicit
+interactive approval, persists an ODD event, and issues an in-memory grant.
+It never executes a capability.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import time
+from typing import Any, Mapping
+
+from .approval import ApprovalOutcome, ApprovalRequest, ApprovalScopeItem, InputDisclosure
+from .approval_cli import CLIApprovalSurface
+from .catalog import DirectoryCapabilitySource
+from .discovery import DiscoveryProvider
+from .execution import AuthorizationDecision, DurableHMACAuthorizationVerifier, HMACAuthorizationAuthority
+from .models import DiscoveryStatus
+from .replay import SQLiteAuthorizationClaimStore
+from .resolution import CapabilityResolver, ResolutionPlan, TrustedEntrypointRegistry
+from .approval_store import ApprovalEventReceipt, SQLiteODDApprovalEventStore
+
+
+POLICY_VERSION = "odd-capability-approval-v1"
+REQUEST_MAX_BYTES = 64 * 1024
+REQUEST_TTL_SECONDS = 180
+
+
+@dataclass(frozen=True, slots=True)
+class ApprovalCommand:
+    capability_id: str
+    odd_reference: str
+    inputs_by_capability: Mapping[str, Mapping[str, Any]]
+
+
+@dataclass(frozen=True, slots=True)
+class BrokerApprovalResult:
+    approved: bool
+    plan_digest: str
+    event: ApprovalEventReceipt
+    authorization: AuthorizationDecision | None
+    reason: str
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def load_approval_command(path: str | Path) -> ApprovalCommand:
+    request_path = Path(path).expanduser()
+    if request_path.is_symlink() or not request_path.is_file():
+        raise ValueError("request must be a regular, non-symlink JSON file")
+    if request_path.stat().st_size <= 0 or request_path.stat().st_size > REQUEST_MAX_BYTES:
+        raise ValueError("request file has an invalid size")
+    with request_path.open("r", encoding="utf-8") as stream:
+        raw = json.load(stream, object_pairs_hook=_unique_object)
+    if not isinstance(raw, dict) or set(raw) != {"capability_id", "odd_reference", "inputs_by_capability"}:
+        raise ValueError("request must contain exactly capability_id, odd_reference, and inputs_by_capability")
+    capability_id = raw["capability_id"]
+    odd_reference = raw["odd_reference"]
+    inputs = raw["inputs_by_capability"]
+    if not isinstance(capability_id, str) or not capability_id.strip():
+        raise ValueError("capability_id must be a non-empty string")
+    if not isinstance(odd_reference, str) or not odd_reference.strip():
+        raise ValueError("odd_reference must be a non-empty ODD task path")
+    if not isinstance(inputs, dict) or any(
+        not isinstance(key, str) or not isinstance(value, dict)
+        for key, value in inputs.items()
+    ):
+        raise ValueError("inputs_by_capability must map capability IDs to input objects")
+    return ApprovalCommand(capability_id.strip(), odd_reference.strip(), inputs)
+
+
+def current_os_principal() -> str:
+    """Return an OS-derived identity; never trust username environment variables."""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        size = wintypes.ULONG(256)
+        buffer = ctypes.create_unicode_buffer(size.value)
+        if not ctypes.windll.advapi32.GetUserNameW(buffer, ctypes.byref(size)):
+            raise OSError("could not obtain Windows logon identity")
+        return f"windows:{buffer.value}"
+    import pwd
+    uid = os.getuid()
+    try:
+        account = pwd.getpwuid(uid).pw_name
+    except KeyError:
+        account = str(uid)
+    return f"{os.uname().sysname.casefold()}:{uid}:{account}"
+
+
+def _thaw(value: Any) -> Any:
+    if isinstance(value, tuple):
+        if all(isinstance(item, tuple) and len(item) == 2 and isinstance(item[0], str) for item in value):
+            return {key: _thaw(item) for key, item in value}
+        return [_thaw(item) for item in value]
+    return value
+
+
+def _input_disclosures(inputs: tuple[tuple[str, Any], ...]) -> tuple[InputDisclosure, ...]:
+    result = []
+    for name, frozen_value in inputs:
+        encoded = json.dumps(_thaw(frozen_value), sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+        result.append(InputDisclosure(
+            name=name,
+            value_type=type(_thaw(frozen_value)).__name__[:32],
+            length=len(encoded),
+            fingerprint=hashlib.sha256(encoded).hexdigest()[:16],
+        ))
+    return tuple(result)
+
+
+def _odd_task(root: Path, reference: str) -> tuple[str, str]:
+    relative = Path(reference)
+    if relative.is_absolute() or ".." in relative.parts or relative.parts[:2] != ("odd", "tasks") or len(relative.parts) != 3:
+        raise ValueError("odd_reference must identify one file under odd/tasks/")
+    candidate = root / relative
+    cursor = root
+    for part in relative.parts:
+        cursor = cursor / part
+        if cursor.is_symlink():
+            raise ValueError("ODD task path cannot traverse symlinks")
+    resolved = candidate.resolve(strict=True)
+    if not resolved.is_file() or not resolved.is_relative_to(root / "odd" / "tasks"):
+        raise ValueError("ODD reference must resolve to a task file inside this project")
+    if resolved.stat().st_size > 256 * 1024:
+        raise ValueError("ODD task exceeds the inspection size limit")
+    content = resolved.read_text(encoding="utf-8")
+    title = next((line.lstrip("# ").strip() for line in content.splitlines() if line.startswith("# ")), relative.name)
+    return relative.as_posix(), title[:512]
+
+
+def _scope_payload(scope: tuple[ApprovalScopeItem, ...]) -> list[dict[str, Any]]:
+    return [{
+        "capability_id": item.capability_id,
+        "name": item.name,
+        "description": item.description,
+        "source": item.source,
+        "descriptor_fingerprint": item.descriptor_fingerprint,
+        "version": item.version,
+        "adapter": item.adapter,
+        "entrypoint_key": item.entrypoint_key,
+        "permissions": list(item.permissions),
+        "effects": list(item.effects),
+        "outputs": [list(value) for value in item.outputs],
+        "inputs": [{
+            "name": value.name, "type": value.value_type, "length": value.length,
+            "fingerprint": value.fingerprint,
+        } for value in item.inputs],
+    } for item in scope]
+
+
+class CapabilityApprovalBroker:
+    """Foreground-only broker; the signing key and verifier stay host-local."""
+
+    def __init__(
+        self,
+        *,
+        project_root: str | Path,
+        catalog_dir: str | Path,
+        entrypoints: TrustedEntrypointRegistry,
+        database: str | Path,
+        approval_surface: CLIApprovalSurface | None = None,
+        principal_provider=current_os_principal,
+    ):
+        self.project_root = Path(project_root).expanduser().resolve(strict=True)
+        self.catalog_dir = Path(catalog_dir).expanduser()
+        if not self.project_root.is_dir():
+            raise ValueError("project_root must be a directory")
+        if not isinstance(entrypoints, TrustedEntrypointRegistry):
+            raise ValueError("trusted host entrypoint registry is required")
+        self.entrypoints = entrypoints
+        self.approval_surface = approval_surface or CLIApprovalSurface()
+        self.principal_provider = principal_provider
+        self.broker_instance_id = secrets.token_hex(16)
+        key = secrets.token_bytes(32)
+        self.authority = HMACAuthorizationAuthority(key)
+        self.claim_store = SQLiteAuthorizationClaimStore(database)
+        self.verifier = DurableHMACAuthorizationVerifier(
+            key, self.claim_store, broker_instance_id=self.broker_instance_id
+        )
+        self.event_store = SQLiteODDApprovalEventStore(database)
+
+    def close(self) -> None:
+        self.event_store.close()
+        self.claim_store.close()
+
+    def approve(self, command: ApprovalCommand) -> BrokerApprovalResult:
+        if not isinstance(command, ApprovalCommand):
+            raise TypeError("command must be an ApprovalCommand")
+        odd_reference, odd_summary = _odd_task(self.project_root, command.odd_reference)
+        inventory = DiscoveryProvider([DirectoryCapabilitySource(self.catalog_dir)]).discover().inventory
+        if inventory.status is not DiscoveryStatus.SUCCESS:
+            raise RuntimeError("capability inventory is not complete; approval is unavailable")
+        matches = [item for item in inventory.descriptors if item.id == command.capability_id]
+        if len(matches) != 1:
+            raise ValueError("requested capability is absent or ambiguous in the current catalog")
+        resolution = CapabilityResolver().resolve(
+            inventory, matches[0],
+            inputs_by_capability=command.inputs_by_capability,
+            entrypoints=self.entrypoints,
+        )
+        if not resolution.success or resolution.plan is None:
+            failure = resolution.failure
+            raise ValueError(f"capability resolution failed: {failure.code.value if failure else 'unknown'}")
+        plan = resolution.plan
+        principal = self.principal_provider()
+        if not isinstance(principal, str) or not principal.strip():
+            raise RuntimeError("OS principal could not be established")
+        now = int(time.time())
+        request_id = secrets.token_hex(16)
+        scope = []
+        descriptors = {item.id: item for item in inventory.descriptors}
+        for step in plan.steps:
+            descriptor = descriptors[step.capability_id]
+            scope.append(ApprovalScopeItem(
+                capability_id=step.capability_id,
+                name=descriptor.name,
+                description=descriptor.description,
+                source=descriptor.source,
+                descriptor_fingerprint=step.fingerprint,
+                version=step.version,
+                adapter=step.entrypoint.adapter,
+                entrypoint_key=step.entrypoint.key,
+                permissions=step.permissions,
+                effects=step.effects,
+                outputs=step.outputs,
+                inputs=_input_disclosures(step.inputs),
+            ))
+        request = ApprovalRequest(
+            schema_version=ApprovalRequest.SCHEMA_VERSION,
+            request_id=request_id,
+            odd_reference=odd_reference,
+            principal=principal,
+            policy_version=POLICY_VERSION,
+            expires_at=now + REQUEST_TTL_SECONDS,
+            plan_digest=plan.plan_id,
+            scope=tuple(scope),
+            odd_summary=odd_summary,
+        )
+        try:
+            outcome = self.approval_surface.request_approval(request)
+        except Exception:
+            outcome = ApprovalOutcome(request_id, plan.plan_id, False, "approval surface failed")
+        if not isinstance(outcome, ApprovalOutcome):
+            outcome = ApprovalOutcome(request_id, plan.plan_id, False, "approval surface returned an invalid result")
+        if outcome.request_id != request_id or outcome.plan_digest != plan.plan_id:
+            outcome = ApprovalOutcome(request_id, plan.plan_id, False, "approval result did not match the current request")
+        created_at = int(time.time())
+        payload = {
+            "schema_version": SQLiteODDApprovalEventStore.SCHEMA_VERSION,
+            "event_type": "odd.capability.approval",
+            "request_id": request_id,
+            "project_id": hashlib.sha256(str(self.project_root).encode("utf-8")).hexdigest(),
+            "odd_reference": odd_reference,
+            "odd_summary": odd_summary,
+            "principal": principal,
+            "policy_version": POLICY_VERSION,
+            "plan_digest": plan.plan_id,
+            "decision": "approved" if outcome.approved else "denied",
+            "reason": outcome.reason[:160],
+            "broker_instance_id": self.broker_instance_id,
+            "created_at": created_at,
+            "scope": _scope_payload(tuple(scope)),
+        }
+        event = self.event_store.append(payload)
+        if not outcome.approved:
+            return BrokerApprovalResult(False, plan.plan_id, event, None, outcome.reason)
+        ttl = min(3600, request.expires_at - created_at)
+        if ttl < 1:
+            raise RuntimeError("approval expired before authorization could be issued")
+        decision = self.authority.issue(
+            plan, principal=principal, policy_version=POLICY_VERSION,
+            approval_reference=event.event_id, issued_at=created_at, ttl_seconds=ttl,
+        )
+        return BrokerApprovalResult(True, plan.plan_id, event, decision, "approved; execution remains disabled")

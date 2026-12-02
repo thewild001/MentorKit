@@ -77,6 +77,8 @@ class CLIApprovalSurface(ApprovalSurface):
         out = self._stdout
         out.write("\n=== MENTORKIT CAPABILITY APPROVAL ===\n")
         out.write(f"ODD scope: {_terminal_text(request.odd_reference, limit=256)}\n")
+        if request.odd_summary:
+            out.write(f"ODD task: {_terminal_text(request.odd_summary, limit=512)}\n")
         out.write(f"Principal: {_terminal_text(request.principal, limit=256)}\n")
         out.write(f"Policy version: {_terminal_text(request.policy_version, limit=128)}\n")
         out.write(f"Request: {_terminal_text(request.request_id, limit=128)}\n")

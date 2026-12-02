@@ -90,6 +90,7 @@ class ApprovalRequest:
     expires_at: int
     plan_digest: str
     scope: tuple[ApprovalScopeItem, ...]
+    odd_summary: str = ""
 
     SCHEMA_VERSION = 1
 
@@ -109,6 +110,8 @@ class ApprovalRequest:
             raise ValueError("approval scope must contain between 1 and 128 items")
         if any(not isinstance(item, ApprovalScopeItem) for item in self.scope):
             raise ValueError("approval scope contains an invalid item")
+        if self.odd_summary:
+            _bounded_text("ODD summary", self.odd_summary, 512)
 
 
 @dataclass(frozen=True, slots=True)
