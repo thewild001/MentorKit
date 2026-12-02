@@ -76,6 +76,8 @@ class ApprovalCLITests(unittest.TestCase):
         self.assertIn("SECURITY GATE", rendered)
         self.assertIn("ACTION REVIEW", rendered)
         self.assertIn("Plan SHA-256", rendered)
+        self.assertIn("Expires:", rendered)
+        self.assertNotIn("Expires (Unix)", rendered)
         self.assertIn("Effects", rendered)
         self.assertIn("APPROVE", rendered)
 
