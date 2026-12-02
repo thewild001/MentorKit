@@ -497,14 +497,16 @@ def configure_mcp(install=True):
         return 0
     clients = selected_clients()
     binary = install_mcp_binary() if install else find_mcp_binary()
-    if not binary:
-        log(f"  x {CBM_NAME} no disponible; los agentes no quedan configurados")
-        return 1
     failed = 0
-    for client in clients:
-        status, detail = configure_client(client, binary)
-        log(f"  {'+' if status == 'ok' else 'x'} {client}: {detail}")
-        failed += status != "ok"
+    if not binary:
+        log(f"  x {CBM_NAME} no disponible; los agentes compatibles no quedan configurados")
+        failed = 1
+    else:
+        for client in clients:
+            status, detail = configure_client(client, binary)
+            log(f"  {'+' if status == 'ok' else 'x'} {client}: {detail}")
+            failed += status != "ok"
+    # The capability server is independent of codebase-memory-mcp.
     failed += configure_capabilities_mcp() != 0
     return 1 if failed else 0
 
