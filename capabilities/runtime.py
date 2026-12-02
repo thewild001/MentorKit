@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import platform as host_platform
 from typing import Any, Mapping
 
 from .discovery import CapabilitySource, DiscoveryProvider
@@ -117,13 +118,13 @@ class OpenCodeCapabilityBridge:
         if not isinstance(arguments, Mapping):
             raise ValueError("arguments must be an object")
         inventory = self._inventory(arguments.get("snapshot_id"))
-        allowed = {"snapshot_id", "query", "kind", "runtime", "platform", "repository",
+        allowed = {"snapshot_id", "query", "kind", "repository",
                    "available_inputs", "preferred_tags", "max_results"}
         if set(arguments) - allowed:
             raise ValueError("selection contains unsupported fields")
         query = _bounded_text(arguments.get("query"), "query", maximum=512)
         optional = {}
-        for field in ("kind", "runtime", "platform", "repository"):
+        for field in ("kind", "repository"):
             value = arguments.get(field)
             optional[field] = None if value is None else _bounded_text(value, field, maximum=128)
         available = _string_list(arguments.get("available_inputs", []), "available_inputs")
@@ -134,8 +135,8 @@ class OpenCodeCapabilityBridge:
         request = SelectionRequest(
             query=query,
             kind=optional["kind"],
-            runtime=optional["runtime"] or "opencode",
-            platform=optional["platform"],
+            runtime="opencode",
+            platform={"darwin": "macos"}.get(host_platform.system().casefold(), host_platform.system().casefold()),
             repository=optional["repository"],
             available_inputs=available,
             max_results=limit,
