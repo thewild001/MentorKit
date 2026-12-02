@@ -88,12 +88,13 @@ Add focused tests proving:
 
 ## Verification log
 
-Implementation evidence: commits `f5fa201` (broker integration), `554565a` (focused tests), `aa72a94` (broker boundary documentation), `a44bf17` / `1832350` / `c380039` (contract and README updates). The broker method rejects unsupported adapter namespaces before showing the approval UI, uses only its internally constructed `RecordingExecutionAdapter`, and passes the durable verifier to `CapabilityExecutor`. Verification remains pending. A green test suite does not authorize real execution adapters or external effects.
+Implementation evidence: commits `f5fa201` (broker integration), `554565a` (focused tests), `aa72a94` (broker boundary documentation), `a44bf17` / `1832350` / `c380039` (contract and README updates). The broker method rejects unsupported adapter namespaces before showing the approval UI, uses only its internally constructed `RecordingExecutionAdapter`, and passes the durable verifier to `CapabilityExecutor`. Static review completed: the nine-commit branch delta from `288e85f` contains only the intended seven files; existing executor tests explicitly cover wrong plans, altered scopes, tampered inputs/permissions, malformed plan IDs, and raw-input redaction. The connector reports no Actions run for the new commits, so the focused/full test suite and cross-platform CI have not been executed for this implementation. A local clone attempt was blocked by unavailable DNS/network access in the execution environment. T5 remains open until the branch's Actions run is triggered and inspected. A green test suite does not authorize real execution adapters or external effects.
 
 ## Delivery
 
 - Branch: `feat/security-gate-premium-cli`
 - Review candidate: pending
+- Verification: pending GitHub Actions run for the current branch head
 - Real adapters: not in scope
 - MCP execution: disabled
 - Merge/PR: not authorized by this task
