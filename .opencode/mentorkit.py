@@ -451,7 +451,15 @@ def _merge_capabilities_mcp(path, entry):
         return "error", f"{path}: environment de capabilities MCP no es un objeto; no se modifica"
     merged = dict(entry)
     merged["environment"] = {**entry["environment"], **environment}
-    return _merge_json(path, "mcp", merged)
+    if (mcp or {}).get("mentorkit-capabilities") == merged:
+        return "ok", f"sin cambios ({path})"
+    target = data
+    target_mcp = target.get("mcp")
+    if target_mcp is None:
+        target_mcp = target["mcp"] = {}
+    target_mcp["mentorkit-capabilities"] = merged
+    _write_atomic(path, json.dumps(target, indent=2, ensure_ascii=False) + "\\n")
+    return "ok", f"configurado ({path})"
 
 
 def configure_capabilities_mcp():
