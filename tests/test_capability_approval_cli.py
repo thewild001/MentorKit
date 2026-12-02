@@ -56,11 +56,13 @@ class ApprovalCLITests(unittest.TestCase):
         self.assertTrue(outcome.approved)
         self.assertEqual(outcome.request_id, self.request.request_id)
         self.assertEqual(outcome.plan_digest, self.digest)
-        self.assertIn("Plan SHA-256", stdout.getvalue())
-        self.assertIn("Purpose: Read the current repository state", stdout.getvalue())
-        self.assertIn("Principal: local-user", stdout.getvalue())
-        self.assertIn("values: REDACTED", stdout.getvalue())
-        self.assertNotIn("private input", stdout.getvalue())
+        rendered = re.sub(r"\\x1b\\[[0-?]*[ -/]*[@-~]", "", stdout.getvalue())
+        rendered = " ".join(rendered.split())
+        self.assertIn("Plan SHA-256", rendered)
+        self.assertIn("Purpose: Read the current repository state", rendered)
+        self.assertIn("Principal: local-user", rendered)
+        self.assertIn("values: REDACTED", rendered)
+        self.assertNotIn("private input", rendered)
 
     def test_security_gate_brand_and_plan_details_are_rendered(self):
         stdout = TTYStringIO()
