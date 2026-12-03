@@ -13,8 +13,10 @@ BRANCH = os.environ.get("MENTORKIT_COMMIT", os.environ.get("MENTORKIT_BRANCH", "
 PYTHON_VERSION = "3.12"
 PYTHON_PATCH = "3.12.13"
 ROOT = Path.cwd()
-OPENCODE = ROOT / ".opencode"
-RUNTIME = ROOT / ".mentorkit"
+# Runtime payloads may live in the current project or in user-level locations.
+# Bootstraps set these paths explicitly for global installations.
+OPENCODE = Path(os.environ.get("MENTORKIT_OPENCODE_DIR", ROOT / ".opencode")).expanduser()
+RUNTIME = Path(os.environ.get("MENTORKIT_RUNTIME_DIR", ROOT / ".mentorkit")).expanduser()
 VENV = RUNTIME / "venv"
 LOCK = OPENCODE / "requirements.lock"
 RAW = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/"
@@ -86,8 +88,16 @@ def uv_exe():
             return Path(p)
     return None
 
+def payload_path(path):
+    """Resolve a repository payload to its configured project/global destination."""
+    if path.startswith(".opencode/"):
+        return OPENCODE / path[len(".opencode/"):]
+    if path.startswith(".mentorkit/"):
+        return RUNTIME / path[len(".mentorkit/"):]
+    return ROOT / path
+
 def download(path):
-    dest = ROOT / path
+    dest = payload_path(path)
     dest.parent.mkdir(parents=True, exist_ok=True)
     url = RAW + path
     log(f"  + recuperando {path} desde {BRANCH}")
@@ -102,7 +112,7 @@ def download(path):
 
 def ensure_files():
     for rel in REQUIRED:
-        if not (ROOT / rel).is_file():
+        if not payload_path(rel).is_file():
             download(rel)
 
 def install_uv():
@@ -477,7 +487,7 @@ def configure_capabilities_mcp():
     if not py or not script.is_file():
         log("  x MentorKit capabilities MCP: Python o entrypoint no disponible")
         return 1
-    catalog = ROOT / ".mentorkit" / "capabilities" / "catalog"
+    catalog = RUNTIME / "capabilities" / "catalog"
     catalog.mkdir(parents=True, exist_ok=True)
     entry = {
         "type": "local",

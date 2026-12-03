@@ -13,6 +13,8 @@ metadata:
 
 # ODD Orchestrator — OpenCode Adapter
 
+Resolve shared ODD contracts from the project `.mentorkit/` directory when present; otherwise use the global `~/.mentorkit/` installation. Durable task documents always belong to the current project at `.mentorkit/odd/tasks/<feature-name>.md`, not to the global home directory.
+
 The runtime-neutral ODD semantics live in `.mentorkit/odd/CONTRACT.md`. PRD-driven planning semantics live in `.mentorkit/odd/planning/CONTRACT.md`.
 
 This skill adapts those runtime-neutral contracts to OpenCode and must not redefine them.

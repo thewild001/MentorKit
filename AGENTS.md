@@ -2,6 +2,10 @@
 
 MentorKit is an agentic software-engineering workflow built on top of AI coding agents. Its orchestration model is Organic Driven Development (ODD). The runtime-neutral ODD semantics are defined in `.mentorkit/odd/CONTRACT.md`.
 
+## Runtime location resolution
+
+MentorKit supports two installation scopes. In a project installation, canonical artifacts live under `.mentorkit/`. In a global installation, shared contracts, registries, and canonical skills live under `~/.mentorkit/`. Resolve shared references from the project first and fall back to the user-level directory when the project copy is absent. ODD task documents remain project-specific: create and maintain `.mentorkit/odd/tasks/<feature>.md` in the current repository, never under the global home directory.
+
 ## Core rule
 
 Read `.mentorkit/odd/CONTRACT.md` as the canonical ODD contract. Use ODD proportionally to the requested change:

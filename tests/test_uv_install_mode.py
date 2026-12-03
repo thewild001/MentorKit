@@ -31,6 +31,19 @@ class InstallDepsLinkModeTests(unittest.TestCase):
         self.addCleanup(self.lock_patch.stop)
         self.addCleanup(self.runtime_patch.stop)
 
+    def test_payload_paths_support_configured_global_directories(self):
+        runtime = Path(self.tmp.name) / "user-mentorkit"
+        opencode = Path(self.tmp.name) / "user-opencode"
+        with patch.object(mentorkit, "RUNTIME", runtime), patch.object(mentorkit, "OPENCODE", opencode):
+            self.assertEqual(
+                mentorkit.payload_path(".mentorkit/odd/CONTRACT.md"),
+                runtime / "odd/CONTRACT.md",
+            )
+            self.assertEqual(
+                mentorkit.payload_path(".opencode/skills/mentorkit/SKILL.md"),
+                opencode / "skills/mentorkit/SKILL.md",
+            )
+
     @patch.object(mentorkit.subprocess, "run")
     def test_defaults_to_copy_when_user_did_not_configure_link_mode(self, run):
         original_parent_value = os.environ.get("UV_LINK_MODE")

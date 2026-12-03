@@ -18,58 +18,68 @@ try {
            "Indica una rama con la migracion ODD mediante MENTORKIT_BRANCH.")
   }
 
-  function Show-ContextMenu {
-    $icons = @(
-      [string][char]0x2726, [string][char]0x25C8, [string][char]0x2318,
-      [string][char]0x25C9, [string][char]0x03C0, [string][char]0x25A3
-    )
-    $details = @(
-      "Agente CLI de Anthropic", "IA de codigo open source", "Agente de codigo OpenAI",
-      "Editor de codigo con IA", "Agente extensible de terminal", "GitHub Copilot para IDE"
-    )
-    $utf8 = $false
-    try { $utf8 = ([Console]::OutputEncoding.CodePage -eq 65001) } catch { }
-    $fallbackIcons = @("*",">","#","o","p","+")
-    Write-Host ""
-    Write-Host "  MENTORKIT  / CONTEXTOS / CONFIGURACION" -ForegroundColor Cyan
-    Write-Host "  Selecciona donde integrar MentorKit." -ForegroundColor DarkGray
-    Write-Host ""
-    Write-Host "  +------------------------------------------------------------+" -ForegroundColor DarkGray
-    for ($i=0; $i -lt $contexts.Count; $i++) {
-      $icon = if ($utf8) { $icons[$i] } else { $fallbackIcons[$i] }
-      $content = "{0}  {1}  {2,-18} {3}" -f ($i + 1),$icon,$labels[$i],$details[$i]
-      Write-Host "  | " -NoNewline -ForegroundColor DarkGray
-      Write-Host $content.PadRight(59) -NoNewline -ForegroundColor Gray
-      Write-Host "|" -ForegroundColor DarkGray
-    }
-    Write-Host "  | " -NoNewline -ForegroundColor DarkGray
-    Write-Host ("A  Instalar los seis contextos".PadRight(59)) -NoNewline -ForegroundColor Cyan
-    Write-Host "|" -ForegroundColor DarkGray
-    Write-Host "  +------------------------------------------------------------+" -ForegroundColor DarkGray
-    Write-Host ""
-    Write-Host "  SELECCION MULTIPLE " -NoNewline -ForegroundColor White
-    Write-Host "Separa los numeros con comas  |  Enter = todos" -ForegroundColor DarkGray
-  }
-
   $contexts = @("claude","opencode","codex","cursor","pi","vscode")
   $labels = @("Claude Code","OpenCode","Codex","Cursor","Pi","VS Code Copilot")
-  $raw = $env:MENTORKIT_CONTEXTS
-  if ([string]::IsNullOrWhiteSpace($raw)) {
-    if ([Environment]::UserInteractive -and [Console]::IsInputRedirected -eq $false) {
-      Show-ContextMenu
-      $answer = Read-Host "Tu seleccion [1,3,5 / a = todos]"
-      if ([string]::IsNullOrWhiteSpace($answer)) { $raw = "all" } else { $raw = $answer }
-    } else {
-      # Backward compatibility for non-interactive one-liners and CI.
-      $raw = "all"
+  $details = @("Agente CLI de Anthropic","Agente open source","Agente de codigo OpenAI","Editor con IA","Agente extensible","GitHub Copilot")
+  $icons = @("*",">","#","o","p","+")
+  function Read-ArrowMenu([string]$Title, [string[]]$Items, [bool]$Multi, [int[]]$Initial, [string[]]$Descriptions = @(), [string[]]$Icons = @()) {
+    $selected = @($Initial)
+    $cursor = 0
+    $utf8 = $false
+    try { $utf8 = ([Console]::OutputEncoding.CodePage -eq 65001) } catch { }
+    if ($utf8) {
+      $up = [string][char]0x2191; $down = [string][char]0x2193
+      $pointer = [string][char]0x203A; $tick = [string][char]0x2713
+      if ($Multi) { $icons = @([string][char]0x2726,[string][char]0x25C8,[string][char]0x2318,[string][char]0x25C9,[string][char]0x03C0,[string][char]0x25A3) }
+    } else { $up = "UP"; $down = "DOWN"; $pointer = ">"; $tick = "x" }
+    while ($true) {
+      try { [Console]::Clear() } catch { Clear-Host }
+      Write-Host ""
+      Write-Host "  MENTORKIT  / $Title" -ForegroundColor Cyan
+      Write-Host ("  {0} {1} navegar   " -f $up,$down) -NoNewline -ForegroundColor DarkGray
+      if ($Multi) { Write-Host "Space seleccionar   A todos   N ninguno   " -NoNewline -ForegroundColor DarkGray }
+      Write-Host "Enter confirmar   Q cancelar" -ForegroundColor DarkGray
+      Write-Host ""
+      for ($i=0; $i -lt $Items.Count; $i++) {
+        $mark = if ($i -eq $cursor) { $pointer } else { " " }
+        $check = if ($Multi -and ($selected -contains $i)) { $tick } elseif ($Multi) { " " } else { "" }
+        $color = if ($i -eq $cursor) { "Cyan" } else { "Gray" }
+        $description = if ($Descriptions.Count -gt $i) { $Descriptions[$i] } else { "" }
+        $glyph = if ($Icons.Count -gt $i) { $Icons[$i] } else { "" }
+        Write-Host ("  {0} [{1}] {2,-2} {3,-18} {4}" -f $mark,$check,$glyph,$Items[$i],$description) -ForegroundColor $color
+      }
+      $key = [Console]::ReadKey($true)
+      switch ($key.Key) {
+        UpArrow { if ($cursor -gt 0) { $cursor-- } }
+        DownArrow { if ($cursor -lt ($Items.Count - 1)) { $cursor++ } }
+        Spacebar { if ($Multi) { if ($selected -contains $cursor) { $selected = @($selected | Where-Object { $_ -ne $cursor }) } else { $selected += $cursor } } }
+        A { if ($Multi) { $selected = @(0..($Items.Count - 1)) } }
+        N { if ($Multi) { $selected = @() } }
+        Enter { if (-not $Multi) { return $cursor }; if ($selected.Count -gt 0) { return @($selected | Sort-Object -Unique) } }
+        Q { throw "Instalacion cancelada por el usuario." }
+      }
     }
   }
-  $raw = $raw.Replace(" ","").Replace(";",",")
-  if ($raw -match '^(all|a|\*)$') {
-    $selected = @($contexts)
-  } else {
+  $scope = $env:MENTORKIT_SCOPE
+  if ([string]::IsNullOrWhiteSpace($scope)) {
+    if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+      $scopeIndex = Read-ArrowMenu "ALCANCE DE INSTALACION" @("Global - todos tus proyectos (recomendado)","Solo este proyecto") $false @()
+      $scope = if ($scopeIndex -eq 0) { "global" } else { "project" }
+    } else { $scope = "global" }
+  }
+  if ($scope -notin @("global","project","user","local")) { throw "MENTORKIT_SCOPE debe ser global o project." }
+  if ($scope -in @("user","global")) { $scope = "global" } else { $scope = "project" }
+
+  $raw = $env:MENTORKIT_CONTEXTS
+  if ([string]::IsNullOrWhiteSpace($raw)) {
+    if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+      $indices = Read-ArrowMenu "CONTEXTOS" $labels $true @(0..5) $details $icons
+      $selected = @($indices | ForEach-Object { $contexts[$_] })
+    } else { $selected = @($contexts) }
+  } elseif ($raw -match '^(all|a|\*)$') { $selected = @($contexts) }
+  else {
     $selected = @()
-    foreach ($token in ($raw -split "," | Where-Object { $_ -ne "" })) {
+    foreach ($token in ($raw.Replace(" ","").Replace(";",",") -split "," | Where-Object { $_ })) {
       switch ($token.ToLowerInvariant()) {
         { $_ -in @("1","claude","claude-code") } { $name="claude"; break }
         { $_ -in @("2","opencode","open-code") } { $name="opencode"; break }
@@ -77,74 +87,86 @@ try {
         { $_ -in @("4","cursor") } { $name="cursor"; break }
         { $_ -in @("5","pi") } { $name="pi"; break }
         { $_ -in @("6","vscode","vs-code","copilot") } { $name="vscode"; break }
-        default { throw "Contexto no valido: '$token'. Usa claude, opencode, codex, cursor, pi, vscode o all." }
+        default { throw "Contexto no valido: '$token'." }
       }
       if ($name -notin $selected) { $selected += $name }
     }
   }
   if ($selected.Count -eq 0) { throw "Debes seleccionar al menos un contexto." }
-  if (($selected -contains "opencode") -and (Test-Path ".opencode")) {
-    throw ".opencode ya existe; se evita sobrescribir configuracion existente."
-  }
-  Write-Host ("Contextos seleccionados: " + ($selected -join ", "))
+  if (($scope -eq "project") -and ($selected -contains "opencode") -and (Test-Path ".opencode")) { throw ".opencode ya existe; se evita sobrescribir configuracion existente." }
+  Write-Host ("Alcance: {0} | Contextos: {1}" -f $scope,($selected -join ", ")) -ForegroundColor Cyan
 
-  # Shared MentorKit core: ODD, runtime capabilities, agent skills and metadata.
-  $shared=Join-Path $root.FullName ".mentorkit"
-  if (Test-Path $shared) {
-    New-Item -ItemType Directory -Path ".mentorkit" -Force | Out-Null
-    Copy-Item (Join-Path $shared "*") ".mentorkit" -Recurse -Force
-  }
-  $agents=Join-Path $root.FullName "AGENTS.md"
-  if (Test-Path $agents) { Copy-Item $agents "." -Force }
-  if ($selected -contains "opencode") {
-    $make=Join-Path $root.FullName "Makefile"
-    if (Test-Path $make) { Copy-Item $make "." -Force }
-  }
-
-  if ($selected -contains "claude") {
-    foreach ($f in @("CLAUDE.md",".claude")) {
-      $src=Join-Path $root.FullName $f
-      if (Test-Path $src) { Copy-Item $src "." -Recurse -Force }
+  function Copy-TreeManaged([string]$Source,[string]$Destination) {
+    if (-not (Test-Path $Source)) { return }
+    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
+    Get-ChildItem -LiteralPath $Source -Force | ForEach-Object {
+      $target = Join-Path $Destination $_.Name
+      if ($_.PSIsContainer) { Copy-TreeManaged $_.FullName $target }
+      else { Copy-Item -LiteralPath $_.FullName -Destination $target -Force }
     }
   }
-  if ($selected -contains "opencode") {
-    Copy-Item (Join-Path $root.FullName ".opencode") "." -Recurse
-  }
-  if ($selected -contains "cursor") {
-    $src=Join-Path $root.FullName ".cursor"
-    if (Test-Path $src) { Copy-Item $src "." -Recurse }
-  }
-  if (($selected -contains "codex") -or ($selected -contains "pi")) {
-    $src=Join-Path $root.FullName ".agents"
-    if (Test-Path $src) { Copy-Item $src "." -Recurse }
-  }
-  if ($selected -contains "pi") {
-    $src=Join-Path $root.FullName ".pi"
-    if (Test-Path $src) { Copy-Item $src "." -Recurse }
-  }
-  if ($selected -contains "vscode") {
-    $copilotInstructions=Join-Path $root.FullName ".github/copilot-instructions.md"
-    if (Test-Path $copilotInstructions) {
-      New-Item -ItemType Directory -Path ".github" -Force | Out-Null
-      Copy-Item $copilotInstructions ".github/" -Force
+  if ($scope -eq "global") {
+    $configHome = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HOME ".config" }
+    $globalOpenCode = Join-Path $configHome "opencode"
+    $claudeHome = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME ".claude" }
+    $homeKit = Join-Path $HOME ".mentorkit"
+    Copy-TreeManaged (Join-Path $root.FullName ".mentorkit") $homeKit
+    if ($selected -contains "claude") {
+      Copy-TreeManaged (Join-Path $root.FullName ".claude/skills") (Join-Path $claudeHome "skills")
+      if (-not (Test-Path (Join-Path $claudeHome "AGENTS.md"))) { New-Item -ItemType Directory -Path $claudeHome -Force | Out-Null; Copy-Item (Join-Path $root.FullName "AGENTS.md") (Join-Path $claudeHome "AGENTS.md") }
+      $claudeDoc = Join-Path $claudeHome "CLAUDE.md"
+      if ((Test-Path (Join-Path $root.FullName "CLAUDE.md")) -and -not (Test-Path $claudeDoc)) { New-Item -ItemType Directory -Path (Split-Path $claudeDoc) -Force | Out-Null; Copy-Item (Join-Path $root.FullName "CLAUDE.md") $claudeDoc }
     }
-    foreach ($d in @("agents","skills")) {
-      $src=Join-Path $root.FullName (".github/" + $d)
-      if (Test-Path $src) {
-        New-Item -ItemType Directory -Path (".github/" + $d) -Force | Out-Null
-        Copy-Item (Join-Path $src "*") (".github/" + $d) -Recurse -Force
+    if ($selected -contains "opencode") {
+      New-Item -ItemType Directory -Path $globalOpenCode -Force | Out-Null
+      foreach ($managedDir in @("skills","agents")) { Copy-TreeManaged (Join-Path $root.FullName (".opencode/" + $managedDir)) (Join-Path $globalOpenCode $managedDir) }
+      foreach ($managedFile in @("mentorkit.py","capabilities_mcp.py","prd_extract.py","requirements.in","requirements.lock","install-mentorkit.ps1","install-mentorkit.sh","mentorkit-verify.ps1","mentorkit-verify.sh")) {
+        $sourceFile = Join-Path $root.FullName (".opencode/" + $managedFile)
+        if (Test-Path $sourceFile) { Copy-Item -LiteralPath $sourceFile -Destination (Join-Path $globalOpenCode $managedFile) -Force }
       }
     }
+    if ($selected -contains "codex") {
+      Copy-TreeManaged (Join-Path $root.FullName ".agents/skills") (Join-Path $HOME ".agents/skills")
+      $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME ".codex" }; New-Item -ItemType Directory -Path $codexHome -Force | Out-Null
+      if (-not (Test-Path (Join-Path $codexHome "AGENTS.md"))) { Copy-Item (Join-Path $root.FullName "AGENTS.md") (Join-Path $codexHome "AGENTS.md") }
+    }
+    if ($selected -contains "cursor") { Copy-TreeManaged (Join-Path $root.FullName ".cursor") (Join-Path $HOME ".cursor"); Copy-TreeManaged (Join-Path $root.FullName ".agents/skills") (Join-Path $HOME ".cursor/skills") }
+    if ($selected -contains "pi") { $piHome = if ($env:PI_CODING_AGENT_DIR) { $env:PI_CODING_AGENT_DIR } else { Join-Path $HOME ".pi/agent" }; Copy-TreeManaged (Join-Path $root.FullName ".agents/skills") (Join-Path $piHome "skills") }
+    if ($selected -contains "vscode") {
+      Copy-TreeManaged (Join-Path $root.FullName ".github/skills") (Join-Path $HOME ".copilot/skills")
+      Copy-TreeManaged (Join-Path $root.FullName ".github/agents") (Join-Path $HOME ".copilot/agents")
+      $copilotInstructions = Join-Path $root.FullName ".github/copilot-instructions.md"
+      if (Test-Path $copilotInstructions) { $userInstructions = Join-Path $HOME ".copilot/instructions"; New-Item -ItemType Directory -Path $userInstructions -Force | Out-Null; Copy-Item $copilotInstructions (Join-Path $userInstructions "mentorkit.instructions.md") -Force }
+    }
+    @{ scope="global"; contexts=$selected; branch=$Branch } | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $homeKit "install.json")
+  } else {
+    $shared=Join-Path $root.FullName ".mentorkit"
+    if (Test-Path $shared) { New-Item -ItemType Directory -Path ".mentorkit" -Force | Out-Null; Copy-Item (Join-Path $shared "*") ".mentorkit" -Recurse -Force }
+    $agents=Join-Path $root.FullName "AGENTS.md"; if (Test-Path $agents) { Copy-Item $agents "." -Force }
+    if ($selected -contains "opencode") { $make=Join-Path $root.FullName "Makefile"; if (Test-Path $make) { Copy-Item $make "." -Force } }
+    if ($selected -contains "claude") { foreach ($f in @("CLAUDE.md",".claude")) { $src=Join-Path $root.FullName $f; if (Test-Path $src) { Copy-Item $src "." -Recurse -Force } } }
+    if ($selected -contains "opencode") { Copy-Item (Join-Path $root.FullName ".opencode") "." -Recurse }
+    if ($selected -contains "cursor") { $src=Join-Path $root.FullName ".cursor"; if (Test-Path $src) { Copy-Item $src "." -Recurse } }
+    if (($selected -contains "codex") -or ($selected -contains "pi")) { $src=Join-Path $root.FullName ".agents"; if (Test-Path $src) { Copy-Item $src "." -Recurse } }
+    if ($selected -contains "pi") { $src=Join-Path $root.FullName ".pi"; if (Test-Path $src) { Copy-Item $src "." -Recurse } }
+    if ($selected -contains "vscode") {
+      $copilotInstructions=Join-Path $root.FullName ".github/copilot-instructions.md"
+      if (Test-Path $copilotInstructions) { New-Item -ItemType Directory -Path ".github" -Force | Out-Null; Copy-Item $copilotInstructions ".github/" -Force }
+      foreach ($d in @("agents","skills")) { $src=Join-Path $root.FullName (".github/" + $d); if (Test-Path $src) { New-Item -ItemType Directory -Path (".github/" + $d) -Force | Out-Null; Copy-Item (Join-Path $src "*") (".github/" + $d) -Recurse -Force } }
+    }
+    New-Item -ItemType Directory -Path ".mentorkit" -Force | Out-Null
+    @{ scope="project"; contexts=$selected; branch=$Branch } | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 ".mentorkit/install.json"
   }
 
-  New-Item -ItemType Directory -Path ".mentorkit" -Force | Out-Null
-  @{ contexts=$selected; branch=$Branch } | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 ".mentorkit/install.json"
-
-  # Only supported MCP clients selected by the user are configured.
   $mcpClients = @($selected | Where-Object { $_ -in @("claude","codex","opencode","cursor") })
   if ($selected -contains "opencode") {
     $env:MENTORKIT_MCP_CLIENTS = $mcpClients -join ","
-    & (Join-Path ".opencode" "install-mentorkit.ps1")
+    if ($scope -eq "global") {
+      $env:MENTORKIT_RUNTIME_DIR = Join-Path $HOME ".mentorkit"
+      $env:MENTORKIT_OPENCODE_DIR = $globalOpenCode
+      Push-Location $env:MENTORKIT_OPENCODE_DIR
+      try { & (Join-Path $env:MENTORKIT_OPENCODE_DIR "install-mentorkit.ps1") } finally { Pop-Location }
+    } else { & (Join-Path ".opencode" "install-mentorkit.ps1") }
     if ($LASTEXITCODE -ne 0) { throw "El runtime OpenCode no pudo completar la instalacion/verificacion." }
   }
   Write-Host ("Adaptadores instalados: " + ($selected -join ", "))

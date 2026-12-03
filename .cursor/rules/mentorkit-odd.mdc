@@ -5,7 +5,7 @@ alwaysApply: true
 
 # MentorKit ODD
 
-The canonical project contract is `AGENTS.md`. Follow it.
+Use the project `AGENTS.md` when present. For a global installation without a project-level contract, use `~/.mentorkit/odd/CONTRACT.md` as the canonical workflow and `~/.mentorkit/skills/REGISTRY.md` for capability discovery.
 
 Use ODD proportionally:
 - AUTHORIZE → EXPLORE → UNCERTAINTY → CLASSIFY → TRACK → IMPLEMENT → VERIFY → COMMIT → CLOSE.

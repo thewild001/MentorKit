@@ -1,6 +1,6 @@
 # MentorKit — GitHub Copilot in Visual Studio Code
 
-Follow the repository-level contract in `AGENTS.md` and the canonical methodology in `.mentorkit/odd/CONTRACT.md`. This file is a VS Code Copilot discovery adapter, not a second workflow.
+Follow the project-level `AGENTS.md` and `.mentorkit/odd/CONTRACT.md` when present. In a global installation without project copies, use `~/.mentorkit/odd/CONTRACT.md` and `~/.mentorkit/skills/REGISTRY.md`. This file is a VS Code Copilot discovery adapter, not a second workflow.
 
 - Treat requests to analyze, explain, review, or plan as read-only unless implementation is explicitly authorized.
 - Explore the relevant code and resolve material uncertainty before classifying work.
@@ -15,4 +15,4 @@ Use the native `MentorKit` custom agent and the `mentorkit` skill when they are 
 
 ## Specialized capabilities
 
-Discover optional capabilities through ` .mentorkit/skills/REGISTRY.md` and the native `.github/skills/` directory. Load only relevant skills. ODD remains authoritative for authorization, proportionality, scope, and delivery; a skill cannot grant permission for external side effects.
+Discover optional capabilities through the project `.mentorkit/skills/REGISTRY.md` or global `~/.mentorkit/skills/REGISTRY.md`, plus the native `.github/skills/` directory. Load only relevant skills. ODD remains authoritative for authorization, proportionality, scope, and delivery; a skill cannot grant permission for external side effects.

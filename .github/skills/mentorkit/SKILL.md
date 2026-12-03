@@ -5,6 +5,8 @@ description: Apply MentorKit's Organic Driven Development workflow proportionall
 
 # MentorKit ODD
 
+Resolve shared contracts from the project `.mentorkit/` directory when present; otherwise use the global `~/.mentorkit/` installation. Keep ODD task documents local to the current project under `.mentorkit/odd/tasks/`.
+
 The canonical runtime-neutral contract is `.mentorkit/odd/CONTRACT.md`; `AGENTS.md` is the repository-level agent contract.
 
 Use ODD proportionally:
