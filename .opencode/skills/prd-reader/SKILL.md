@@ -202,12 +202,12 @@ Graph / Blast Radius
 Implementation Plan
 ```
 
-El Plan debe seguir `odd/planning/CONTRACT.md`.
+El Plan debe seguir `.mentorkit/odd/planning/CONTRACT.md`.
 
 Para trabajo SUBSTANTIAL, se persiste en:
 
 ```
-odd/planning/<feature-name>.md
+.mentorkit/odd/planning/<feature-name>.md
 ```
 
 No conviertas automáticamente el PRD en T# sin antes analizar cómo encaja en el

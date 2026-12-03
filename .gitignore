@@ -1,6 +1,6 @@
 # Python venv y artefactos de MentorKit (machine-specific, NO commitear)
-.opencode/.mentorkit/venv/
-.opencode/.mentorkit/python-path.txt
+.mentorkit/venv/
+.mentorkit/python-path.txt
 
 # Cache de skills (generado en runtime por el agente)
 .atl/

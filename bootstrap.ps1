@@ -6,7 +6,7 @@ $Tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("mentorkit-" + [guid]::NewGu
 $Zip = Join-Path $Tmp "repo.zip"
 New-Item -ItemType Directory -Path $Tmp -Force | Out-Null
 try {
-  $url = "https://github.com/$Repo/zipball/refs/heads/$Branch"
+  $url = if ($env:MENTORKIT_COMMIT) { "https://github.com/$Repo/archive/$($env:MENTORKIT_COMMIT).zip" } else { "https://github.com/$Repo/zipball/refs/heads/$Branch" }
   Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $Zip
   Expand-Archive -Path $Zip -DestinationPath $Tmp -Force
   $root = Get-ChildItem $Tmp -Directory | Where-Object {
@@ -88,10 +88,11 @@ try {
   }
   Write-Host ("Contextos seleccionados: " + ($selected -join ", "))
 
-  # Shared ODD core.
-  foreach ($d in @("odd",".mentor")) {
-    $src=Join-Path $root.FullName $d
-    if (Test-Path $src) { Copy-Item $src "." -Recurse }
+  # Shared MentorKit core: ODD, runtime capabilities, agent skills and metadata.
+  $shared=Join-Path $root.FullName ".mentorkit"
+  if (Test-Path $shared) {
+    New-Item -ItemType Directory -Path ".mentorkit" -Force | Out-Null
+    Copy-Item (Join-Path $shared "*") ".mentorkit" -Recurse -Force
   }
   $agents=Join-Path $root.FullName "AGENTS.md"
   if (Test-Path $agents) { Copy-Item $agents "." -Force }

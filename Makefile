@@ -34,8 +34,8 @@ verify:  ## Check: Python version + 5 imports (markitdown, anydoc, striprtf, gra
 	@bash .opencode/mentorkit-verify.sh
 
 clean:  ## Borrar venv y python-path.txt (fuerza install fresh)
-	@echo "  Removiendo .opencode/.mentorkit/venv/ y python-path.txt ..."
-	@rm -rf .opencode/.mentorkit/venv .opencode/.mentorkit/python-path.txt
+	@echo "  Removiendo .mentorkit/venv/ y python-path.txt ..."
+	@rm -rf .mentorkit/venv .mentorkit/python-path.txt
 	@echo "  ✓ venv eliminado. Corre 'make install' para recrear."
 
 ci:  ## Simular GitLab CI localmente (install + verify + JSON assert)
@@ -54,7 +54,7 @@ odd-task:  ## Crear documento ODD (FEATURE=<slug> REQUEST="...")
 	@bash .opencode/mentorkit-odd-task.sh "$(FEATURE)" "$(REQUEST)"
 
 odd-check:  ## Validar estructura ODD y documentos de trabajo
-	@bash -c 'test -f .opencode/skills/odd-orchestrator/SKILL.md && test -f odd/templates/task.md && test -d odd/tasks && echo "✓ ODD foundation válida"'
+	@bash -c 'test -f .opencode/skills/odd-orchestrator/SKILL.md && test -f .mentorkit/odd/templates/task.md && test -d .mentorkit/odd/tasks && echo "✓ ODD foundation válida"'
 
 archive-spec:  ## Merge un spec a openspec/system-spec.md (SPEC=<path> [DRY_RUN=1] [FORCE=1] [COMMIT=1] [FORCE_DIRTY=1])
 	@if [ -z "$(SPEC)" ]; then \

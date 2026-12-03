@@ -23,14 +23,14 @@ RUNTIMES = (
 
 class SkillRegistryTests(unittest.TestCase):
     def test_registry_contains_every_canonical_skill(self):
-        registry = (ROOT / ".mentor/skills/REGISTRY.md").read_text(encoding="utf-8")
+        registry = (ROOT / ".mentorkit/skills/REGISTRY.md").read_text(encoding="utf-8")
         for name in SKILLS:
             with self.subTest(skill=name):
-                self.assertIn(f".mentor/skills/{name}/SKILL.md", registry)
+                self.assertIn(f".mentorkit/skills/{name}/SKILL.md", registry)
 
     def test_canonical_skills_have_required_metadata_and_sections(self):
         for name in SKILLS:
-            path = ROOT / ".mentor/skills" / name / "SKILL.md"
+            path = ROOT / ".mentorkit/skills" / name / "SKILL.md"
             with self.subTest(skill=name):
                 content = path.read_text(encoding="utf-8")
                 self.assertTrue(content.startswith("---\n"))
@@ -41,14 +41,14 @@ class SkillRegistryTests(unittest.TestCase):
 
     def test_every_skill_declares_its_odd_lifecycle_activation(self):
         for name in SKILLS:
-            path = ROOT / ".mentor/skills" / name / "SKILL.md"
+            path = ROOT / ".mentorkit/skills" / name / "SKILL.md"
             content = path.read_text(encoding="utf-8")
             with self.subTest(skill=name):
                 self.assertIn("## ODD lifecycle activation", content)
                 self.assertIn("Primary phase:", content)
 
     def test_registry_defines_phase_aware_routing(self):
-        registry = (ROOT / ".mentor/skills/REGISTRY.md").read_text(encoding="utf-8")
+        registry = (ROOT / ".mentorkit/skills/REGISTRY.md").read_text(encoding="utf-8")
         for phase in ("EXPLORE / UNCERTAINTY", "PLAN / ROUTE", "IMPLEMENT", "VERIFY / REVIEW", "COMMIT"):
             with self.subTest(phase=phase):
                 self.assertIn(phase, registry)
@@ -59,7 +59,7 @@ class SkillRegistryTests(unittest.TestCase):
         self.assertIn("SMALL", registry)
 
     def test_odd_contract_and_orchestrator_define_skill_timing(self):
-        contract = (ROOT / "odd/CONTRACT.md").read_text(encoding="utf-8")
+        contract = (ROOT / ".mentorkit/odd/CONTRACT.md").read_text(encoding="utf-8")
         orchestrator = (ROOT / ".opencode/skills/odd-orchestrator/SKILL.md").read_text(encoding="utf-8")
         for content in (contract, orchestrator):
             with self.subTest(document="contract" if content == contract else "orchestrator"):
@@ -69,7 +69,7 @@ class SkillRegistryTests(unittest.TestCase):
 
     def test_runtime_mirrors_match_canonical_content(self):
         for name in SKILLS:
-            canonical = (ROOT / ".mentor/skills" / name / "SKILL.md").read_bytes()
+            canonical = (ROOT / ".mentorkit/skills" / name / "SKILL.md").read_bytes()
             for runtime in RUNTIMES:
                 with self.subTest(skill=name, runtime=runtime):
                     mirror = ROOT / runtime / name / "SKILL.md"

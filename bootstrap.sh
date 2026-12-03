@@ -41,7 +41,11 @@ command -v bash >/dev/null 2>&1 || fail "Se requiere bash."
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-TARBALL_URL="${GITHUB_CODELOAD_HOST}/${REPO}/tar.gz/refs/heads/${BRANCH}"
+if [[ -n "${MENTORKIT_COMMIT:-}" ]]; then
+    TARBALL_URL="${GITHUB_CODELOAD_HOST}/${REPO}/tar.gz/${MENTORKIT_COMMIT}"
+else
+    TARBALL_URL="${GITHUB_CODELOAD_HOST}/${REPO}/tar.gz/refs/heads/${BRANCH}"
+fi
 ARCHIVE="${TMP}/mentorkit.tar.gz"
 
 # ---------------------------------------------------------------------------
@@ -188,8 +192,10 @@ fi
 echo -e "\n  ${GREEN}Contextos seleccionados:${RESET} ${SELECTED_CONTEXTS[*]}\n"
 echo -e "  ${DIM}3/3  Instalando componentes compartidos... ${RESET}"
 
-[[ -d "$REPO_DIR/odd" ]] && cp -R "$REPO_DIR/odd" "./"
-[[ -d "$REPO_DIR/.mentor" ]] && cp -R "$REPO_DIR/.mentor" "./"
+if [[ -d "$REPO_DIR/.mentorkit" ]]; then
+    mkdir -p .mentorkit
+    cp -R "$REPO_DIR/.mentorkit/." .mentorkit/ || fail "No se pudieron copiar los artefactos compartidos de .mentorkit/."
+fi
 [[ -f "$REPO_DIR/AGENTS.md" ]] && cp "$REPO_DIR/AGENTS.md" "./"
 if has_context opencode && [[ -f "$REPO_DIR/Makefile" ]]; then cp "$REPO_DIR/Makefile" "./"; fi
 
