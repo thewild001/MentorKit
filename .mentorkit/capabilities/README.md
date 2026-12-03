@@ -55,7 +55,7 @@ Install the optional presentation dependency in an isolated virtual environment 
 python3 -m venv .venv-security-gate
 source .venv-security-gate/bin/activate
 python -m pip install -r .mentorkit/capabilities/requirements-ui.txt
-$env:PYTHONPATH = ".mentorkit"
+export PYTHONPATH=.mentorkit
 python -m capabilities.approve --help
 ```
 

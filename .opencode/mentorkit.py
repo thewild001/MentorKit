@@ -739,7 +739,7 @@ def odd_task(feature, request):
         die('uso: odd-task <feature> "<request>"')
     if any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for c in feature):
         die("feature-name solo admite letras, números, '-' y '_'")
-    path = ROOT / "odd" / "tasks" / f"{feature}.md"
+    path = ROOT / ".mentorkit" / "odd" / "tasks" / f"{feature}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         die(f"ya existe: {path}", 2)
