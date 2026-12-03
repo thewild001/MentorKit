@@ -115,6 +115,7 @@ powershell -ExecutionPolicy Bypass -File .\.opencode\mentorkit-verify.ps1   # Wi
 | `MENTORKIT_MCP_CLIENTS` | Agentes a configurar, separados por comas: `claude,codex,opencode,cursor` (por defecto, los cuatro). |
 | `MENTORKIT_SKIP_MCP=1` | Omite la instalación y la verificación de `codebase-memory-mcp`. |
 | `MENTORKIT_CBM_DIR` | Directorio del binario del MCP (por defecto `~/.local/bin`, o `%LOCALAPPDATA%\Programs\codebase-memory-mcp` en Windows). |
+| `UV_LINK_MODE` | Modo de instalación de archivos de `uv`; MentorKit usa `copy` por defecto para evitar advertencias cuando caché y entorno virtual están en sistemas de archivos distintos. Un valor definido por el usuario tiene prioridad. |
 
 <details>
 <summary><strong>Solución de problemas</strong></summary>
