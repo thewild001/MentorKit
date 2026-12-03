@@ -1,6 +1,7 @@
 """Regression tests for MentorKit's uv installation link mode."""
 import importlib.util
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,6 +12,7 @@ SPEC = importlib.util.spec_from_file_location(
     "mentorkit_installer", ROOT / ".opencode" / "mentorkit.py"
 )
 mentorkit = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = mentorkit
 SPEC.loader.exec_module(mentorkit)
 
 
