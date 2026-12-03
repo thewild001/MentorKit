@@ -65,5 +65,5 @@ L4. Code and cross-platform validation commit: `5dc1b7620689c35616516adf86113e88
 
 - Status: completed — awaiting PR review
 - Branch: `refactor/mentorkit-artifact-layout`
-- Review candidate: pending PR creation
+- Review candidate: PR #17 — https://github.com/thewild001/MentorKit/pull/17
 - Next step: review the branch diff against `main`; do not merge until the PR checks and review are accepted.
