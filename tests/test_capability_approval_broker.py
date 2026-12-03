@@ -78,8 +78,8 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        (self.root / "odd" / "tasks").mkdir(parents=True)
-        (self.root / "odd" / "tasks" / "demo.md").write_text(
+        (self.root / ".mentorkit" / "odd" / "tasks").mkdir(parents=True)
+        (self.root / ".mentorkit" / "odd" / "tasks" / "demo.md").write_text(
             "# Demo task\n\nStatus: in progress\n\n## Objective\nInspect the current repository for an approved capability operation.\n", encoding="utf-8"
         )
         catalog = self.root / ".mentorkit" / "catalog" / "capabilities"
@@ -242,7 +242,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             broker.close()
 
     def test_closed_odd_task_cannot_be_approved(self):
-        task = self.root / "odd" / "tasks" / "demo.md"
+        task = self.root / ".mentorkit" / "odd" / "tasks" / "demo.md"
         task.write_text("# Demo task\n\nStatus: complete\n\n## Objective\nInspect the current repository.\n", encoding="utf-8")
         surface = FakeApprovalSurface()
         broker = self._broker(surface)
@@ -254,7 +254,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             broker.close()
 
     def test_odd_task_without_objective_fails_closed(self):
-        task = self.root / "odd" / "tasks" / "demo.md"
+        task = self.root / ".mentorkit" / "odd" / "tasks" / "demo.md"
         task.write_text("# Demo task\n\nStatus: in progress\n", encoding="utf-8")
         surface = FakeApprovalSurface()
         broker = self._broker(surface)
