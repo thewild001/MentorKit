@@ -27,9 +27,9 @@ Define the runtime-neutral contract for reusable engineering capabilities before
 - Check internal Markdown links and inspect the final branch diff.
 
 ## Log
-- 2026-12-01: Inspected main at `4d26cb712a50c6f11e33db01b9bb94e001e63142`. No executable capability-discovery/selection subsystem matching the earlier proposed interfaces exists in the current tree. Existing skills are file-based instructions indexed by `.mentor/skills/REGISTRY.md`.
+- 2026-12-01: Inspected main at `4d26cb712a50c6f11e33db01b9bb94e001e63142`. No executable capability-discovery/selection subsystem matching the earlier proposed interfaces exists in the current tree. Existing skills are file-based instructions indexed by `.mentorkit/skills/REGISTRY.md`.
 - 2026-12-01: Created isolated branch `feat/capability-system-contract` from main.
-- 2026-12-01: Added `capabilities/CONTRACT.md` and linked it from the root README; documented that the executable engine is not yet implemented.
+- 2026-12-01: Added `.mentorkit/capabilities/CONTRACT.md` and linked it from the root README; documented that the executable engine is not yet implemented.
 - 2026-12-01: Static verification confirmed all referenced contract paths exist, README navigation/status links are present, and the contract covers separation of discovery/selection/authorization/execution, fail-closed behavior, runtime neutrality, and incremental phases. No runtime tests were applicable because this phase adds documentation only.
 
 ## Delivery

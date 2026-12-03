@@ -4,7 +4,7 @@ MentorKit usa ODD como modelo de orquestación para decidir **cuánto proceso ne
 
 ## Canonical contract
 
-La semántica runtime-neutral de ODD está definida en [`odd/CONTRACT.md`](./CONTRACT.md). Ese documento es la fuente de verdad de la metodología. Los runtimes y agentes soportados deben adaptarla sin crear variantes semánticas.
+La semántica runtime-neutral de ODD está definida en [`.mentorkit/odd/CONTRACT.md`](./CONTRACT.md). Ese documento es la fuente de verdad de la metodología. Los runtimes y agentes soportados deben adaptarla sin crear variantes semánticas.
 
 ## Principios
 
@@ -12,7 +12,7 @@ La semántica runtime-neutral de ODD está definida en [`odd/CONTRACT.md`](./CON
 2. Una solicitud explícita de implementación autoriza el cambio salvo que exista una decisión crítica que requiera aclaración.
 3. El agente explora primero y pregunta solo por decisiones que no puede resolver con seguridad.
 4. Cambios pequeños y suficientemente entendidos no necesitan un artefacto persistente.
-5. Trabajo sustancial crea `odd/tasks/<feature>.md` **antes del primer write de código**.
+5. Trabajo sustancial crea `.mentorkit/odd/tasks/<feature>.md` **antes del primer write de código**.
 6. El documento de feature es la fuente de verdad recuperable del trabajo sustancial.
 7. `TodoWrite` es estado efímero de ejecución; no sustituye el documento ODD.
 8. Cada unidad de trabajo sustancial termina con verificación y un commit atómico.
@@ -68,4 +68,4 @@ La eliminación definitiva de OpenSpec se hará solo después de validar el fluj
 
 ## Skills especializadas
 
-Las capacidades reutilizables se descubren mediante [`.mentor/skills/REGISTRY.md`](../.mentor/skills/REGISTRY.md). ODD decide cuándo usarlas; no son fases obligatorias ni cambian la clasificación SMALL/SUBSTANTIAL. Las definiciones canónicas viven en `.mentor/skills/<name>/SKILL.md` y los runtimes reciben adaptadores nativos.
+Las capacidades reutilizables se descubren mediante [`.mentorkit/skills/REGISTRY.md`](../.mentorkit/skills/REGISTRY.md). ODD decide cuándo usarlas; no son fases obligatorias ni cambian la clasificación SMALL/SUBSTANTIAL. Las definiciones canónicas viven en `.mentorkit/skills/<name>/SKILL.md` y los runtimes reciben adaptadores nativos.

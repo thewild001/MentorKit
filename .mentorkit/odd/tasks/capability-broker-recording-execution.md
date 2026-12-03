@@ -64,7 +64,7 @@ Add focused tests proving:
 
 ### S5 — Documentation and verification
 
-- Update `capabilities/CONTRACT.md`, `capabilities/README.md`, and root `README.md` to distinguish the new recording-only host integration from real execution.
+- Update `.mentorkit/capabilities/CONTRACT.md`, `.mentorkit/capabilities/README.md`, and root `README.md` to distinguish the new recording-only host integration from real execution.
 - State explicitly that no real adapter, external effect, or agent-facing execution path is enabled.
 - Update this ODD task with implementation decisions, tests, CI evidence, and commit SHA.
 - Run focused unit tests and the complete applicable test suite; run cross-platform CI on Ubuntu, macOS, and Windows.
@@ -94,7 +94,7 @@ Implementation evidence: commits `f5fa201` (broker integration), `554565a` (focu
 
 Static security review: `approve_and_record` fixes the required adapter namespace to `recording` before prompting and accepts no adapter object or mapping from the caller. The broker constructs the adapter internally. `CapabilityExecutor` preflights adapters, verifies the exact plan and scope, consumes the authorization through `DurableHMACAuthorizationVerifier`, and only then invokes the adapter. The durable verifier commits the SQLite claim before returning success; claim-store errors fail closed. The ODD approval event is appended before a grant is issued. Adapter exceptions are normalized to a generic failure without exposing exception text. MCP remains read-only: its advertised tools are discover/select/resolve, and the import-boundary test confirms the read-only runtime does not load execution authority. No real adapter or external effect is enabled.
 
-Known limitation retained: a same-user process with unrestricted shell access can create/control a pseudo-terminal; `isatty()` is not proof of human identity. The automated terminal integration test uses a TTY-like stream and does not replace the operator-run check in an independently opened real terminal. Follow `capabilities/SECURITY_GATE_MANUAL_TEST.md` for that final validation.
+Known limitation retained: a same-user process with unrestricted shell access can create/control a pseudo-terminal; `isatty()` is not proof of human identity. The automated terminal integration test uses a TTY-like stream and does not replace the operator-run check in an independently opened real terminal. Follow `.mentorkit/capabilities/SECURITY_GATE_MANUAL_TEST.md` for that final validation.
 
 ## Delivery
 

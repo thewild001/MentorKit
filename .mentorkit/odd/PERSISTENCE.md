@@ -6,7 +6,7 @@ ODD necesita recuperar trabajo sustancial sin convertir una memoria externa en a
 
 ## Sources
 
-1. **LocalFile (obligatorio):** `odd/tasks/<feature>.md`. Es la copia durable mínima y versionada por Git.
+1. **LocalFile (obligatorio):** `.mentorkit/odd/tasks/<feature>.md`. Es la copia durable mínima y versionada por Git.
 2. **Engram (opcional):** espejo del documento completo para continuidad cross-session.
 3. **Future backends:** cualquier backend adicional debe conservar el mismo contrato.
 

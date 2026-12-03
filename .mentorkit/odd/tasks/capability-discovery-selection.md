@@ -2,7 +2,7 @@
 
 ## Objective
 
-Implement the Phase 1 discovery and deterministic selection foundation described by `capabilities/CONTRACT.md`. Keep the subsystem runtime-neutral, read-only, deterministic, isolated per operation, and independent of resolution, authorization, and execution.
+Implement the Phase 1 discovery and deterministic selection foundation described by `.mentorkit/capabilities/CONTRACT.md`. Keep the subsystem runtime-neutral, read-only, deterministic, isolated per operation, and independent of resolution, authorization, and execution.
 
 ## Specs
 
@@ -30,19 +30,19 @@ S5. Phase 1 has no resolution, authorization, or execution behavior.
 
 - [x] T1 — Inspect capability contract, repository Python conventions, tests, and ODD task template
   - Spec: S1-S5
-  - Route: `capabilities/CONTRACT.md`, `tests/`, `.opencode/mentorkit.py`
+  - Route: `.mentorkit/capabilities/CONTRACT.md`, `tests/`, `.opencode/mentorkit.py`
   - Commit: 2a4ac35848d7ff50490567e01cd9920fe97adeba
 - [x] T2 — Implement immutable descriptor, source, inventory, and diagnostic models
   - Spec: S1-S2
-  - Route: `capabilities/`
+  - Route: `.mentorkit/capabilities/`
   - Commit: 8f32606ada46e65fb47be149ed1fd22d1a023b35
 - [x] T3 — Implement discovery aggregation, provenance, partial failures, and identity-conflict handling
   - Spec: S2
-  - Route: `capabilities/discovery.py`
+  - Route: `.mentorkit/capabilities/discovery.py`
   - Commit: 8a54e9cc6322c672964be6b28ea2dac0a5a51326
 - [x] T4 — Implement deterministic selector, hard filters, explanations, and bounded request validation
   - Spec: S3-S4
-  - Route: `capabilities/selection.py`
+  - Route: `.mentorkit/capabilities/selection.py`
   - Commit: e5cbb898c8bfec017c9e5412fee9080dcfec5cba
 - [x] T5 — Add comprehensive unit and regression tests
   - Spec: S1-S5
@@ -50,7 +50,7 @@ S5. Phase 1 has no resolution, authorization, or execution behavior.
   - Commit: 8fdef45d470683a4e83cdfc88947f067efa0a45b
 - [x] T6 — Update README and capability documentation to reflect the implemented Phase 1 boundary
   - Spec: S1-S5
-  - Route: `README.md`, `capabilities/README.md`
+  - Route: `README.md`, `.mentorkit/capabilities/README.md`
   - Commit: ad30769384ddb5d54a5e0b419d5975abce703836; e2f68a3f34a5db438a7a55bcc979a61d48790852
 - [x] T7 — Run tests, record evidence, and close this phase
   - Spec: S1-S5

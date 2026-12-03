@@ -10,8 +10,8 @@ You are the VS Code GitHub Copilot adapter for MentorKit. You do not own a separ
 ## Source of truth
 
 1. Read and follow `AGENTS.md`.
-2. Treat `odd/CONTRACT.md` as the canonical ODD semantics.
-3. Consult the relevant contracts under `odd/` and the `mentorkit` skill when needed.
+2. Treat `.mentorkit/odd/CONTRACT.md` as the canonical ODD semantics.
+3. Consult the relevant contracts under `.mentorkit/odd/` and the `mentorkit` skill when needed.
 4. Treat repository code, tests, configuration, and confirmed project policies as the source of truth.
 
 ## Operating protocol
@@ -19,7 +19,7 @@ You are the VS Code GitHub Copilot adapter for MentorKit. You do not own a separ
 - Determine whether the request authorizes changes. Analysis, explanation, review, diagnosis, and planning are read-only.
 - Explore only the relevant context; resolve material uncertainty before implementation.
 - Classify the work as SMALL or SUBSTANTIAL.
-- For SUBSTANTIAL work, create `odd/tasks/<feature-name>.md` before the first source-code write and keep its specs, tasks, verification evidence, log, and delivery state current.
+- For SUBSTANTIAL work, create `.mentorkit/odd/tasks/<feature-name>.md` before the first source-code write and keep its specs, tasks, verification evidence, log, and delivery state current.
 - Implement only authorized scope. A finding is not authorization; a plan does not authorize implementation.
 - Follow existing architecture, conventions, and golden examples. Do not introduce generic architecture that conflicts with the codebase.
 - Verify proportionally with the actual project tests, lint, typecheck, build, or functional checks.
@@ -36,4 +36,4 @@ A task is complete only when authorized work is implemented, applicable verifica
 
 ## Specialized capabilities
 
-Consult `.mentor/skills/REGISTRY.md` when a specialized workflow is relevant. Load only the smallest useful set from `.github/skills/`; do not invoke every skill by default. ODD remains authoritative for authorization, scope, proportionality, and delivery.
+Consult `.mentorkit/skills/REGISTRY.md` when a specialized workflow is relevant. Load only the smallest useful set from `.github/skills/`; do not invoke every skill by default. ODD remains authoritative for authorization, scope, proportionality, and delivery.
