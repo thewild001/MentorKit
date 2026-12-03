@@ -9,8 +9,9 @@ from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+RUNTIME_CAPABILITIES = ROOT / ".mentorkit" / "capabilities" / "runtime"
+if str(RUNTIME_CAPABILITIES) not in sys.path:
+    sys.path.insert(0, str(RUNTIME_CAPABILITIES))
 
 from capabilities.approval import (
     ApprovalRequest, ApprovalScopeItem, InputDisclosure,
@@ -30,7 +31,7 @@ class ApprovalCLITests(unittest.TestCase):
         self.request = ApprovalRequest(
             schema_version=1,
             request_id="req-123",
-            odd_reference="odd/tasks/example.md#T4",
+            odd_reference=".mentorkit/odd/tasks/example.md#T4",
             principal="local-user",
             policy_version="policy-v1",
             expires_at=4_000_000_000,
@@ -172,12 +173,12 @@ class ApprovalCLITests(unittest.TestCase):
         from dataclasses import replace
 
         malicious = replace(
-            self.request, odd_reference="odd/tasks/example.md\nDO NOT APPROVE"
+            self.request, odd_reference=".mentorkit/odd/tasks/example.md\nDO NOT APPROVE"
         )
         stdout = TTYStringIO()
         CLIApprovalSurface(stdin=TTYStringIO("no\n"), stdout=stdout).request_approval(malicious)
         rendered = stdout.getvalue()
-        self.assertIn("odd/tasks/example.md DO NOT APPROVE", rendered)
+        self.assertIn(".mentorkit/odd/tasks/example.md DO NOT APPROVE", rendered)
         self.assertNotIn("example.mdDO NOT", rendered)
 
     def test_cli_has_no_confirmation_flag(self):

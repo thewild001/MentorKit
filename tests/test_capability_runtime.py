@@ -10,8 +10,9 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+RUNTIME_CAPABILITIES = ROOT / ".mentorkit" / "capabilities" / "runtime"
+if str(RUNTIME_CAPABILITIES) not in sys.path:
+    sys.path.insert(0, str(RUNTIME_CAPABILITIES))
 
 from capabilities import (
     CapabilityMCPServer,
@@ -87,7 +88,7 @@ class OpenCodeInstallerConfigurationTests(unittest.TestCase):
                 "type": "local",
                 "command": ["python", "capabilities_mcp.py"],
                 "environment": {
-                    "MENTORKIT_CAPABILITY_CATALOG": ".mentor/capabilities",
+                    "MENTORKIT_CAPABILITY_CATALOG": ".mentorkit/capabilities/catalog",
                     "MENTORKIT_CAPABILITY_ENTRYPOINTS": "{}",
                 },
                 "enabled": True,
@@ -151,7 +152,9 @@ class DirectoryCapabilitySourceTests(unittest.TestCase):
 class OpenCodeCapabilityBridgeTests(unittest.TestCase):
     def test_read_only_runtime_import_does_not_load_execution_authority(self):
         script = (
-            "import sys; import capabilities.runtime; "
+            "import sys; from pathlib import Path; "
+            "sys.path.insert(0, str((Path.cwd() / '.mentorkit' / 'capabilities' / 'runtime').resolve())); "
+            "import capabilities.runtime; "
             "assert 'capabilities.execution' not in sys.modules; "
             "assert 'capabilities.lifecycle' not in sys.modules; "
             "assert 'capabilities.evidence' not in sys.modules; "

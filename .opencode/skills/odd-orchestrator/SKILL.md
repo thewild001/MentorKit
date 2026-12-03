@@ -13,7 +13,7 @@ metadata:
 
 # ODD Orchestrator — OpenCode Adapter
 
-The runtime-neutral ODD semantics live in `odd/CONTRACT.md`. PRD-driven planning semantics live in `odd/planning/CONTRACT.md`.
+The runtime-neutral ODD semantics live in `.mentorkit/odd/CONTRACT.md`. PRD-driven planning semantics live in `.mentorkit/odd/planning/CONTRACT.md`.
 
 This skill adapts those runtime-neutral contracts to OpenCode and must not redefine them.
 
@@ -79,7 +79,7 @@ Antes de implementar:
 Constitución preferida:
 
 ```
-.mentor/constitution.md
+.mentorkit/constitution.md
 ```
 
 Compatibilidad legacy:
@@ -143,12 +143,12 @@ codebase-graph
 Implementation Plan
 ```
 
-The plan must follow `odd/planning/CONTRACT.md`.
+The plan must follow `.mentorkit/odd/planning/CONTRACT.md`.
 
 Persist the plan for SUBSTANTIAL work when it is material or explicitly requested:
 
 ```
-odd/planning/<feature-name>.md
+.mentorkit/odd/planning/<feature-name>.md
 ```
 
 The plan must be reviewable before implementation.
@@ -166,7 +166,7 @@ A PRD is optional enrichment, never a prerequisite for planning or implementatio
 Para SUBSTANTIAL crea **antes del primer source write**:
 
 ```
-odd/tasks/<feature-name>.md
+.mentorkit/odd/tasks/<feature-name>.md
 ```
 
 El feature document contiene:
@@ -250,7 +250,7 @@ El cierre no implica merge automático.
 
 ## Phase-aware skill routing
 
-Use `.mentor/skills/REGISTRY.md` as the canonical phase matrix. Do not load all six skills at task start. Select a skill only when its activation condition is met, and invoke it at the phase below:
+Use `.mentorkit/skills/REGISTRY.md` as the canonical phase matrix. Do not load all six skills at task start. Select a skill only when its activation condition is met, and invoke it at the phase below:
 
 - **EXPLORE / UNCERTAINTY — `skill-improver`:** only for an explicit skill audit or authorized skill-quality work; audit is read-only.
 - **PLAN / ROUTE — `skill-registry`:** consult the index when a specialist capability may materially help. Load the full skill only for ambiguous routing, overlap, runtime availability, or catalog maintenance.

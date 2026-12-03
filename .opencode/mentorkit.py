@@ -9,12 +9,12 @@ import argparse, json, os, platform, shutil, subprocess, sys, tempfile, urllib.r
 from pathlib import Path
 
 REPO = "thewild001/MentorKit"
-BRANCH = os.environ.get("MENTORKIT_BRANCH", "main")
+BRANCH = os.environ.get("MENTORKIT_COMMIT", os.environ.get("MENTORKIT_BRANCH", "main"))
 PYTHON_VERSION = "3.12"
 PYTHON_PATCH = "3.12.13"
 ROOT = Path.cwd()
 OPENCODE = ROOT / ".opencode"
-RUNTIME = OPENCODE / ".mentorkit"
+RUNTIME = ROOT / ".mentorkit"
 VENV = RUNTIME / "venv"
 LOCK = OPENCODE / "requirements.lock"
 RAW = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/"
@@ -30,25 +30,31 @@ REQUIRED = [
     ".opencode/agents/MentorKit5.0.md",
     ".opencode/mentorkit.py",
     ".opencode/capabilities_mcp.py",
-    "capabilities/__init__.py",
-    "capabilities/catalog.py",
-    "capabilities/discovery.py",
-    "capabilities/evidence.py",
-    "capabilities/execution.py",
-    "capabilities/lifecycle.py",
-    "capabilities/mcp.py",
-    "capabilities/models.py",
-    "capabilities/resolution.py",
-    "capabilities/runtime.py",
-    "capabilities/selection.py",
+    ".mentorkit/capabilities/runtime/capabilities/__init__.py",
+    ".mentorkit/capabilities/runtime/capabilities/approval.py",
+    ".mentorkit/capabilities/runtime/capabilities/approval_cli.py",
+    ".mentorkit/capabilities/runtime/capabilities/approval_store.py",
+    ".mentorkit/capabilities/runtime/capabilities/approve.py",
+    ".mentorkit/capabilities/runtime/capabilities/broker.py",
+    ".mentorkit/capabilities/runtime/capabilities/catalog.py",
+    ".mentorkit/capabilities/runtime/capabilities/discovery.py",
+    ".mentorkit/capabilities/runtime/capabilities/evidence.py",
+    ".mentorkit/capabilities/runtime/capabilities/execution.py",
+    ".mentorkit/capabilities/runtime/capabilities/lifecycle.py",
+    ".mentorkit/capabilities/runtime/capabilities/mcp.py",
+    ".mentorkit/capabilities/runtime/capabilities/models.py",
+    ".mentorkit/capabilities/runtime/capabilities/replay.py",
+    ".mentorkit/capabilities/runtime/capabilities/resolution.py",
+    ".mentorkit/capabilities/runtime/capabilities/runtime.py",
+    ".mentorkit/capabilities/runtime/capabilities/selection.py",
     ".opencode/prd_extract.py",
     ".opencode/mentorkit-odd-task.sh",
     ".opencode/mentorkit-verify.sh",
     ".opencode/requirements.in",
     ".opencode/requirements.lock",
-    "odd/CONTRACT.md",
-    "odd/planning/CONTRACT.md",
-    "odd/planning/templates/implementation-plan.md",
+    ".mentorkit/odd/CONTRACT.md",
+    ".mentorkit/odd/planning/CONTRACT.md",
+    ".mentorkit/odd/planning/templates/implementation-plan.md",
 ]
 
 def log(msg): print(msg, flush=True)
@@ -471,7 +477,7 @@ def configure_capabilities_mcp():
     if not py or not script.is_file():
         log("  x MentorKit capabilities MCP: Python o entrypoint no disponible")
         return 1
-    catalog = ROOT / ".mentor" / "capabilities"
+    catalog = ROOT / ".mentorkit" / "capabilities" / "catalog"
     catalog.mkdir(parents=True, exist_ok=True)
     entry = {
         "type": "local",
@@ -725,7 +731,7 @@ def odd_task(feature, request):
         die('uso: odd-task <feature> "<request>"')
     if any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for c in feature):
         die("feature-name solo admite letras, números, '-' y '_'")
-    path = ROOT / "odd" / "tasks" / f"{feature}.md"
+    path = ROOT / ".mentorkit" / "odd" / "tasks" / f"{feature}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         die(f"ya existe: {path}", 2)

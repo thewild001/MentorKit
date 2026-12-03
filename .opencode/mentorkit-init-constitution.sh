@@ -226,7 +226,7 @@ find_result = subprocess.run(
     ['find', str(repo_root), '-maxdepth', '3', '-type', 'f',
      '(', '-name', '*.sh', '-o', '-name', 'Makefile', '-o', '-name', 'bootstrap.sh', ')',
      '-not', '-path', '*/.git/*',
-     '-not', '-path', '*/.opencode/.mentorkit/*',
+     '-not', '-path', '*/.mentorkit/venv/*',
      '-not', '-path', '*/node_modules/*',
      '-not', '-path', '*/venv/*',
      '-not', '-path', '*/__pycache__/*',
@@ -598,7 +598,7 @@ def build_stack_section():
         lines.append("")
     else:
         lines.append("<!-- Architecture omitida: graphify-out/graph.json no disponible. "
-                     "Construye el grafo con `.opencode/.mentorkit/venv/bin/graphify . "
+                     "Construye el grafo con `.mentorkit/venv/bin/graphify . "
                      "--no-viz --quiet` y vuelve a correr init-constitution. -->")
         lines.append("")
 

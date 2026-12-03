@@ -18,7 +18,7 @@ Usa esta capacidad para trabajo SUBSTANTIAL con tareas T# o cuando el usuario so
 - No reescribas historia compartida ni fuerces pushes sin autorización explícita.
 
 ## Workflow
-1. Lee el documento `odd/tasks/<feature>.md` y selecciona el T# activo.
+1. Lee el documento `.mentorkit/odd/tasks/<feature>.md` y selecciona el T# activo.
 2. Comprueba `git status`, diff staged/unstaged y archivos afectados.
 3. Confirma que el cambio implementa los S# referenciados y no incluye scope creep.
 4. Ejecuta pruebas, lint, typecheck o build aplicables; conserva resultados.

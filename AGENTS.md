@@ -1,16 +1,16 @@
 # MentorKit — Agent Contract
 
-MentorKit is an agentic software-engineering workflow built on top of AI coding agents. Its orchestration model is Organic Driven Development (ODD). The runtime-neutral ODD semantics are defined in `odd/CONTRACT.md`.
+MentorKit is an agentic software-engineering workflow built on top of AI coding agents. Its orchestration model is Organic Driven Development (ODD). The runtime-neutral ODD semantics are defined in `.mentorkit/odd/CONTRACT.md`.
 
 ## Core rule
 
-Read `odd/CONTRACT.md` as the canonical ODD contract. Use ODD proportionally to the requested change:
+Read `.mentorkit/odd/CONTRACT.md` as the canonical ODD contract. Use ODD proportionally to the requested change:
 
 1. AUTHORIZE — determine what the user explicitly authorized.
 2. EXPLORE — inspect only the context needed to act safely.
 3. UNCERTAINTY — resolve material ambiguity; do not invent requirements.
 4. CLASSIFY — SMALL or SUBSTANTIAL.
-5. TRACK — for SUBSTANTIAL work, maintain `odd/tasks/<feature>.md`.
+5. TRACK — for SUBSTANTIAL work, maintain `.mentorkit/odd/tasks/<feature>.md`.
 6. IMPLEMENT — execute the authorized work.
 7. VERIFY — validate behavior and regressions.
 8. COMMIT — create a reviewable work-unit commit when appropriate.
@@ -20,7 +20,7 @@ A finding is not authorization. Do not expand scope without authorization.
 
 ## Codebase knowledge
 
-Before material planning or implementation, use `odd/knowledge/CONTRACT.md`. Prefer `codebase-memory-mcp`, then Graphify, then direct fingerprinting/inspection. The existing `codebase-graph` capability must remain part of MentorKit's understanding layer; enhanced providers accelerate analysis but never replace repository inspection or become sources of authorization.
+Before material planning or implementation, use `.mentorkit/odd/knowledge/CONTRACT.md`. Prefer `codebase-memory-mcp`, then Graphify, then direct fingerprinting/inspection. The existing `codebase-graph` capability must remain part of MentorKit's understanding layer; enhanced providers accelerate analysis but never replace repository inspection or become sources of authorization.
 
 ## PRD-driven work
 
@@ -66,14 +66,14 @@ S#/T#
 Implementation
 ```
 
-Read `odd/planning/CONTRACT.md` for the runtime-neutral planning semantics.
+Read `.mentorkit/odd/planning/CONTRACT.md` for the runtime-neutral planning semantics.
 
 The Implementation Plan describes how the requested intent fits the repository. It does not authorize implementation by itself.
 
 ## SMALL vs SUBSTANTIAL
 
 - SMALL: localized, low-risk change with no meaningful architectural or cross-cutting impact. Do not manufacture planning ceremony.
-- SUBSTANTIAL: feature, migration, architectural change, cross-cutting refactor, risky behavior change, or work spanning multiple meaningful units. Persist the feature document in `odd/tasks/<feature>.md`.
+- SUBSTANTIAL: feature, migration, architectural change, cross-cutting refactor, risky behavior change, or work spanning multiple meaningful units. Persist the feature document in `.mentorkit/odd/tasks/<feature>.md`.
 
 ## Durable state
 
@@ -87,9 +87,9 @@ Follow the repository's actual build, test, lint, typecheck, and deployment comm
 
 ## Compatibility contract
 
-`odd/CONTRACT.md` is the canonical runtime-neutral methodology. This file is the repository-level agent contract that points runtimes to that methodology and states the minimum integration rules. It is intentionally agent-neutral. Cursor, Codex, Claude Code, and OpenCode should consume this contract directly or through their native compatibility mechanisms. Do not create a competing workflow with different semantics in an agent-specific file.
+`.mentorkit/odd/CONTRACT.md` is the canonical runtime-neutral methodology. This file is the repository-level agent contract that points runtimes to that methodology and states the minimum integration rules. It is intentionally agent-neutral. Cursor, Codex, Claude Code, and OpenCode should consume this contract directly or through their native compatibility mechanisms. Do not create a competing workflow with different semantics in an agent-specific file.
 
-Agent-specific files are adapters; ODD semantics live in this contract and `odd/`.
+Agent-specific files are adapters; ODD semantics live in this contract and `.mentorkit/odd/`.
 
 ## Agent-specific integration
 
@@ -100,8 +100,8 @@ Agent-specific files are adapters; ODD semantics live in this contract and `odd/
 
 ## Skill discovery and routing
 
-Specialized capabilities are indexed in `.mentor/skills/REGISTRY.md`. Consult that registry when a task has a relevant specialized workflow or when creating, improving, or routing skills. Load only the skills needed for the current task; do not turn the catalog into mandatory ceremony.
+Specialized capabilities are indexed in `.mentorkit/skills/REGISTRY.md`. Consult that registry when a task has a relevant specialized workflow or when creating, improving, or routing skills. Load only the skills needed for the current task; do not turn the catalog into mandatory ceremony.
 
-The canonical skill definitions live in `.mentor/skills/<name>/SKILL.md`. Runtime-native copies are distributed under `.agents/skills/`, `.claude/skills/`, `.opencode/skills/`, `.cursor/skills/`, and `.github/skills/`. Update canonical files first and keep adapters synchronized.
+The canonical skill definitions live in `.mentorkit/skills/<name>/SKILL.md`. Runtime-native copies are distributed under `.agents/skills/`, `.claude/skills/`, `.opencode/skills/`, `.cursor/skills/`, and `.github/skills/`. Update canonical files first and keep adapters synchronized.
 
-Use the phase-aware activation matrix in `.mentor/skills/REGISTRY.md`: `skill-improver` for requested skill audits during exploration; `skill-registry` as a lightweight route lookup in PLAN/ROUTE (full skill only for ambiguity or catalog maintenance); `chained-pr` after decomposition when dependent reviewable slices justify it; `skill-creator` for an authorized reusable capability gap; `cognitive-doc-design` when in-scope technical documentation is produced/changed and during its review; and `work-unit-commits` after verification of a completed SUBSTANTIAL T#. This is conditional routing, not a checklist. ODD retains authority over authorization, scope, SMALL/SUBSTANTIAL classification, persistence, verification, and delivery.
+Use the phase-aware activation matrix in `.mentorkit/skills/REGISTRY.md`: `skill-improver` for requested skill audits during exploration; `skill-registry` as a lightweight route lookup in PLAN/ROUTE (full skill only for ambiguity or catalog maintenance); `chained-pr` after decomposition when dependent reviewable slices justify it; `skill-creator` for an authorized reusable capability gap; `cognitive-doc-design` when in-scope technical documentation is produced/changed and during its review; and `work-unit-commits` after verification of a completed SUBSTANTIAL T#. This is conditional routing, not a checklist. ODD retains authority over authorization, scope, SMALL/SUBSTANTIAL classification, persistence, verification, and delivery.

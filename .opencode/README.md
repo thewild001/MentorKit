@@ -2,7 +2,7 @@
 
 Esta carpeta contiene la integración de MentorKit con OpenCode: runtime, instaladores, agentes y skills. MentorKit es un **orquestador de desarrollo** que aplica Organic-Driven Development (ODD) y adapta el flujo al alcance del cambio y al contexto real del repositorio.
 
-La metodología ODD y la planificación son agnósticas del agente. Sus contratos canónicos viven en `odd/` y `AGENTS.md`.
+La metodología ODD y la planificación son agnósticas del agente. Sus contratos canónicos viven en `.mentorkit/odd/` y `AGENTS.md`.
 
 ## Instalación y bienvenida
 
@@ -25,7 +25,7 @@ SMALL no debe recibir la misma ceremonia que una migración o feature transversa
 MentorKit puede partir de una solicitud directa del usuario o de una solicitud acompañada de un PRD. La presencia de un PRD no determina la complejidad ni obliga a crear un plan persistente.
 
 - **SMALL:** explorar, implementar y verificar de forma proporcional.
-- **SUBSTANTIAL:** crear el documento de feature ODD en `odd/tasks/`; elaborar un Implementation Plan cuando la complejidad o el usuario lo justifiquen.
+- **SUBSTANTIAL:** crear el documento de feature ODD en `.mentorkit/odd/tasks/`; elaborar un Implementation Plan cuando la complejidad o el usuario lo justifiquen.
 - Si existe un PRD, se usa como fuente adicional de requisitos; si no existe, la solicitud y el conocimiento del codebase son suficientes para comenzar.
 
 Cuando se proporciona un PRD, el flujo de análisis puede ser:
@@ -48,7 +48,7 @@ Implementation Plan (cuando corresponda)
 Documento de feature ODD / ejecución
 ```
 
-La planificación no constituye autorización para implementar. Consulta `odd/CONTRACT.md` y `odd/planning/CONTRACT.md`.
+La planificación no constituye autorización para implementar. Consulta `.mentorkit/odd/CONTRACT.md` y `.mentorkit/odd/planning/CONTRACT.md`.
 
 ## Codebase Knowledge
 
@@ -56,7 +56,7 @@ La comprensión del repositorio sigue siendo una capacidad central de MentorKit:
 
 `codebase-memory-mcp` → **Graphify** → **Fingerprinting / inspección directa**.
 
-El repositorio es la fuente de verdad. Los sistemas de conocimiento aceleran la exploración, pero no sustituyen el estado observado ni la evidencia directa. Consulta `odd/knowledge/CONTRACT.md`.
+El repositorio es la fuente de verdad. Los sistemas de conocimiento aceleran la exploración, pero no sustituyen el estado observado ni la evidencia directa. Consulta `.mentorkit/odd/knowledge/CONTRACT.md`.
 
 ## Skills
 
@@ -87,8 +87,8 @@ La extracción es independiente de la interpretación: `prd-reader` no debe cont
 Para trabajo SUBSTANTIAL:
 
 ```
-odd/tasks/<feature-name>.md
-odd/planning/<feature-name>.md   # cuando se justifique o se solicite
+.mentorkit/odd/tasks/<feature-name>.md
+.mentorkit/odd/planning/<feature-name>.md   # cuando se justifique o se solicite
 ```
 
 El Implementation Plan describe la ruta técnica y arquitectónica. El documento de feature ODD representa el estado durable de ejecución.
@@ -108,7 +108,7 @@ Pi reutiliza el skill portable existente; VS Code Copilot dispone de instruccion
 
 - Python 3.12 mediante `uv`;
 - dependencias bloqueadas en `requirements.lock`;
-- runtime aislado en `.opencode/.mentorkit/`;
+- runtime aislado en `.mentorkit/venv/`;
 - instaladores POSIX y PowerShell;
 - CI de smoke tests para Linux, macOS y Windows.
 
@@ -116,7 +116,7 @@ Pi reutiliza el skill portable existente; VS Code Copilot dispone de instruccion
 
 ```
 AGENTS.md
-odd/CONTRACT.md
-odd/knowledge/CONTRACT.md
-odd/planning/CONTRACT.md
+.mentorkit/odd/CONTRACT.md
+.mentorkit/odd/knowledge/CONTRACT.md
+.mentorkit/odd/planning/CONTRACT.md
 ```
