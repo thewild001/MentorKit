@@ -626,7 +626,17 @@ def verify_mcp():
 def install_deps(uv, py):
     if not LOCK.is_file():
         die(f"no existe {LOCK}")
-    run([str(uv), "pip", "install", "--python", str(py), "-r", str(LOCK)])
+    # The uv cache may live on a different filesystem from the project venv.
+    # Copy mode avoids noisy hardlink warnings and works consistently across
+    # filesystems; an explicit user setting always takes precedence.
+    install_env = os.environ.copy()
+    install_env.setdefault("UV_LINK_MODE", "copy")
+    subprocess.run(
+        [str(uv), "pip", "install", "--python", str(py), "-r", str(LOCK)],
+        check=True,
+        text=True,
+        env=install_env,
+    )
     RUNTIME.mkdir(parents=True, exist_ok=True)
     (RUNTIME / "python-path.txt").write_text(str(py), encoding="utf-8")
 
