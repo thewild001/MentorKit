@@ -361,7 +361,7 @@ La integración se incorporó a `main` mediante el [PR #16](https://github.com/t
 
 El sistema de capacidades define cómo MentorKit descubre, selecciona, resuelve y autoriza capacidades reutilizables de forma agnóstica al runtime. Es una capa subordinada a ODD, no un segundo orquestador.
 
-MentorKit diferencia tres clases de artefactos: **runtime capabilities**, implementadas en `.mentorkit/capabilities/runtime/`; **capability descriptors**, declarados por proyecto en `.mentorkit/capabilities/catalog/`; y **agent skills**, instrucciones reutilizables en `.mentorkit/skills/`. Las skills no se importan automáticamente al catálogo y los descriptores no contienen código ejecutable ni autorizan por sí solos una operación. Consulta [la estructura canónica](.mentorkit/README.md).
+MentorKit diferencia tres clases de artefactos: **runtime capabilities**, implementadas como paquete Python en `.mentorkit/capabilities/runtime/capabilities/` (con contratos, documentación y threat model en el directorio `runtime/`); **capability descriptors**, declarados por proyecto en `.mentorkit/capabilities/catalog/`; y **agent skills**, instrucciones reutilizables en `.mentorkit/skills/`. Las skills no se importan automáticamente al catálogo y los descriptores no contienen código ejecutable ni autorizan por sí solos una operación. Consulta [la estructura canónica](.mentorkit/README.md).
 
 **Estado actual:**
 - Fases 1–6: contratos, discovery, selección, resolución, primitivas host-side de ejecución, lifecycle, evidencia y ranking determinista.
@@ -494,8 +494,11 @@ MentorKit/
 │   │   ├── catalog/              # descriptores JSON declarativos
 │   │   └── runtime/
 │   │       ├── capabilities/     # paquete Python importable del motor
-│   │       ├── requirements-ui.txt
-│   │       └── documentación Security Gate
+│   │       ├── CONTRACT.md
+│   │       ├── README.md
+│   │       ├── AUTHORIZATION-THREAT-MODEL.md
+│   │       ├── SECURITY_GATE_MANUAL_TEST.md
+│   │       └── requirements-ui.txt
 │   ├── skills/                   # catálogo canónico de skills
 │   ├── constitution.template.md
 │   └── install.json             # generado por el instalador
