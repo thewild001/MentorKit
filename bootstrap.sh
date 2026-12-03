@@ -157,11 +157,14 @@ if [[ "$(locale charmap 2>/dev/null || true)" == "UTF-8" ]]; then MENU_POINTER="
 select_contexts() {
     local raw="${MENTORKIT_CONTEXTS:-}" i cursor=0 key rest marker checked token normalized
     if [[ -n "$raw" ]]; then
-        raw="${raw// /}"; raw="${raw//;/,}"; SELECTED_CONTEXTS=()
+        raw="${raw// /}"; raw="${raw//;/,}"
+        raw="$(printf '%s' "$raw" | tr '[:upper:]' '[:lower:]')"
+        SELECTED_CONTEXTS=()
         if [[ "$raw" == all || "$raw" == a || "$raw" == '*' ]]; then SELECTED_CONTEXTS=("${CONTEXTS[@]}"); return; fi
         IFS=',' read -ra tokens <<< "$raw"
         for token in "${tokens[@]}"; do
-            case "${token,,}" in
+            token="$(printf '%s' "$token" | tr '[:upper:]' '[:lower:]')"
+            case "$token" in
                 1|claude|claude-code) normalized=claude ;; 2|opencode|open-code) normalized=opencode ;;
                 3|codex) normalized=codex ;; 4|cursor) normalized=cursor ;; 5|pi) normalized=pi ;;
                 6|vscode|vs-code|copilot) normalized=vscode ;; *) fail "Contexto no válido: '$token'." ;;
@@ -195,7 +198,11 @@ has_context() { [[ " ${SELECTED_CONTEXTS[*]} " == *" $1 "* ]]; }
 
 select_scope() {
     local cursor=0 key rest raw="${MENTORKIT_SCOPE:-}"
-    if [[ -n "$raw" ]]; then case "${raw,,}" in global|user) INSTALL_SCOPE=global ;; project|local) INSTALL_SCOPE=project ;; *) fail "MENTORKIT_SCOPE debe ser global o project." ;; esac; return; fi
+    if [[ -n "$raw" ]]; then
+        raw="$(printf '%s' "$raw" | tr '[:upper:]' '[:lower:]')"
+        case "$raw" in global|user) INSTALL_SCOPE=global ;; project|local) INSTALL_SCOPE=project ;; *) fail "MENTORKIT_SCOPE debe ser global o project." ;; esac
+        return
+    fi
     if [[ ! -t 0 || ! -t 1 ]]; then INSTALL_SCOPE=global; return; fi
     while true; do
         printf '\033[2J\033[H\n  \033[1;36mMENTORKIT\033[0m  /  INSTALACIÓN\n  \033[2mElige el alcance de la instalación.\033[0m\n\n'
