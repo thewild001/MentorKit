@@ -10,8 +10,9 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+for import_root in (ROOT / ".mentorkit", ROOT):
+    if str(import_root) not in sys.path:
+        sys.path.insert(0, str(import_root))
 
 from capabilities import (
     CapabilityMCPServer,
@@ -87,7 +88,7 @@ class OpenCodeInstallerConfigurationTests(unittest.TestCase):
                 "type": "local",
                 "command": ["python", "capabilities_mcp.py"],
                 "environment": {
-                    "MENTORKIT_CAPABILITY_CATALOG": ".mentor/capabilities",
+                    "MENTORKIT_CAPABILITY_CATALOG": ".mentorkit/catalog/capabilities",
                     "MENTORKIT_CAPABILITY_ENTRYPOINTS": "{}",
                 },
                 "enabled": True,

@@ -34,7 +34,7 @@ La clasificación y la decisión de persistencia pertenecen a `odd-orchestrator`
 Lee:
 
 ```
-.mentor/constitution.md
+.mentorkit/constitution.md
 ```
 
 Compatibilidad legacy:
@@ -50,7 +50,7 @@ testing, convenciones y restricciones. No la uses como motor del workflow.
 
 Antes de escribir código:
 
-1. Carga `codebase-graph` y construye/reutiliza el Codebase Knowledge Snapshot según `odd/knowledge/CONTRACT.md`.
+1. Carga `codebase-graph` y construye/reutiliza el Codebase Knowledge Snapshot según `.mentorkit/odd/knowledge/CONTRACT.md`.
 2. Carga `codebase-graph` si está disponible.
 2. Identifica el punto de entrada.
 3. Encuentra una plantilla de oro.
@@ -86,7 +86,7 @@ El PRD no se transforma directamente en tareas.
 Primero genera un **Implementation Plan** siguiendo:
 
 ```
-odd/planning/CONTRACT.md
+.mentorkit/odd/planning/CONTRACT.md
 ```
 
 El plan debe combinar:
@@ -100,12 +100,12 @@ El plan debe combinar:
 - estrategia de verificación;
 - riesgos y decisiones abiertas.
 
-Para trabajo SUBSTANTIAL persiste `odd/planning/<feature-name>.md` cuando el plan sea material o explícitamente solicitado.
+Para trabajo SUBSTANTIAL persiste `.mentorkit/odd/planning/<feature-name>.md` cuando el plan sea material o explícitamente solicitado.
 
 Después usa el plan para alimentar `spec-writer` y producir S#/T# en:
 
 ```
-odd/tasks/<feature-name>.md
+.mentorkit/odd/tasks/<feature-name>.md
 ```
 
 ### SMALL
@@ -125,7 +125,7 @@ Implement → Verify → Commit → Close
 El documento ODD es obligatorio antes del primer source write:
 
 ```
-odd/tasks/<feature-name>.md
+.mentorkit/odd/tasks/<feature-name>.md
 ```
 
 Planifica por T# y referencia los S# correspondientes.

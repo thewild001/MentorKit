@@ -89,7 +89,7 @@ try {
   Write-Host ("Contextos seleccionados: " + ($selected -join ", "))
 
   # Shared ODD core.
-  foreach ($d in @("odd",".mentor")) {
+  foreach ($d in @(".mentorkit")) {
     $src=Join-Path $root.FullName $d
     if (Test-Path $src) { Copy-Item $src "." -Recurse }
   }
@@ -136,7 +136,7 @@ try {
     }
   }
 
-  New-Item -ItemType Directory -Path ".mentorkit" -Force | Out-Null
+  New-Item -ItemType Directory -Path ".mentorkit/catalog/capabilities" -Force | Out-Null
   @{ contexts=$selected; branch=$Branch } | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 ".mentorkit/install.json"
 
   # Only supported MCP clients selected by the user are configured.

@@ -5,6 +5,12 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+
+# The shared runtime package is installed under the project-level hidden core.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MENTORKIT_CORE = PROJECT_ROOT / ".mentorkit"
+if str(MENTORKIT_CORE) not in sys.path:
+    sys.path.insert(0, str(MENTORKIT_CORE))
 import sys
 
 

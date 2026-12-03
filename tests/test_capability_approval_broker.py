@@ -81,7 +81,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
         (self.root / "odd" / "tasks" / "demo.md").write_text(
             "# Demo task\n\nStatus: in progress\n\n## Objective\nInspect the current repository for an approved capability operation.\n", encoding="utf-8"
         )
-        catalog = self.root / ".mentor" / "capabilities"
+        catalog = self.root / ".mentorkit" / "catalog" / "capabilities"
         catalog.mkdir(parents=True)
         descriptor = {
             "id": "demo:inspect",
@@ -119,7 +119,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
 
     def _command(self):
         return ApprovalCommand(
-            "demo:inspect", "odd/tasks/demo.md",
+            "demo:inspect", ".mentorkit/odd/tasks/demo.md",
             {"demo:inspect": {"query": "inspect current repository"}},
         )
 
@@ -220,7 +220,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
     def test_odd_reference_cannot_escape_task_directory(self):
         broker = self._broker(FakeApprovalSurface())
         try:
-            command = ApprovalCommand("demo:inspect", "odd/tasks/../../README.md", {})
+            command = ApprovalCommand("demo:inspect", ".mentorkit/odd/tasks/../../README.md", {})
             with self.assertRaises(ValueError):
                 broker.approve(command)
         finally:
@@ -269,7 +269,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
         broker = self._broker(surface)
         try:
             with self.assertRaisesRegex(ValueError, "absent or ambiguous"):
-                broker.approve(ApprovalCommand("demo:missing", "odd/tasks/demo.md", {}))
+                broker.approve(ApprovalCommand("demo:missing", ".mentorkit/odd/tasks/demo.md", {}))
             self.assertIsNone(surface.request)
         finally:
             broker.close()

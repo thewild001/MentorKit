@@ -54,7 +54,7 @@ odd-task:  ## Crear documento ODD (FEATURE=<slug> REQUEST="...")
 	@bash .opencode/mentorkit-odd-task.sh "$(FEATURE)" "$(REQUEST)"
 
 odd-check:  ## Validar estructura ODD y documentos de trabajo
-	@bash -c 'test -f .opencode/skills/odd-orchestrator/SKILL.md && test -f odd/templates/task.md && test -d odd/tasks && echo "✓ ODD foundation válida"'
+	@bash -c 'test -f .opencode/skills/odd-orchestrator/SKILL.md && test -f .mentorkit/odd/templates/task.md && test -d .mentorkit/odd/tasks && echo "✓ ODD foundation válida"'
 
 archive-spec:  ## Merge un spec a openspec/system-spec.md (SPEC=<path> [DRY_RUN=1] [FORCE=1] [COMMIT=1] [FORCE_DIRTY=1])
 	@if [ -z "$(SPEC)" ]; then \
