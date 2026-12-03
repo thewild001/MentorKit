@@ -2,9 +2,9 @@ name: Platform Smoke Test
 
 on:
   push:
-    branches: ["main", "feature/odd-migration", "feature/agent-adapters-pi-vscode"]
+    branches: ["main", "feature/odd-migration", "feature/agent-adapters-pi-vscode", "feat/capability-system-contract", "feat/capability-runtime-integration", "feat/security-gate-premium-cli"]
   pull_request:
-    branches: ["feature/odd-migration", "feature/agent-adapters-pi-vscode", "main"]
+    branches: ["feature/odd-migration", "feature/agent-adapters-pi-vscode", "main", "feat/capability-runtime-integration"]
   workflow_dispatch:
 
 jobs:
@@ -93,6 +93,18 @@ jobs:
           grep -q "DOC" .opencode/skills/document-extractor/SKILL.md
           grep -q "anydoc.to_markdown(file_path)" .opencode/skills/document-extractor/SKILL.md
           grep -q "odd/planning/<feature-name>.md" .opencode/skills/prd-reader/SKILL.md
+      - name: Install optional Security Gate UI dependency
+        run: |
+          PY="$(command -v python3 || command -v python)"
+          VENV="$RUNNER_TEMP/mentorkit-security-gate-venv"
+          "$PY" -m venv "$VENV"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            VENV_PY="$VENV/Scripts/python.exe"
+          else
+            VENV_PY="$VENV/bin/python"
+          fi
+          "$VENV_PY" -m pip install -r "$GITHUB_WORKSPACE/capabilities/requirements-ui.txt"
+          echo "SECURITY_GATE_PYTHON=$VENV_PY" >> "$GITHUB_ENV"
       - name: Verify PRD/DRP extractor (installed copy)
         shell: bash
         run: |
@@ -100,7 +112,7 @@ jobs:
           test -f .opencode/prd_extract.py
           grep -q "mentorkit.py extract" .opencode/skills/document-extractor/SKILL.md
           grep -q "Descripción textual del requisito" .opencode/skills/prd-reader/SKILL.md
-          PY="$(command -v python3 || command -v python)"
+          PY="${SECURITY_GATE_PYTHON:-$(command -v python3 || command -v python)}"
           OC="$(cd .opencode && (pwd -W 2>/dev/null || pwd))"
           MENTORKIT_OPENCODE_DIR="$OC" "$PY" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
           if "$PY" -I .opencode/mentorkit.py extract does-not-exist.odt; then
@@ -118,6 +130,43 @@ jobs:
           grep -q "Codebase Knowledge Snapshot" odd/knowledge/CONTRACT.md
           grep -q "codebase-memory-mcp" .opencode/skills/codebase-graph/SKILL.md
           grep -q "Graphify" .opencode/skills/codebase-graph/SKILL.md
+      - name: Verify OpenCode capability MCP bridge
+        shell: bash
+        run: |
+          cd "$MENTORKIT_TEST_DIR"
+          PY="$(command -v python3 || command -v python)"
+          "$PY" - <<'PY'
+          import json, os, subprocess, sys
+          env = dict(os.environ)
+          env["MENTORKIT_CAPABILITY_CATALOG"] = os.path.abspath(".mentor/capabilities")
+          env["MENTORKIT_CAPABILITY_ENTRYPOINTS"] = "{}"
+          process = subprocess.Popen(
+              [sys.executable, ".opencode/capabilities_mcp.py"],
+              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+              text=True, env=env,
+          )
+          requests = [
+              {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+               "params": {"protocolVersion": "2024-11-05", "capabilities": {},
+                          "clientInfo": {"name": "platform-smoke", "version": "1"}}},
+              {"jsonrpc": "2.0", "method": "notifications/initialized"},
+              {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+              {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+               "params": {"name": "capabilities_discover", "arguments": {}}},
+          ]
+          for request in requests:
+              process.stdin.write(json.dumps(request) + "\n")
+          process.stdin.close()
+          replies = [json.loads(line) for line in process.stdout if line.strip()]
+          process.wait(timeout=15)
+          assert process.returncode == 0, process.stderr.read()
+          by_id = {reply.get("id"): reply for reply in replies}
+          assert by_id[1]["result"]["serverInfo"]["name"] == "mentorkit-capabilities"
+          tools = {tool["name"] for tool in by_id[2]["result"]["tools"]}
+          assert tools == {"capabilities_discover", "capabilities_select", "capabilities_resolve"}
+          discovery = json.loads(by_id[3]["result"]["content"][0]["text"])
+          assert discovery["status"] == "SUCCESS" and discovery["complete"]
+          PY
       - name: Verify agent compatibility contract
         shell: bash
         run: |
@@ -140,6 +189,8 @@ jobs:
           grep -q "AUTHORIZE" AGENTS.md
           grep -q "SUBSTANTIAL" AGENTS.md
           grep -q "odd/tasks/<feature>.md" AGENTS.md
+          grep -q "capabilities_discover" .opencode/agents/MentorKit5.0.md
+          grep -q "resolved plan is neither approval" .opencode/agents/MentorKit5.0.md
 
   context-selection:
     name: Context selection — ${{ matrix.context }}

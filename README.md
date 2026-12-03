@@ -33,6 +33,7 @@ MentorKit no impone una ceremonia uniforme. Decide cuánto proceso necesita cada
 - [PRD opcional y planificación](#prd-opcional-y-planificación)
 - [Comprensión del codebase](#comprensión-del-codebase)
 - [Arquitectura](#arquitectura)
+- [Sistema de capacidades](#sistema-de-capacidades)
 - [Persistencia y continuidad](#persistencia-y-continuidad)
 - [Compatibilidad con agentes](#compatibilidad-con-agentes)
 - [Compatibilidad multiplataforma](#compatibilidad-multiplataforma)
@@ -90,10 +91,10 @@ Valores admitidos: `claude`, `opencode`, `codex`, `cursor`, `pi`, `vscode` o `al
 | **1** | Descarga MentorKit y pregunta qué contextos instalar (o lee `MENTORKIT_CONTEXTS`). |
 | **2** | Instala siempre el núcleo compartido: `odd/`, `.mentor/`, `AGENTS.md` y el manifiesto `.mentorkit/install.json`. |
 | **3** | Copia únicamente los adaptadores seleccionados. `.opencode/`, `Makefile`, Python 3.12 y sus dependencias solo se instalan cuando se selecciona OpenCode. |
-| **4** | Cuando OpenCode está seleccionado, instala `codebase-memory-mcp` y lo configura solo en los clientes compatibles que también fueron seleccionados. |
+| **4** | Cuando OpenCode está seleccionado, instala `codebase-memory-mcp` para los clientes compatibles seleccionados y configura además el servidor MCP local de capacidades en OpenCode. |
 | **5** | Muestra los contextos instalados. |
 
-**Nota sobre MCP:** la configuración de codebase-memory para Pi y VS Code todavía no está implementada. En esta iteración, el instalador no instala el runtime MCP si OpenCode no está seleccionado; los adaptadores de los otros clientes funcionan con el contrato y las skills disponibles.
+**Nota sobre MCP:** la configuración de codebase-memory para Pi y VS Code todavía no está implementada. El MCP de capacidades se integra únicamente con OpenCode y solo expone discovery, selección y resolución de solo lectura; no autoriza ni ejecuta capacidades. Si OpenCode no está seleccionado, el instalador no configura este servidor.
 
 Para verificar en cualquier momento:
 
@@ -333,7 +334,7 @@ MentorKit
 │   ├── Implementation Plans
 │   └── ODD Feature Documents
 └── Runtime Adapters
-    ├── OpenCode
+    ├── OpenCode (MCP de capacidades read-only)
     ├── Cursor
     ├── Codex
     ├── Claude Code
@@ -342,6 +343,23 @@ MentorKit
 ```
 
 La metodología ODD tiene un contrato común. Los archivos de cada agente son adaptadores nativos, no implementaciones independientes.
+
+### Sistema de capacidades
+
+El sistema de capacidades define cómo MentorKit descubre, selecciona, resuelve y autoriza capacidades reutilizables de forma agnóstica al runtime. Es una capa subordinada a ODD, no un segundo orquestador.
+
+**Estado actual:**
+- Fases 1–6: contratos, discovery, selección, resolución, primitivas host-side de ejecución, lifecycle, evidencia y ranking determinista.
+- Fase 7: servidor MCP local de OpenCode con discovery, selección y resolución exclusivamente read-only.
+- Fase 8: broker host-side CLI de primer plano, re-resolución desde el catálogo actual, aprobación humana interactiva, registro de eventos ODD en SQLite, grants HMAC efímeros y verificación durable contra replay.
+- Fase 9: integración host-side broker → `CapabilityExecutor`, restringida al `RecordingExecutionAdapter`, con consumo durable one-shot antes de registrar la invocación; sin efectos externos.
+- Pendiente: validación manual del flujo interactivo en una terminal real. Los adaptadores reales y los efectos externos permanecen fuera del alcance de esta fase.
+
+Principio central: descubrir no significa seleccionar; seleccionar no autoriza; autorizar no ejecuta automáticamente.
+
+Consulta el [Contrato del sistema de capacidades](capabilities/CONTRACT.md), la [guía de uso](capabilities/README.md), el [threat model de autorización](capabilities/AUTHORIZATION-THREAT-MODEL.md) y el [procedimiento de validación manual del Security Gate](capabilities/SECURITY_GATE_MANUAL_TEST.md). El broker se inicia manualmente desde una terminal independiente mediante `python -m capabilities.approve`; requiere un catálogo completo, un ODD task existente y un registro de entrypoints host-owned fuera del workspace. La CLI registra la decisión, pero no ejecuta la capacidad. Su grant HMAC vive solo en memoria y desaparece al cerrar el proceso. Existe además un método host-side `approve_and_record()` para verificar el handoff al executor usando exclusivamente el adaptador `recording`, que registra nombres de entrypoints/campos sin realizar efectos; no se expone en la CLI ni en MCP. La interfaz se presenta como **MENTORKIT · SECURITY GATE**: usa Rich opcional para una revisión visual premium en terminal y conserva un fallback estándar sin dependencias; la presentación no altera el protocolo de autorización. La suite automatizada de referencia (177 tests) pasó en Ubuntu, macOS y Windows; se añadieron pruebas TTY-like de aprobación, denegación y expiración en la CLI real, cuya nueva ejecución multiplataforma está pendiente. La comprobación operativa por una persona en una terminal real sigue siendo adicional. El MCP no expone herramientas `authorize` ni `execute`; tampoco recibe las claves, el registro de aprobación ni el estado de replay por su protocolo. Esta separación no pretende aislar procesos que operan bajo la misma cuenta del sistema operativo.
+
+Las primitivas HMAC, los claims SQLite y el ledger de aprobación no ofrecen garantías de exactly-once, rollback ni protección contra malware o procesos comprometidos del mismo usuario. El ledger usa una cadena de hashes para detectar corrupción o modificaciones parciales, no para resistir la reescritura completa por un atacante con acceso al mismo archivo. Los reintentos siguen desactivados por defecto y requieren idempotencia declarada y soporte del adaptador. Las salidas declaradas se validan estrictamente. El puente MCP lee únicamente descriptores JSON explícitos en `.mentor/capabilities/`; no explora el catálogo de skills ni directorios de agentes. El paquete difiere la carga de los módulos host-side de ejecución, lifecycle y evidencia al importar el runtime read-only.
 
 ---
 
@@ -363,7 +381,7 @@ Al reanudar, MentorKit lee el documento ODD, inspecciona el estado real del repo
 
 | Agente | Integración |
 |---|---|
-| **OpenCode** | `.opencode/skills/`, `.opencode/agents/`, `AGENTS.md` |
+| **OpenCode** | `.opencode/skills/`, `.opencode/agents/`, `AGENTS.md`, MCP local de capacidades (discovery/selection/resolution) |
 | **Cursor** | `.cursor/rules/`, `AGENTS.md` |
 | **Codex** | `AGENTS.md`, `.agents/skills/` |
 | **Claude Code** | `CLAUDE.md`, `.claude/skills/` |
@@ -394,7 +412,7 @@ El workflow [`platform-smoke.yml`](.github/workflows/platform-smoke.yml) se ejec
 - la creación de documentos ODD (`odd-task`);
 - los contratos de planificación, PRD multiformato, conocimiento del codebase y compatibilidad entre agentes.
 
-Pendiente de validar a mano: Windows PowerShell 5.1 (CI usa PowerShell 7) y los escenarios funcionales de [Desarrollo y validación local](#desarrollo-y-validación-local).
+Pendiente de validar a mano: Windows PowerShell 5.1 (CI usa PowerShell 7), una sesión funcional real de OpenCode con el servidor MCP de capacidades y los escenarios de [Desarrollo y validación local](#desarrollo-y-validación-local).
 
 ---
 
@@ -468,8 +486,29 @@ MentorKit/
 │   ├── install-mentorkit.{sh,ps1,cmd}
 │   ├── mentorkit-verify.{sh,ps1,cmd}
 │   ├── mentorkit-odd-task.{sh,ps1,cmd}
+│   ├── capabilities_mcp.py          # servidor MCP de capacidades para OpenCode
 │   ├── mentorkit.py                 # instalación, MCP y verificación
 │   └── requirements.lock
+├── capabilities/
+│   ├── CONTRACT.md                # contrato arquitectónico
+│   ├── README.md                  # API y límites de ejecución/runtime
+│   ├── catalog.py                 # fuente JSON explícita y acotada
+│   ├── mcp.py                     # transporte MCP stdio
+│   ├── runtime.py                 # fachada read-only para agentes
+│   ├── evidence.py                # evidencia y feedback SQLite
+│   ├── execution.py               # autorización y executor host-side
+│   ├── replay.py                  # claims SQLite durables (Fase 8)
+│   ├── approval.py                # contrato de presentación de aprobaciones
+│   ├── approval_cli.py            # MENTORKIT · SECURITY GATE (Rich opcional)
+│   ├── approval_store.py          # ledger ODD de aprobaciones
+│   ├── broker.py                  # broker host-side de autorización
+│   ├── approve.py                 # CLI de aprobación foreground
+│   ├── requirements-ui.txt        # dependencia opcional Rich
+│   ├── lifecycle.py               # ciclo de ejecución cooperativo
+│   ├── models.py                  # contratos inmutables y validación
+│   ├── discovery.py               # fuentes e inventarios
+│   ├── selection.py               # filtros y ranking determinista
+│   └── resolution.py              # dependencias, inputs y planes de invocación
 ├── odd/
 │   ├── CONTRACT.md
 │   ├── PERSISTENCE.md
@@ -490,20 +529,25 @@ OpenSpec se conserva solo por compatibilidad durante la migración. El objetivo 
 
 ## Estado y alcance
 
-La rama `main` integra ODD y los seis adaptadores de agente: Claude Code, OpenCode, Codex, Cursor, Pi y VS Code Copilot.
+Esta versión integra ODD y los seis adaptadores de agente: Claude Code, OpenCode, Codex, Cursor, Pi y VS Code Copilot.
 
 | Objetivo | Estado |
 |---|---|
 | ODD como capa central de orquestación | Implementado |
 | PRD y planificación como capacidades opcionales | Implementado |
 | Comprensión del codebase con `codebase-memory-mcp` | Implementado para Claude, Codex, OpenCode y Cursor; configuración Pi/VS Code pendiente |
+| Contrato runtime-neutral del sistema de capacidades | Definido |
+| Puente MCP de capacidades para OpenCode | Implementado para discovery/selection/resolution; solo lectura |
+| Discovery y selección determinista | Implementados |
+| Resolución de dependencias, inputs y entrypoints confiables | Implementada; primitivas HMAC y executor core disponibles para host confiable; ejecución desde runtimes pendiente |
+| Replay durable de autorizaciones | Integrado con broker y executor mediante claims SQLite de un solo uso; suite multiplataforma aprobada |
 | Persistencia durable y recuperación entre sesiones | Implementado |
 | Contrato común y adaptadores existentes para OpenCode, Cursor, Codex y Claude Code | Implementado |
 | Adaptadores nativos Pi y VS Code Copilot | Implementados; validación funcional en entornos reales pendiente |
 | Retirada progresiva de OpenSpec | Pendiente de validar |
 | Validación funcional con casos reales | Pendiente |
 
-La rama `main` contiene la integración de ODD y los adaptadores para los seis agentes. Las capacidades pendientes de validación se identifican explícitamente en la tabla anterior; consulta las verificaciones disponibles y evalúa los requisitos de tu entorno antes de incorporarlo a tus flujos de trabajo.
+El proyecto contiene la integración de ODD y los adaptadores para los seis agentes. Las capacidades pendientes de validación se identifican explícitamente en la tabla anterior; consulta las verificaciones disponibles y evalúa los requisitos de tu entorno antes de incorporarlo a tus flujos de trabajo.
 
 ---
 
@@ -567,3 +611,6 @@ En consecuencia, los cambios `SMALL` normalmente no activan ninguna de estas ski
 Desarrollado por [thewild001](https://github.com/thewild001) · [github.com/thewild001/MentorKit](https://github.com/thewild001/MentorKit)
 
 </div>
+
+
+La superficie **MENTORKIT · SECURITY GATE**, el broker foreground y la integración broker → executor restringida al adaptador de registro están implementados. La validación automatizada multiplataforma del commit `e96e037` pasó en GitHub Actions (run [#458](https://github.com/thewild001/MentorKit/actions/runs/46967201451)): 179 tests por sistema operativo en Ubuntu, macOS y Windows, con un único test omitido por depender de un PRD de muestra no suministrado. La cobertura incluye aprobación, denegación y expiración a través de la superficie CLI real con streams TTY-like. La comprobación final en una terminal real e independiente sigue pendiente; consulta el [procedimiento manual](capabilities/SECURITY_GATE_MANUAL_TEST.md). La CLI normal continúa siendo approval-only y MCP permanece read-only.

@@ -77,6 +77,21 @@ Discovering a bug, debt, refactoring opportunity, security concern, or architect
 
 A material scope change requires renewed authorization.
 
+
+### Capability approval events
+
+A capability approval is a narrow, explicit decision for one freshly resolved capability plan. It does not authorize source changes, widen the user's ODD scope, approve other plans, or grant general execution permission.
+
+The trusted foreground host broker records an `odd.capability.approval` event containing:
+- the active ODD task reference, title, status, and Objective summary (completed/closed tasks or tasks without an Objective are rejected);
+- the OS-derived principal and broker-owned policy version;
+- the exact canonical plan digest and complete ordered capability scope (descriptor fingerprints, versions, adapter/entrypoint keys, permissions, effects, outputs, and redacted input metadata);
+- the decision (`approved` or `denied`), timestamp, and broker instance identity.
+
+Events are persisted locally in a versioned SQLite ledger and linked by a SHA-256 hash chain. The chain detects accidental corruption and partial modification; it is not cryptographic protection against a compromised same-user account capable of rewriting the database. Raw input values, credentials, and payloads are never copied into the event ledger. Plan digests and field fingerprints are integrity identifiers, not confidentiality controls; low-entropy values may be guessed offline. Capability inputs must not carry credentials or low-entropy secrets.
+
+An approval produces only a short-lived, single-use authorization decision for that exact plan. The signing key exists only in the foreground broker process; restart invalidates outstanding grants. The agent-facing MCP protocol exposes no operation to read or mutate the ledger, access the key, create an event, or consume a grant. This is an application boundary, not OS-level isolation: an agent with unrestricted shell execution as the same OS user may launch or control same-user processes and pseudo-terminals. If that threat is in scope, require OS-native step-up authentication or a separate OS identity. Approval alone does not execute a capability. Any later execution must consume the durable claim before the first external effect and remain separately authorized under the relevant ODD scope.
+
 ## 4. Explore
 
 Explore only enough context to act safely.
