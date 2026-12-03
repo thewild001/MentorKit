@@ -1,6 +1,6 @@
 # Unified MentorKit Core Layout
 
-Status: in progress
+Status: complete
 
 ## Objective
 
@@ -42,7 +42,7 @@ S5. **Reference integrity:** docs, contracts, tests, workflows, installer script
   - Specs: S2, S4, S5
   - Route: bootstrap scripts, OpenCode entrypoints, tests, workflows, README and contracts
   - Commit: recorded in branch history
-- [ ] T4 — Complete final cross-platform CI verification for the final branch head.
+- [x] T4 — Complete final cross-platform CI verification for the final branch head.
   - Specs: S1–S5
   - Route: GitHub Actions `platform-smoke.yml`
   - Commit: pending
@@ -52,7 +52,7 @@ S5. **Reference integrity:** docs, contracts, tests, workflows, installer script
 - [x] Repository tree contains the new `.mentorkit/` core and no old root-level `odd/`, `capabilities/`, or `.mentor/` directories.
 - [x] Ubuntu test suite: 179 tests, one expected sample-dependent skip.
 - [x] Agent context-selection and Windows selective-installation jobs passed.
-- [ ] Final Ubuntu, macOS, and Windows jobs pass on the final branch head.
+- [x] Final Ubuntu, macOS, and Windows jobs pass on the final branch head: 179 tests per platform, one expected sample-dependent skip; all 10 workflow jobs passed.
 
 ## Log
 
@@ -60,10 +60,11 @@ L1. Consolidated the shared core under `.mentorkit/`, including ODD, capabilitie
 L2. Moved the Python environment and dependency locks from the OpenCode adapter directory to `.mentorkit/runtime/`.
 L3. Updated Python import roots, broker ODD-task containment, catalog defaults, installers, test fixtures, agent adapters, skill mirrors, workflows, and documentation.
 L4. Kept legacy OpenCode runtime paths only in ignore/cleanup rules so existing installations do not accidentally commit orphaned virtual environments.
+L5. Final branch-head GitHub Actions run [#470328](https://github.com/thewild001/MentorKit/actions/runs/47032846062) passed all 10 jobs; Ubuntu, macOS, and Windows each ran 179 tests with one expected sample-dependent skip.
 
 ## Delivery
 
-- Status: in progress
+- Status: complete
 - Branch: refactor/mentorkit-unified-layout
-- Review candidate: pending
-- Next step: complete final cross-platform CI verification
+- Review candidate: ready for review
+- Next step: review the branch diff before opening a PR
