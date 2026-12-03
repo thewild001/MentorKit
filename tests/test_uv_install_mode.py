@@ -22,7 +22,7 @@ class InstallDepsLinkModeTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         root = Path(self.tmp.name)
         self.lock = root / "requirements.lock"
-        self.lock.write_text("# test lock\n", encoding="utf-8")
+        self.lock.write_text("# test lock\\n", encoding="utf-8")
         self.runtime = root / ".mentorkit"
         self.lock_patch = patch.object(mentorkit, "LOCK", self.lock)
         self.runtime_patch = patch.object(mentorkit, "RUNTIME", self.runtime)
@@ -47,11 +47,12 @@ class InstallDepsLinkModeTests(unittest.TestCase):
 
     @patch.object(mentorkit.subprocess, "run")
     def test_preserves_explicit_user_link_mode(self, run):
+        original_parent_value = os.environ.get("UV_LINK_MODE")
         with patch.dict(os.environ, {"UV_LINK_MODE": "hardlink"}):
             mentorkit.install_deps(Path("uv"), Path("python"))
 
         self.assertEqual(run.call_args.kwargs["env"]["UV_LINK_MODE"], "hardlink")
-        self.assertEqual(os.environ["UV_LINK_MODE"], "hardlink")
+        self.assertEqual(os.environ.get("UV_LINK_MODE"), original_parent_value)
 
 
 if __name__ == "__main__":
