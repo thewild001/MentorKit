@@ -485,7 +485,7 @@ def configure_capabilities_mcp():
     if not py or not script.is_file():
         log("  x MentorKit capabilities MCP: Python o entrypoint no disponible")
         return 1
-    catalog = ROOT / ".mentor" / "capabilities"
+    catalog = ROOT / ".mentorkit" / "catalog" / "capabilities"
     catalog.mkdir(parents=True, exist_ok=True)
     entry = {
         "type": "local",

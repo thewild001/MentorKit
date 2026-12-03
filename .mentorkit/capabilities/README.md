@@ -65,6 +65,7 @@ python -m capabilities.approve --help
 py -3 -m venv .venv-security-gate
 .\.venv-security-gate\Scripts\Activate.ps1
 python -m pip install -r .mentorkit/capabilities/requirements-ui.txt
+$env:PYTHONPATH = ".mentorkit"
 python -m capabilities.approve --help
 ```
 
