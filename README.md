@@ -474,6 +474,7 @@ MentorKit/
 │   ├── odd/                    # metodología, contratos, tareas y planificación
 │   ├── capabilities/           # runtime, broker y Security Gate
 │   ├── skills/                 # skills canónicas y registro
+│   ├── runtime/                # venv y dependencias bloqueadas
 │   └── catalog/
 │       └── capabilities/       # descriptores locales (opt-in)
 ├── .github/ · .cursor/ · .claude/ · .agents/ · .opencode/ · .pi/

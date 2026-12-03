@@ -7,7 +7,7 @@
 # Si la skill hace "python3 -c 'import markitdown'" sin este wrapper, el
 # import puede fallar o caer en el Python equivocado. Este wrapper
 # garantiza que SIEMPRE se use el Python del venv que el installer creó,
-# leyendo la ruta desde .opencode/.mentorkit/python-path.txt.
+# leyendo la ruta desde .mentorkit/runtime/python-path.txt.
 #
 # Uso:
 #   .opencode/mentorkit-python.sh <args...>
@@ -28,7 +28,7 @@ set -uo pipefail
 
 # Resolver ruta absoluta de este script (soporta ser invocado desde cualquier cwd)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PYTHON_PATH_FILE="${SCRIPT_DIR}/.mentorkit/python-path.txt"
+PYTHON_PATH_FILE="${SCRIPT_DIR}/../.mentorkit/runtime/python-path.txt"
 
 find_system_python() {
     local py
@@ -62,7 +62,7 @@ fi
 cat >&2 <<EOF
 ERROR: ni el venv de MentorKit ni python3/python/py están disponibles.
   - ¿Está Python instalado en este sistema?
-  - ¿Está creado el venv en .opencode/.mentorkit/venv/?
+  - ¿Está creado el venv en .mentorkit/runtime/venv/?
   - Solución: ejecuta .opencode/install-mentorkit.sh
 EOF
 exit 1

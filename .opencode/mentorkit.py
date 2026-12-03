@@ -14,9 +14,9 @@ PYTHON_VERSION = "3.12"
 PYTHON_PATCH = "3.12.13"
 ROOT = Path.cwd()
 OPENCODE = ROOT / ".opencode"
-RUNTIME = OPENCODE / ".mentorkit"
+RUNTIME = ROOT / ".mentorkit" / "runtime"
 VENV = RUNTIME / "venv"
-LOCK = OPENCODE / "requirements.lock"
+LOCK = RUNTIME / "requirements.lock"
 RAW = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/"
 
 REQUIRED = [
@@ -44,8 +44,8 @@ REQUIRED = [
     ".opencode/prd_extract.py",
     ".opencode/mentorkit-odd-task.sh",
     ".opencode/mentorkit-verify.sh",
-    ".opencode/requirements.in",
-    ".opencode/requirements.lock",
+    ".mentorkit/runtime/requirements.in",
+    ".mentorkit/runtime/requirements.lock",
     ".mentorkit/odd/CONTRACT.md",
     ".mentorkit/odd/planning/CONTRACT.md",
     ".mentorkit/capabilities/approval.py",

@@ -8,6 +8,7 @@ Este directorio contiene los artefactos y dependencias propios de MentorKit que 
 - `capabilities/`: sistema de capacidades, resolución, autorización, broker, executor y Security Gate.
 - `skills/`: registro y definiciones canónicas de skills especializadas.
 - `catalog/capabilities/`: descriptores de capacidades del proyecto consumidor. Es un catálogo explícito y opt-in; no contiene código del runtime.
+- `runtime/`: entorno virtual Python, archivos de dependencias bloqueadas y estado auxiliar del runtime compartido.
 - `install.json`: manifiesto generado por el instalador con los contextos seleccionados y la versión/rama instalada.
 
 ## Límites

@@ -108,7 +108,7 @@ Pi reutiliza el skill portable existente; VS Code Copilot dispone de instruccion
 
 - Python 3.12 mediante `uv`;
 - dependencias bloqueadas en `requirements.lock`;
-- runtime aislado en `.opencode/.mentorkit/`;
+- runtime aislado en `.mentorkit/runtime/`;
 - instaladores POSIX y PowerShell;
 - CI de smoke tests para Linux, macOS y Windows.
 
