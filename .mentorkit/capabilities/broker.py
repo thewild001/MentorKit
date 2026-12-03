@@ -150,7 +150,7 @@ def _input_disclosures(inputs: tuple[tuple[str, Any], ...], descriptor: Any) -> 
 
 def _odd_task(root: Path, reference: str) -> tuple[str, str]:
     relative = Path(reference)
-    if relative.is_absolute() or ".." in relative.parts or relative.parts[:2] != ("odd", "tasks") or len(relative.parts) != 3:
+    if relative.is_absolute() or ".." in relative.parts or relative.parts[:3] != (".mentorkit", "odd", "tasks") or len(relative.parts) != 4:
         raise ValueError("odd_reference must identify one file under .mentorkit/odd/tasks/")
     candidate = root / relative
     cursor = root
