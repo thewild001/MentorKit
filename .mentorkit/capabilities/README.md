@@ -55,6 +55,7 @@ Install the optional presentation dependency in an isolated virtual environment 
 python3 -m venv .venv-security-gate
 source .venv-security-gate/bin/activate
 python -m pip install -r .mentorkit/capabilities/requirements-ui.txt
+$env:PYTHONPATH = ".mentorkit"
 python -m capabilities.approve --help
 ```
 
@@ -79,7 +80,7 @@ The installer configures the local `mentorkit-capabilities` MCP server for OpenC
 - `capabilities_select`: applies deterministic eligibility and ranking to a pinned inventory snapshot.
 - `capabilities_resolve`: validates inputs, dependencies, and adapter/key references and returns a non-executable plan.
 
-By default, descriptors are read from `.mentorkit/catalog/.mentorkit/capabilities/*.json`; each file contains one descriptor object. The installer creates the directory but does not invent or register capabilities. The source is opt-in and does not scan `.mentorkit/skills`, runtime skill folders, or arbitrary repository files. Set `MENTORKIT_CAPABILITY_CATALOG` to use another explicit directory.
+By default, descriptors are read from `.mentorkit/catalog/capabilities/*.json`; each file contains one descriptor object. The installer creates the directory but does not invent or register capabilities. The source is opt-in and does not scan `.mentorkit/skills`, runtime skill folders, or arbitrary repository files. Set `MENTORKIT_CAPABILITY_CATALOG` to use another explicit directory.
 
 The server also receives `MENTORKIT_CAPABILITY_ENTRYPOINTS`, a JSON object mapping trusted adapter IDs to allowed entrypoint keys. The installer initializes it as `{}`; populate it only with reviewed identifiers that exist in a trusted host integration. This allowlist is not an execution permission. With an empty or mismatched allowlist, resolution fails closed.
 
@@ -143,7 +144,7 @@ JSON
 chmod 600 ~/.config/mentorkit/entrypoints.json
 chmod 600 /path/to/approval-request.json
 
-python -m capabilities.approve \
+PYTHONPATH=.mentorkit python -m capabilities.approve \
   --project-root "$PWD" \
   --request /path/to/approval-request.json \
   --entrypoints ~/.config/mentorkit/entrypoints.json

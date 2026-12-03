@@ -17,7 +17,7 @@ Status: in progress
 Verify the foreground approval prompt and recording-only broker execution without external effects.
 ```
 
-Create `.mentorkit/catalog/.mentorkit/capabilities/security-gate-manual.json`:
+Create `.mentorkit/catalog/capabilities/security-gate-manual.json`:
 
 ```json
 {

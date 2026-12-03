@@ -60,6 +60,7 @@ REQUIRED = [
     ".mentorkit/odd/PERSISTENCE.md",
     ".mentorkit/odd/knowledge/CONTRACT.md",
     ".mentorkit/odd/planning/README.md",
+    ".mentorkit/odd/planning/templates/implementation-plan.md",
     ".mentorkit/odd/tasks/README.md",
 ]
 
@@ -107,6 +108,7 @@ def download(path):
     dest.write_bytes(data)
 
 def ensure_files():
+    (ROOT / ".mentorkit" / "catalog" / "capabilities").mkdir(parents=True, exist_ok=True)
     for rel in REQUIRED:
         if not (ROOT / rel).is_file():
             download(rel)
