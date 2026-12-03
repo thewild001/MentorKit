@@ -33,13 +33,14 @@ class InstallDepsLinkModeTests(unittest.TestCase):
 
     @patch.object(mentorkit.subprocess, "run")
     def test_defaults_to_copy_when_user_did_not_configure_link_mode(self, run):
+        original_parent_value = os.environ.get("UV_LINK_MODE")
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("UV_LINK_MODE", None)
             mentorkit.install_deps(Path("uv"), Path("python"))
 
         env = run.call_args.kwargs["env"]
         self.assertEqual(env["UV_LINK_MODE"], "copy")
-        self.assertNotIn("UV_LINK_MODE", os.environ)
+        self.assertEqual(os.environ.get("UV_LINK_MODE"), original_parent_value)
         self.assertEqual(
             (self.runtime / "python-path.txt").read_text(encoding="utf-8"),
             "python",
