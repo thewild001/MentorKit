@@ -89,7 +89,7 @@ Valores admitidos: `claude`, `opencode`, `codex`, `cursor`, `pi`, `vscode` o `al
 | Paso | Acción |
 |:---:|---|
 | **1** | Descarga MentorKit y pregunta qué contextos instalar (o lee `MENTORKIT_CONTEXTS`). |
-| **2** | Instala siempre el núcleo compartido desde `.mentorkit/` (ODD, capacidades y skills), junto con `AGENTS.md` y el manifiesto `.mentorkit/install.json`. |
+| **2** | Instala siempre el núcleo compartido: `.mentorkit/odd/`, `.mentorkit/`, `AGENTS.md` y el manifiesto `.mentorkit/install.json`. |
 | **3** | Copia únicamente los adaptadores seleccionados. `.opencode/`, `Makefile`, Python 3.12 y sus dependencias solo se instalan cuando se selecciona OpenCode. |
 | **4** | Cuando OpenCode está seleccionado, instala `codebase-memory-mcp` para los clientes compatibles seleccionados y configura además el servidor MCP local de capacidades en OpenCode. |
 | **5** | Muestra los contextos instalados. |
@@ -129,8 +129,6 @@ powershell -ExecutionPolicy Bypass -File .\.opencode\mentorkit-verify.ps1   # Wi
 | Un agente aparece como `x` en la verificación | Su archivo de configuración no es JSON/TOML válido (no se sobrescribe) o apunta a un binario inexistente. Corrígelo y ejecuta `uv run --python 3.12 .opencode/mentorkit.py configure-mcp`. |
 
 </details>
-
----
 
 ## Organic Driven Development (ODD)
 
@@ -344,7 +342,22 @@ MentorKit
 
 La metodología ODD tiene un contrato común. Los archivos de cada agente son adaptadores nativos, no implementaciones independientes.
 
-El directorio **`.mentorkit/` es el contenedor canónico del núcleo instalado**: concentra ODD, el runtime de capacidades, el registro de skills y el catálogo local de descriptores. La raíz conserva únicamente los entrypoints y adaptadores que los agentes y las herramientas esperan encontrar en ubicaciones convencionales.
+El directorio **`.mentorkit/` es el contenedor canónico del núcleo instalado**: concentra ODD, el runtime de capacidades, el registro de skills, el catálogo local de descriptores y las dependencias compartidas. La raíz conserva únicamente los entrypoints y adaptadores que los agentes y las herramientas necesitan descubrir mediante sus convenciones.
+
+### Integración reciente: Capability System y Security Gate
+
+La integración se incorporó a `main` mediante el [PR #16](https://github.com/thewild001/MentorKit/pull/16), que consolidó 220 commits y 48 archivos de la evolución del sistema de capacidades y su flujo de aprobación.
+
+**Cambios incorporados:**
+- Sistema de capacidades con contratos, discovery, selección determinista, resolución de dependencias, validación de inputs y entrypoints confiables.
+- Puente MCP local para OpenCode con operaciones exclusivamente read-only: `capabilities_discover`, `capabilities_select` y `capabilities_resolve`.
+- Broker foreground de aprobación humana, con re-resolución del plan contra el catálogo actual y autorización ligada al contenido y alcance exactos.
+- Grants HMAC efímeros, claims SQLite de un solo uso y evidencia ODD con cadena de hashes para detectar alteraciones.
+- CLI **MENTORKIT · SECURITY GATE**, con interfaz premium basada en Rich opcional y fallback estándar.
+- Integración broker → `CapabilityExecutor` limitada al `RecordingExecutionAdapter`; no habilita efectos externos ni adaptadores reales.
+- Pruebas multiplataforma e integración de la CLI para aprobación, denegación y expiración.
+
+**Verificación y límites:** GitHub Actions run [#460](https://github.com/thewild001/MentorKit/actions/runs/47001576500) pasó sus 10 jobs. Ubuntu, macOS y Windows ejecutaron 179 tests cada uno, con un skip esperado por ausencia de un PRD de muestra. La tarea ODD T5c continúa abierta hasta completar el procedimiento manual desde una terminal real e independiente. El broker no proporciona garantías de exactly-once ni protege frente a procesos maliciosos que operen con la misma cuenta del sistema operativo.
 
 ### Sistema de capacidades
 
@@ -359,9 +372,9 @@ El sistema de capacidades define cómo MentorKit descubre, selecciona, resuelve 
 
 Principio central: descubrir no significa seleccionar; seleccionar no autoriza; autorizar no ejecuta automáticamente.
 
-Consulta el [Contrato del sistema de capacidades](.mentorkit/capabilities/CONTRACT.md), la [guía de uso](.mentorkit/capabilities/README.md), el [threat model de autorización](.mentorkit/capabilities/AUTHORIZATION-THREAT-MODEL.md) y el [procedimiento de validación manual del Security Gate](.mentorkit/capabilities/SECURITY_GATE_MANUAL_TEST.md). El broker se inicia manualmente desde una terminal independiente mediante `python -m capabilities.approve`; requiere un catálogo completo, un ODD task existente y un registro de entrypoints host-owned fuera del workspace. La CLI registra la decisión, pero no ejecuta la capacidad. Su grant HMAC vive solo en memoria y desaparece al cerrar el proceso. Existe además un método host-side `approve_and_record()` para verificar el handoff al executor usando exclusivamente el adaptador `recording`, que registra nombres de entrypoints/campos sin realizar efectos; no se expone en la CLI ni en MCP. La interfaz se presenta como **MENTORKIT · SECURITY GATE**: usa Rich opcional para una revisión visual premium en terminal y conserva un fallback estándar sin dependencias; la presentación no altera el protocolo de autorización. La suite automatizada de referencia (177 tests) pasó en Ubuntu, macOS y Windows; se añadieron pruebas TTY-like de aprobación, denegación y expiración en la CLI real, cuya nueva ejecución multiplataforma está pendiente. La comprobación operativa por una persona en una terminal real sigue siendo adicional. El MCP no expone herramientas `authorize` ni `execute`; tampoco recibe las claves, el registro de aprobación ni el estado de replay por su protocolo. Esta separación no pretende aislar procesos que operan bajo la misma cuenta del sistema operativo.
+Consulta el [Contrato del sistema de capacidades](.mentorkit/capabilities/CONTRACT.md), la [guía de uso](.mentorkit/capabilities/README.md), el [threat model de autorización](.mentorkit/capabilities/AUTHORIZATION-THREAT-MODEL.md) y el [procedimiento de validación manual del Security Gate](.mentorkit/capabilities/SECURITY_GATE_MANUAL_TEST.md). El broker se inicia manualmente desde una terminal independiente mediante `python -m capabilities.approve`; requiere un catálogo completo, un ODD task existente y un registro de entrypoints host-owned fuera del workspace. La CLI registra la decisión, pero no ejecuta la capacidad. Su grant HMAC vive solo en memoria y desaparece al cerrar el proceso. Existe además un método host-side `approve_and_record()` para verificar el handoff al executor usando exclusivamente el adaptador `recording`, que registra nombres de entrypoints/campos sin realizar efectos; no se expone en la CLI ni en MCP. La interfaz se presenta como **MENTORKIT · SECURITY GATE**: usa Rich opcional para una revisión visual premium en terminal y conserva un fallback estándar sin dependencias; la presentación no altera el protocolo de autorización. La suite automatizada pasó en Ubuntu, macOS y Windows con **179 tests por plataforma y un único skip esperado** (`test_sample`, porque no se suministró un PRD de muestra). Las pruebas de integración atraviesan la CLI real mediante streams TTY-like y cubren aprobación, denegación y expiración. La validación operativa por una persona en una terminal real e independiente sigue pendiente (T5c); consulta el [procedimiento manual](.mentorkit/capabilities/SECURITY_GATE_MANUAL_TEST.md). El MCP no expone herramientas `authorize` ni `execute`; tampoco recibe las claves, el registro de aprobación ni el estado de replay por su protocolo. Esta separación no pretende aislar procesos que operan bajo la misma cuenta del sistema operativo.
 
-Las primitivas HMAC, los claims SQLite y el ledger de aprobación no ofrecen garantías de exactly-once, rollback ni protección contra malware o procesos comprometidos del mismo usuario. El ledger usa una cadena de hashes para detectar corrupción o modificaciones parciales, no para resistir la reescritura completa por un atacante con acceso al mismo archivo. Los reintentos siguen desactivados por defecto y requieren idempotencia declarada y soporte del adaptador. Las salidas declaradas se validan estrictamente. El puente MCP lee únicamente descriptores JSON explícitos en `.mentorkit/catalog/.mentorkit/capabilities/`; no explora el catálogo de skills ni directorios de agentes. El paquete difiere la carga de los módulos host-side de ejecución, lifecycle y evidencia al importar el runtime read-only.
+Las primitivas HMAC, los claims SQLite y el ledger de aprobación no ofrecen garantías de exactly-once, rollback ni protección contra malware o procesos comprometidos del mismo usuario. El ledger usa una cadena de hashes para detectar corrupción o modificaciones parciales, no para resistir la reescritura completa por un atacante con acceso al mismo archivo. Los reintentos siguen desactivados por defecto y requieren idempotencia declarada y soporte del adaptador. Las salidas declaradas se validan estrictamente. El puente MCP lee únicamente descriptores JSON explícitos en `.mentorkit/catalog/capabilities/`; no explora el catálogo de skills ni directorios de agentes. El paquete difiere la carga de los módulos host-side de ejecución, lifecycle y evidencia al importar el runtime read-only.
 
 ---
 
@@ -573,5 +586,3 @@ Desarrollado por [thewild001](https://github.com/thewild001) · [github.com/thew
 
 </div>
 
-
-La superficie **MENTORKIT · SECURITY GATE**, el broker foreground y la integración broker → executor restringida al adaptador de registro están implementados. La validación automatizada multiplataforma del commit `e96e037` pasó en GitHub Actions (run [#458](https://github.com/thewild001/MentorKit/actions/runs/46967201451)): 179 tests por sistema operativo en Ubuntu, macOS y Windows, con un único test omitido por depender de un PRD de muestra no suministrado. La cobertura incluye aprobación, denegación y expiración a través de la superficie CLI real con streams TTY-like. La comprobación final en una terminal real e independiente sigue pendiente; consulta el [procedimiento manual](.mentorkit/capabilities/SECURITY_GATE_MANUAL_TEST.md). La CLI normal continúa siendo approval-only y MCP permanece read-only.
