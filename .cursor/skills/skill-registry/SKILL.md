@@ -9,7 +9,7 @@ description: Descubre, clasifica y enruta capacidades de MentorKit usando el reg
 Consulta el registro cuando una tarea pueda beneficiarse de una capacidad especializada, cuando haya varias skills candidatas o al crear, renombrar o retirar una skill. No es necesario listar el catálogo completo en cada interacción.
 
 ## Hard rules
-- El registro canónico es `.mentor/skills/REGISTRY.md`.
+- El registro canónico es `.mentorkit/skills/REGISTRY.md`.
 - El registro apunta a rutas exactas; no inventes rutas ni nombres de skills.
 - La descripción y los triggers ayudan a descubrir; la skill completa define la operación.
 - ODD decide si una capacidad se usa y mantiene autorización, clasificación y scope.

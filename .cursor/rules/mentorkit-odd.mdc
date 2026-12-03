@@ -11,7 +11,7 @@ Use ODD proportionally:
 - AUTHORIZE → EXPLORE → UNCERTAINTY → CLASSIFY → TRACK → IMPLEMENT → VERIFY → COMMIT → CLOSE.
 - Do not treat findings as authorization.
 - SMALL changes do not require artificial planning ceremony.
-- SUBSTANTIAL changes require `odd/tasks/<feature>.md` as durable source of truth.
+- SUBSTANTIAL changes require `.mentorkit/odd/tasks/<feature>.md` as durable source of truth.
 - Do not expand scope without authorization.
 - Verify before claiming completion.
 
@@ -19,8 +19,8 @@ Do not invent a Cursor-specific workflow. This rule is only the native Cursor ad
 
 ## Specialized skills
 
-Use the skill registry at `.mentor/skills/REGISTRY.md` to discover relevant capabilities. Native Cursor skills are available under `.cursor/skills/`. Load only relevant skills; ODD remains authoritative and SMALL work must not gain artificial ceremony.
+Use the skill registry at `.mentorkit/skills/REGISTRY.md` to discover relevant capabilities. Native Cursor skills are available under `.cursor/skills/`. Load only relevant skills; ODD remains authoritative and SMALL work must not gain artificial ceremony.
 
 ## Specialized skills
 
-Use the skill registry at `.mentor/skills/REGISTRY.md` to discover relevant capabilities. Native Cursor skills are available under `.cursor/skills/`. Load only relevant skills; ODD remains authoritative and SMALL work must not gain artificial ceremony.
+Use the skill registry at `.mentorkit/skills/REGISTRY.md` to discover relevant capabilities. Native Cursor skills are available under `.cursor/skills/`. Load only relevant skills; ODD remains authoritative and SMALL work must not gain artificial ceremony.

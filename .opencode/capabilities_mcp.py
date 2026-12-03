@@ -9,8 +9,9 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+CORE = ROOT / ".mentorkit"
+if str(CORE) not in sys.path:
+    sys.path.insert(0, str(CORE))
 
 from capabilities.catalog import DirectoryCapabilitySource
 from capabilities.mcp import CapabilityMCPServer

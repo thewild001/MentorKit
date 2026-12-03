@@ -188,8 +188,8 @@ fi
 echo -e "\n  ${GREEN}Contextos seleccionados:${RESET} ${SELECTED_CONTEXTS[*]}\n"
 echo -e "  ${DIM}3/3  Instalando componentes compartidos... ${RESET}"
 
-[[ -d "$REPO_DIR/odd" ]] && cp -R "$REPO_DIR/odd" "./"
-[[ -d "$REPO_DIR/.mentor" ]] && cp -R "$REPO_DIR/.mentor" "./"
+mkdir -p .mentorkit
+[[ -d "$REPO_DIR/.mentorkit" ]] && cp -R "$REPO_DIR/.mentorkit/." "./.mentorkit/"
 [[ -f "$REPO_DIR/AGENTS.md" ]] && cp "$REPO_DIR/AGENTS.md" "./"
 if has_context opencode && [[ -f "$REPO_DIR/Makefile" ]]; then cp "$REPO_DIR/Makefile" "./"; fi
 
@@ -222,7 +222,6 @@ if has_context vscode; then
     done
 fi
 
-mkdir -p .mentorkit
 printf '{"contexts":[' > .mentorkit/install.json
 for i in "${!SELECTED_CONTEXTS[@]}"; do
     [[ "$i" -gt 0 ]] && printf ',' >> .mentorkit/install.json

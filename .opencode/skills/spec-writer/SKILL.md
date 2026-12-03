@@ -20,7 +20,7 @@ sin imponer ceremonia innecesaria.
 Lee la constitución si existe:
 
 ```
-.mentor/constitution.md
+.mentorkit/constitution.md
 ```
 
 Si solo existe el legacy:
@@ -83,7 +83,7 @@ sustancial.
 El documento canónico es:
 
 ```
-odd/tasks/<feature-name>.md
+.mentorkit/odd/tasks/<feature-name>.md
 ```
 
 Usa las secciones:

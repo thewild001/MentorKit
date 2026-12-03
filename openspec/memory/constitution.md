@@ -141,7 +141,7 @@ La autorización se determina así:
 - Ampliación de scope: requiere nueva autorización.
 
 Los cambios SMALL no requieren un confirmation gate artificial si ya fueron autorizados.
-Los cambios SUBSTANTIAL requieren persistencia en `odd/tasks/<feature>.md` y mantienen al humano en control de las decisiones materiales y del delivery.
+Los cambios SUBSTANTIAL requieren persistencia en `.mentorkit/odd/tasks/<feature>.md` y mantienen al humano en control de las decisiones materiales y del delivery.
 
 OpenSpec permanece disponible como compatibilidad legacy; no es el motor de workflow en esta rama.
 

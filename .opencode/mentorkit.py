@@ -30,25 +30,25 @@ REQUIRED = [
     ".opencode/agents/MentorKit5.0.md",
     ".opencode/mentorkit.py",
     ".opencode/capabilities_mcp.py",
-    "capabilities/__init__.py",
-    "capabilities/catalog.py",
-    "capabilities/discovery.py",
-    "capabilities/evidence.py",
-    "capabilities/execution.py",
-    "capabilities/lifecycle.py",
-    "capabilities/mcp.py",
-    "capabilities/models.py",
-    "capabilities/resolution.py",
-    "capabilities/runtime.py",
-    "capabilities/selection.py",
+    ".mentorkit/capabilities/__init__.py",
+    ".mentorkit/capabilities/catalog.py",
+    ".mentorkit/capabilities/discovery.py",
+    ".mentorkit/capabilities/evidence.py",
+    ".mentorkit/capabilities/execution.py",
+    ".mentorkit/capabilities/lifecycle.py",
+    ".mentorkit/capabilities/mcp.py",
+    ".mentorkit/capabilities/models.py",
+    ".mentorkit/capabilities/resolution.py",
+    ".mentorkit/capabilities/runtime.py",
+    ".mentorkit/capabilities/selection.py",
     ".opencode/prd_extract.py",
     ".opencode/mentorkit-odd-task.sh",
     ".opencode/mentorkit-verify.sh",
     ".opencode/requirements.in",
     ".opencode/requirements.lock",
-    "odd/CONTRACT.md",
-    "odd/planning/CONTRACT.md",
-    "odd/planning/templates/implementation-plan.md",
+    ".mentorkit/odd/CONTRACT.md",
+    ".mentorkit/odd/planning/CONTRACT.md",
+    ".mentorkit/odd/planning/templates/implementation-plan.md",
 ]
 
 def log(msg): print(msg, flush=True)
@@ -471,7 +471,7 @@ def configure_capabilities_mcp():
     if not py or not script.is_file():
         log("  x MentorKit capabilities MCP: Python o entrypoint no disponible")
         return 1
-    catalog = ROOT / ".mentor" / "capabilities"
+    catalog = ROOT / ".mentorkit" / "catalog" / "capabilities"
     catalog.mkdir(parents=True, exist_ok=True)
     entry = {
         "type": "local",
@@ -725,7 +725,7 @@ def odd_task(feature, request):
         die('uso: odd-task <feature> "<request>"')
     if any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for c in feature):
         die("feature-name solo admite letras, números, '-' y '_'")
-    path = ROOT / "odd" / "tasks" / f"{feature}.md"
+    path = ROOT / ".mentorkit" / "odd" / "tasks" / f"{feature}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         die(f"ya existe: {path}", 2)

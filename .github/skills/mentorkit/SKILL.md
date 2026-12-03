@@ -5,7 +5,7 @@ description: Apply MentorKit's Organic Driven Development workflow proportionall
 
 # MentorKit ODD
 
-The canonical runtime-neutral contract is `odd/CONTRACT.md`; `AGENTS.md` is the repository-level agent contract.
+The canonical runtime-neutral contract is `.mentorkit/odd/CONTRACT.md`; `AGENTS.md` is the repository-level agent contract.
 
 Use ODD proportionally:
 
@@ -13,7 +13,7 @@ Use ODD proportionally:
 2. EXPLORE — inspect relevant architecture, patterns, tests, policies, and repository state.
 3. UNCERTAINTY — resolve material unknowns before writing.
 4. CLASSIFY — choose SMALL or SUBSTANTIAL based on complexity and risk.
-5. TRACK — for SUBSTANTIAL work, create and maintain `odd/tasks/<feature>.md`.
+5. TRACK — for SUBSTANTIAL work, create and maintain `.mentorkit/odd/tasks/<feature>.md`.
 6. IMPLEMENT — change only the authorized scope.
 7. VERIFY — run applicable project checks and preserve evidence.
 8. COMMIT — create reviewable work-unit commits when appropriate; do not infer permission to push.
@@ -23,4 +23,4 @@ A finding is not authorization. A plan is not authorization to implement. Never 
 
 ## Specialized capabilities
 
-Discover optional capabilities in `.mentor/skills/REGISTRY.md`. Load only those relevant to the task. ODD remains authoritative for authorization, scope, proportionality, verification, and delivery. The canonical definitions are under `.mentor/skills/<name>/SKILL.md`.
+Discover optional capabilities in `.mentorkit/skills/REGISTRY.md`. Load only those relevant to the task. ODD remains authoritative for authorization, scope, proportionality, verification, and delivery. The canonical definitions are under `.mentorkit/skills/<name>/SKILL.md`.

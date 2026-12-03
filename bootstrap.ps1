@@ -88,10 +88,12 @@ try {
   }
   Write-Host ("Contextos seleccionados: " + ($selected -join ", "))
 
-  # Shared ODD core.
-  foreach ($d in @("odd",".mentor")) {
-    $src=Join-Path $root.FullName $d
-    if (Test-Path $src) { Copy-Item $src "." -Recurse }
+  # Shared MentorKit core: merge its contents into the project-local container.
+  $coreSource = Join-Path $root.FullName ".mentorkit"
+  $coreTarget = Join-Path (Get-Location) ".mentorkit"
+  New-Item -ItemType Directory -Path $coreTarget -Force | Out-Null
+  if (Test-Path $coreSource) {
+    Get-ChildItem -Force $coreSource | Copy-Item -Destination $coreTarget -Recurse -Force
   }
   $agents=Join-Path $root.FullName "AGENTS.md"
   if (Test-Path $agents) { Copy-Item $agents "." -Force }

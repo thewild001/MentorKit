@@ -49,7 +49,7 @@ Las demás skills son capacidades bajo demanda.
 
 1. Carga `odd-orchestrator`.
 2. Busca gobernanza en:
-   - `.mentor/constitution.md`
+   - `.mentorkit/constitution.md`
    - `openspec/memory/constitution.md` (legacy fallback)
 3. No crees una constitución solo por ritual.
 4. Detecta PRD/documentos adjuntos silenciosamente cuando existan.
@@ -73,7 +73,7 @@ Classify
   └─ SUBSTANTIAL
       → PRD Analysis (if PRD exists)
       → Implementation Plan (if justified / requested)
-      → odd/tasks/<feature>.md
+      → .mentorkit/odd/tasks/<feature>.md
       → Specs S# / Tasks T#
       → Implement task-by-task
       → Verify

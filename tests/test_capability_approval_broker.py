@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / ".mentorkit"))
 
 from capabilities.approval import ApprovalOutcome
 from capabilities.approval_cli import CLIApprovalSurface
@@ -77,11 +77,11 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        (self.root / "odd" / "tasks").mkdir(parents=True)
-        (self.root / "odd" / "tasks" / "demo.md").write_text(
+        (self.root / ".mentorkit" / "odd" / "tasks").mkdir(parents=True)
+        (self.root / ".mentorkit" / "odd" / "tasks" / "demo.md").write_text(
             "# Demo task\n\nStatus: in progress\n\n## Objective\nInspect the current repository for an approved capability operation.\n", encoding="utf-8"
         )
-        catalog = self.root / ".mentor" / "capabilities"
+        catalog = self.root / ".mentorkit" / "catalog" / "capabilities"
         catalog.mkdir(parents=True)
         descriptor = {
             "id": "demo:inspect",
@@ -119,7 +119,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
 
     def _command(self):
         return ApprovalCommand(
-            "demo:inspect", "odd/tasks/demo.md",
+            "demo:inspect", ".mentorkit/odd/tasks/demo.md",
             {"demo:inspect": {"query": "inspect current repository"}},
         )
 
@@ -220,7 +220,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
     def test_odd_reference_cannot_escape_task_directory(self):
         broker = self._broker(FakeApprovalSurface())
         try:
-            command = ApprovalCommand("demo:inspect", "odd/tasks/../../README.md", {})
+            command = ApprovalCommand("demo:inspect", ".mentorkit/odd/tasks/../../README.md", {})
             with self.assertRaises(ValueError):
                 broker.approve(command)
         finally:
@@ -241,7 +241,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             broker.close()
 
     def test_closed_odd_task_cannot_be_approved(self):
-        task = self.root / "odd" / "tasks" / "demo.md"
+        task = self.root / ".mentorkit" / "odd" / "tasks" / "demo.md"
         task.write_text("# Demo task\n\nStatus: complete\n\n## Objective\nInspect the current repository.\n", encoding="utf-8")
         surface = FakeApprovalSurface()
         broker = self._broker(surface)
@@ -253,7 +253,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
             broker.close()
 
     def test_odd_task_without_objective_fails_closed(self):
-        task = self.root / "odd" / "tasks" / "demo.md"
+        task = self.root / ".mentorkit" / "odd" / "tasks" / "demo.md"
         task.write_text("# Demo task\n\nStatus: in progress\n", encoding="utf-8")
         surface = FakeApprovalSurface()
         broker = self._broker(surface)
@@ -269,7 +269,7 @@ class CapabilityApprovalBrokerTests(unittest.TestCase):
         broker = self._broker(surface)
         try:
             with self.assertRaisesRegex(ValueError, "absent or ambiguous"):
-                broker.approve(ApprovalCommand("demo:missing", "odd/tasks/demo.md", {}))
+                broker.approve(ApprovalCommand("demo:missing", ".mentorkit/odd/tasks/demo.md", {}))
             self.assertIsNone(surface.request)
         finally:
             broker.close()

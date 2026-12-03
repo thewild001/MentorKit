@@ -89,10 +89,12 @@ Valores admitidos: `claude`, `opencode`, `codex`, `cursor`, `pi`, `vscode` o `al
 | Paso | Acción |
 |:---:|---|
 | **1** | Descarga MentorKit y pregunta qué contextos instalar (o lee `MENTORKIT_CONTEXTS`). |
-| **2** | Instala siempre el núcleo compartido: `odd/`, `.mentor/`, `AGENTS.md` y el manifiesto `.mentorkit/install.json`. |
+| **2** | Instala siempre el núcleo compartido `.mentorkit/` (skills, ODD, Capability System y manifiesto), además de `AGENTS.md`. |
 | **3** | Copia únicamente los adaptadores seleccionados. `.opencode/`, `Makefile`, Python 3.12 y sus dependencias solo se instalan cuando se selecciona OpenCode. |
 | **4** | Cuando OpenCode está seleccionado, instala `codebase-memory-mcp` para los clientes compatibles seleccionados y configura además el servidor MCP local de capacidades en OpenCode. |
 | **5** | Muestra los contextos instalados. |
+
+El instalador mantiene el manifiesto local en `.mentorkit/install.json`; es generado por entorno y está excluido de Git. Los contratos, skills, ODD y el paquete de capacidades sí permanecen versionados dentro de `.mentorkit/`.
 
 **Nota sobre MCP:** la configuración de codebase-memory para Pi y VS Code todavía no está implementada. El MCP de capacidades se integra únicamente con OpenCode y solo expone discovery, selección y resolución de solo lectura; no autoriza ni ejecuta capacidades. Si OpenCode no está seleccionado, el instalador no configura este servidor.
 
@@ -149,7 +151,7 @@ Classify
    │                │
    ▼                ▼
 Implement       Durable ODD Task
-   │            odd/tasks/<feature>.md
+   │            .mentorkit/odd/tasks/<feature>.md
    │                │
    │           Plan / Route as needed
    │                │
@@ -165,7 +167,7 @@ Implement       Durable ODD Task
 | Ruta | Cuándo | Qué implica |
 |---|---|---|
 | **SMALL** | Cambio localizado, de bajo riesgo y suficientemente comprendido. | Se implementa y verifica siguiendo los patrones existentes, sin documentación persistente por mera formalidad. |
-| **SUBSTANTIAL** | Feature, migración, cambio arquitectónico, refactor transversal, lógica no trivial o trabajo que abarca varias unidades, decisiones relevantes o sesiones. | Antes de tocar código se crea `odd/tasks/<feature-name>.md`, con el objetivo, las especificaciones verificables (`S#`), las tareas (`T#`), la verificación, el registro de avance y el estado de entrega. |
+| **SUBSTANTIAL** | Feature, migración, cambio arquitectónico, refactor transversal, lógica no trivial o trabajo que abarca varias unidades, decisiones relevantes o sesiones. | Antes de tocar código se crea `.mentorkit/odd/tasks/<feature-name>.md`, con el objetivo, las especificaciones verificables (`S#`), las tareas (`T#`), la verificación, el registro de avance y el estado de entrega. |
 
 ### Autorización y control de alcance
 
@@ -242,7 +244,7 @@ El PRD aporta requisitos estructurados cuando existe; no sustituye la exploraci�
 **Artefactos.** El *Implementation Plan* describe la ruta técnica y arquitectónica; el *ODD Feature Document* es la fuente de verdad del estado de ejecución. Un plan puede existir sin autorización para implementar.
 
 ```text
-odd/
+.mentorkit/odd/
 ├── CONTRACT.md
 ├── planning/
 │   ├── CONTRACT.md
@@ -278,7 +280,7 @@ El proveedor de conocimiento acelera la exploración, pero **el repositorio obse
 | **Proposed** | Solución o decisión sugerida por MentorKit. |
 | **Confirmed** | Decisión aceptada explícitamente como política o requisito del proyecto. |
 
-Una inferencia nunca se convierte en silencio en una política obligatoria. Contrato: [`odd/knowledge/CONTRACT.md`](odd/knowledge/CONTRACT.md).
+Una inferencia nunca se convierte en silencio en una política obligatoria. Contrato: [`.mentorkit/odd/knowledge/CONTRACT.md`](.mentorkit/odd/knowledge/CONTRACT.md).
 
 ### codebase-memory-mcp
 
@@ -340,7 +342,7 @@ MentorKit
     └── VS Code Copilot
 ```
 
-La metodología ODD tiene un contrato común. Los archivos de cada agente son adaptadores nativos, no implementaciones independientes.
+La metodología ODD tiene un contrato común. Los archivos de cada agente son adaptadores nativos, no implementaciones independientes. El núcleo compartido instalado se concentra en [`.mentorkit/`](.mentorkit/README.md): skills canónicas, ODD, Capability System y catálogo local; las carpetas de agentes conservan únicamente sus adaptadores específicos.
 
 ### Integración reciente: Capability System y Security Gate
 
@@ -370,15 +372,15 @@ El sistema de capacidades define cómo MentorKit descubre, selecciona, resuelve 
 
 Principio central: descubrir no significa seleccionar; seleccionar no autoriza; autorizar no ejecuta automáticamente.
 
-Consulta el [Contrato del sistema de capacidades](capabilities/CONTRACT.md), la [guía de uso](capabilities/README.md), el [threat model de autorización](capabilities/AUTHORIZATION-THREAT-MODEL.md) y el [procedimiento de validación manual del Security Gate](capabilities/SECURITY_GATE_MANUAL_TEST.md). El broker se inicia manualmente desde una terminal independiente mediante `python -m capabilities.approve`; requiere un catálogo completo, un ODD task existente y un registro de entrypoints host-owned fuera del workspace. La CLI registra la decisión, pero no ejecuta la capacidad. Su grant HMAC vive solo en memoria y desaparece al cerrar el proceso. Existe además un método host-side `approve_and_record()` para verificar el handoff al executor usando exclusivamente el adaptador `recording`, que registra nombres de entrypoints/campos sin realizar efectos; no se expone en la CLI ni en MCP. La interfaz se presenta como **MENTORKIT · SECURITY GATE**: usa Rich opcional para una revisión visual premium en terminal y conserva un fallback estándar sin dependencias; la presentación no altera el protocolo de autorización. La suite automatizada pasó en Ubuntu, macOS y Windows con **179 tests por plataforma y un único skip esperado** (`test_sample`, porque no se suministró un PRD de muestra). Las pruebas de integración atraviesan la CLI real mediante streams TTY-like y cubren aprobación, denegación y expiración. La validación operativa por una persona en una terminal real e independiente sigue pendiente (T5c); consulta el [procedimiento manual](capabilities/SECURITY_GATE_MANUAL_TEST.md). El MCP no expone herramientas `authorize` ni `execute`; tampoco recibe las claves, el registro de aprobación ni el estado de replay por su protocolo. Esta separación no pretende aislar procesos que operan bajo la misma cuenta del sistema operativo.
+Consulta el [Contrato del sistema de capacidades](.mentorkit/capabilities/CONTRACT.md), la [guía de uso](.mentorkit/capabilities/README.md), el [threat model de autorización](.mentorkit/capabilities/AUTHORIZATION-THREAT-MODEL.md) y el [procedimiento de validación manual del Security Gate](.mentorkit/capabilities/SECURITY_GATE_MANUAL_TEST.md). El broker se inicia manualmente desde una terminal independiente mediante `PYTHONPATH=.mentorkit python -m capabilities.approve`; requiere un catálogo completo, un ODD task existente y un registro de entrypoints host-owned fuera del workspace. La CLI registra la decisión, pero no ejecuta la capacidad. Su grant HMAC vive solo en memoria y desaparece al cerrar el proceso. Existe además un método host-side `approve_and_record()` para verificar el handoff al executor usando exclusivamente el adaptador `recording`, que registra nombres de entrypoints/campos sin realizar efectos; no se expone en la CLI ni en MCP. La interfaz se presenta como **MENTORKIT · SECURITY GATE**: usa Rich opcional para una revisión visual premium en terminal y conserva un fallback estándar sin dependencias; la presentación no altera el protocolo de autorización. La suite automatizada pasó en Ubuntu, macOS y Windows con **179 tests por plataforma y un único skip esperado** (`test_sample`, porque no se suministró un PRD de muestra). Las pruebas de integración atraviesan la CLI real mediante streams TTY-like y cubren aprobación, denegación y expiración. La validación operativa por una persona en una terminal real e independiente sigue pendiente (T5c); consulta el [procedimiento manual](.mentorkit/capabilities/SECURITY_GATE_MANUAL_TEST.md). El MCP no expone herramientas `authorize` ni `execute`; tampoco recibe las claves, el registro de aprobación ni el estado de replay por su protocolo. Esta separación no pretende aislar procesos que operan bajo la misma cuenta del sistema operativo.
 
-Las primitivas HMAC, los claims SQLite y el ledger de aprobación no ofrecen garantías de exactly-once, rollback ni protección contra malware o procesos comprometidos del mismo usuario. El ledger usa una cadena de hashes para detectar corrupción o modificaciones parciales, no para resistir la reescritura completa por un atacante con acceso al mismo archivo. Los reintentos siguen desactivados por defecto y requieren idempotencia declarada y soporte del adaptador. Las salidas declaradas se validan estrictamente. El puente MCP lee únicamente descriptores JSON explícitos en `.mentor/capabilities/`; no explora el catálogo de skills ni directorios de agentes. El paquete difiere la carga de los módulos host-side de ejecución, lifecycle y evidencia al importar el runtime read-only.
+Las primitivas HMAC, los claims SQLite y el ledger de aprobación no ofrecen garantías de exactly-once, rollback ni protección contra malware o procesos comprometidos del mismo usuario. El ledger usa una cadena de hashes para detectar corrupción o modificaciones parciales, no para resistir la reescritura completa por un atacante con acceso al mismo archivo. Los reintentos siguen desactivados por defecto y requieren idempotencia declarada y soporte del adaptador. Las salidas declaradas se validan estrictamente. El puente MCP lee únicamente descriptores JSON explícitos en `.mentorkit/catalog/capabilities/`; no explora el catálogo de skills ni directorios de agentes. El paquete difiere la carga de los módulos host-side de ejecución, lifecycle y evidencia al importar el runtime read-only.
 
 ---
 
 ## Persistencia y continuidad
 
-El trabajo sustancial se persiste en un documento local y versionable: `odd/tasks/<feature-name>.md`.
+El trabajo sustancial se persiste en un documento local y versionable: `.mentorkit/odd/tasks/<feature-name>.md`.
 
 | Mecanismo | Rol |
 |---|---|
@@ -386,7 +388,7 @@ El trabajo sustancial se persiste en un documento local y versionable: `odd/task
 | **Engram** | Backend de memoria opcional, cuando esté disponible. |
 | **Todo lists y scratchpads** | Estado de ejecución temporal. No reemplazan el documento ODD. |
 
-Al reanudar, MentorKit lee el documento ODD, inspecciona el estado real del repositorio y el diff, y reconcilia cualquier memoria externa con lo observado. La memoria no autoriza cambios ni prevalece sobre el repositorio. Detalles: [`odd/PERSISTENCE.md`](odd/PERSISTENCE.md).
+Al reanudar, MentorKit lee el documento ODD, inspecciona el estado real del repositorio y el diff, y reconcilia cualquier memoria externa con lo observado. La memoria no autoriza cambios ni prevalece sobre el repositorio. Detalles: [`.mentorkit/odd/PERSISTENCE.md`](.mentorkit/odd/PERSISTENCE.md).
 
 ---
 
@@ -401,7 +403,7 @@ Al reanudar, MentorKit lee el documento ODD, inspecciona el estado real del repo
 | **Pi** | `AGENTS.md`, `.agents/skills/` (Agent Skills nativo); MCP específico pendiente |
 | **VS Code Copilot** | `.github/copilot-instructions.md`, `.github/agents/`, `.github/skills/`; MCP específico pendiente |
 
-`AGENTS.md` y los contratos bajo `odd/` describen la semántica compartida y cada runtime la adapta a sus convenciones. La profundidad de integración puede variar según las capacidades de cada agente, en especial en proveedores MCP y conocimiento del codebase.
+`AGENTS.md` y los contratos bajo `.mentorkit/odd/` describen la semántica compartida y cada runtime la adapta a sus convenciones. La profundidad de integración puede variar según las capacidades de cada agente, en especial en proveedores MCP y conocimiento del codebase.
 
 ---
 
@@ -481,53 +483,33 @@ Consulta `make help` para ver los targets disponibles.
 
 ```text
 MentorKit/
-├── .github/workflows/
-│   └── platform-smoke.yml
-├── .mentor/
-│   └── skills/
-│       ├── REGISTRY.md
-│       └── <name>/SKILL.md
+├── .mentorkit/
+│   ├── constitution.template.md
+│   ├── skills/
+│   │   ├── REGISTRY.md
+│   │   └── <name>/SKILL.md
+│   ├── odd/
+│   │   ├── CONTRACT.md
+│   │   ├── PERSISTENCE.md
+│   │   ├── knowledge/
+│   │   ├── planning/
+│   │   └── tasks/
+│   ├── capabilities/             # paquete Python del Capability System
+│   │   ├── broker.py
+│   │   ├── approve.py
+│   │   ├── runtime.py
+│   │   └── ...
+│   └── catalog/
+│       ├── README.md
+│       └── capabilities/         # descriptores JSON locales
 ├── .opencode/
 │   ├── agents/
 │   ├── skills/
-│   │   ├── odd-orchestrator/
-│   │   ├── codebase-conformist/
-│   │   ├── codebase-graph/
-│   │   ├── prd-reader/
-│   │   ├── document-extractor/
-│   │   └── spec-writer/
-│   ├── install-mentorkit.{sh,ps1,cmd}
-│   ├── mentorkit-verify.{sh,ps1,cmd}
-│   ├── mentorkit-odd-task.{sh,ps1,cmd}
-│   ├── capabilities_mcp.py          # servidor MCP de capacidades para OpenCode
-│   ├── mentorkit.py                 # instalación, MCP y verificación
+│   ├── capabilities_mcp.py       # adaptador MCP read-only para OpenCode
+│   ├── mentorkit.py              # instalación y verificación del runtime OpenCode
 │   └── requirements.lock
-├── capabilities/
-│   ├── CONTRACT.md                # contrato arquitectónico
-│   ├── README.md                  # API y límites de ejecución/runtime
-│   ├── catalog.py                 # fuente JSON explícita y acotada
-│   ├── mcp.py                     # transporte MCP stdio
-│   ├── runtime.py                 # fachada read-only para agentes
-│   ├── evidence.py                # evidencia y feedback SQLite
-│   ├── execution.py               # autorización y executor host-side
-│   ├── replay.py                  # claims SQLite durables (Fase 8)
-│   ├── approval.py                # contrato de presentación de aprobaciones
-│   ├── approval_cli.py            # MENTORKIT · SECURITY GATE (Rich opcional)
-│   ├── approval_store.py          # ledger ODD de aprobaciones
-│   ├── broker.py                  # broker host-side de autorización
-│   ├── approve.py                 # CLI de aprobación foreground
-│   ├── requirements-ui.txt        # dependencia opcional Rich
-│   ├── lifecycle.py               # ciclo de ejecución cooperativo
-│   ├── models.py                  # contratos inmutables y validación
-│   ├── discovery.py               # fuentes e inventarios
-│   ├── selection.py               # filtros y ranking determinista
-│   └── resolution.py              # dependencias, inputs y planes de invocación
-├── odd/
-│   ├── CONTRACT.md
-│   ├── PERSISTENCE.md
-│   ├── knowledge/CONTRACT.md
-│   ├── planning/
-│   └── tasks/
+├── .github/workflows/
+│   └── platform-smoke.yml
 ├── AGENTS.md
 ├── CLAUDE.md
 ├── .cursor/ · .agents/ · .claude/
@@ -577,9 +559,9 @@ MentorKit incorpora un catálogo de capacidades operativas especializadas, activ
 | `skill-improver` | Auditar y mejorar skills existentes |
 | `skill-registry` | Descubrir, seleccionar y enrutar capacidades |
 
-El registro canónico está en [`.mentor/skills/REGISTRY.md`](.mentor/skills/REGISTRY.md), y las definiciones fuente en `.mentor/skills/<name>/SKILL.md`. Los instaladores distribuyen adaptadores nativos para Codex/Pi (`.agents/skills/`), Claude Code (`.claude/skills/`), OpenCode (`.opencode/skills/`), Cursor (`.cursor/skills/`) y VS Code Copilot (`.github/skills/`).
+El registro canónico está en [`.mentorkit/skills/REGISTRY.md`](.mentorkit/skills/REGISTRY.md), y las definiciones fuente en `.mentorkit/skills/<name>/SKILL.md`. Los instaladores distribuyen adaptadores nativos para Codex/Pi (`.agents/skills/`), Claude Code (`.claude/skills/`), OpenCode (`.opencode/skills/`), Cursor (`.cursor/skills/`) y VS Code Copilot (`.github/skills/`).
 
-Las copias de runtime deben permanecer idénticas a su definición canónica. Para mantenerlas, modifica primero `.mentor/skills/` y sincroniza las rutas nativas.
+Las copias de runtime deben permanecer idénticas a su definición canónica. Para mantenerlas, modifica primero `.mentorkit/skills/` y sincroniza las rutas nativas.
 
 ### Cuándo se activa cada skill
 
@@ -592,7 +574,7 @@ Las copias de runtime deben permanecer idénticas a su definición canónica. Pa
 | IMPLEMENT → VERIFY / REVIEW | `cognitive-doc-design` | Se crea o reestructura documentación técnica dentro del alcance |
 | VERIFY → COMMIT | `work-unit-commits` | Cada T# SUBSTANTIAL superado por sus verificaciones está listo para commit |
 
-La matriz completa, incluidas las exclusiones y los criterios de enrutamiento, está en [`.mentor/skills/REGISTRY.md`](.mentor/skills/REGISTRY.md).
+La matriz completa, incluidas las exclusiones y los criterios de enrutamiento, está en [`.mentorkit/skills/REGISTRY.md`](.mentorkit/skills/REGISTRY.md).
 
 **Principio de activación:** ODD decide si una capacidad es necesaria; la skill determina cómo ejecutarla cuando llega su momento. Por tanto:
 

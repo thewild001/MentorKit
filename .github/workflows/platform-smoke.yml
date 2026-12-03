@@ -2,7 +2,7 @@ name: Platform Smoke Test
 
 on:
   push:
-    branches: ["main", "feature/odd-migration", "feature/agent-adapters-pi-vscode", "feat/capability-system-contract", "feat/capability-runtime-integration", "feat/security-gate-premium-cli"]
+    branches: ["main", "feature/odd-migration", "feature/agent-adapters-pi-vscode", "feat/capability-system-contract", "feat/capability-runtime-integration", "feat/security-gate-premium-cli", "refactor/centralize-mentorkit-core"]
   pull_request:
     branches: ["feature/odd-migration", "feature/agent-adapters-pi-vscode", "main", "feat/capability-runtime-integration"]
   workflow_dispatch:
@@ -72,18 +72,18 @@ jobs:
           else
             bash ./.opencode/mentorkit-odd-task.sh platform-smoke "Validate native $RUNNER_OS runtime"
           fi
-          test -f odd/tasks/platform-smoke.md
+          test -f .mentorkit/odd/tasks/platform-smoke.md
       - name: Verify ODD planning contracts
         shell: bash
         run: |
           cd "$MENTORKIT_TEST_DIR"
-          test -f odd/CONTRACT.md
-          test -f odd/planning/CONTRACT.md
-          test -f odd/planning/README.md
-          test -f odd/planning/templates/implementation-plan.md
-          grep -qi "PRD analysis" odd/planning/CONTRACT.md
-          grep -q "Implementation Plan" odd/planning/CONTRACT.md
-          grep -q "odd/tasks/<feature-name>.md" odd/planning/README.md
+          test -f .mentorkit/odd/CONTRACT.md
+          test -f .mentorkit/odd/planning/CONTRACT.md
+          test -f .mentorkit/odd/planning/README.md
+          test -f .mentorkit/odd/planning/templates/implementation-plan.md
+          grep -qi "PRD analysis" .mentorkit/odd/planning/CONTRACT.md
+          grep -q "Implementation Plan" .mentorkit/odd/planning/CONTRACT.md
+          grep -q ".mentorkit/odd/tasks/<feature-name>.md" .mentorkit/odd/planning/README.md
       - name: Verify multi-format PRD contracts
         shell: bash
         run: |
@@ -92,7 +92,7 @@ jobs:
           grep -q "DOCX" .opencode/skills/document-extractor/SKILL.md
           grep -q "DOC" .opencode/skills/document-extractor/SKILL.md
           grep -q "anydoc.to_markdown(file_path)" .opencode/skills/document-extractor/SKILL.md
-          grep -q "odd/planning/<feature-name>.md" .opencode/skills/prd-reader/SKILL.md
+          grep -q ".mentorkit/odd/planning/<feature-name>.md" .opencode/skills/prd-reader/SKILL.md
       - name: Install optional Security Gate UI dependency
         run: |
           PY="$(command -v python3 || command -v python)"
@@ -103,7 +103,7 @@ jobs:
           else
             VENV_PY="$VENV/bin/python"
           fi
-          "$VENV_PY" -m pip install -r "$GITHUB_WORKSPACE/capabilities/requirements-ui.txt"
+          "$VENV_PY" -m pip install -r "$GITHUB_WORKSPACE/.mentorkit/capabilities/requirements-ui.txt"
           echo "SECURITY_GATE_PYTHON=$VENV_PY" >> "$GITHUB_ENV"
       - name: Verify PRD/DRP extractor (installed copy)
         shell: bash
@@ -122,12 +122,12 @@ jobs:
         shell: bash
         run: |
           cd "$MENTORKIT_TEST_DIR"
-          test -f odd/knowledge/CONTRACT.md
-          test -f odd/knowledge/README.md
-          grep -q "codebase-memory-mcp" odd/knowledge/CONTRACT.md
-          grep -q "Graphify" odd/knowledge/CONTRACT.md
-          grep -q "Fingerprinting" odd/knowledge/CONTRACT.md
-          grep -q "Codebase Knowledge Snapshot" odd/knowledge/CONTRACT.md
+          test -f .mentorkit/odd/knowledge/CONTRACT.md
+          test -f .mentorkit/odd/knowledge/README.md
+          grep -q "codebase-memory-mcp" .mentorkit/odd/knowledge/CONTRACT.md
+          grep -q "Graphify" .mentorkit/odd/knowledge/CONTRACT.md
+          grep -q "Fingerprinting" .mentorkit/odd/knowledge/CONTRACT.md
+          grep -q "Codebase Knowledge Snapshot" .mentorkit/odd/knowledge/CONTRACT.md
           grep -q "codebase-memory-mcp" .opencode/skills/codebase-graph/SKILL.md
           grep -q "Graphify" .opencode/skills/codebase-graph/SKILL.md
       - name: Verify OpenCode capability MCP bridge
@@ -138,7 +138,7 @@ jobs:
           "$PY" - <<'PY'
           import json, os, subprocess, sys
           env = dict(os.environ)
-          env["MENTORKIT_CAPABILITY_CATALOG"] = os.path.abspath(".mentor/capabilities")
+          env["MENTORKIT_CAPABILITY_CATALOG"] = os.path.abspath(".mentorkit/catalog/capabilities")
           env["MENTORKIT_CAPABILITY_ENTRYPOINTS"] = "{}"
           process = subprocess.Popen(
               [sys.executable, ".opencode/capabilities_mcp.py"],
@@ -172,8 +172,8 @@ jobs:
         run: |
           cd "$MENTORKIT_TEST_DIR"
           test -f AGENTS.md
-          test -f odd/CONTRACT.md
-          grep -q "runtime-neutral" odd/CONTRACT.md
+          test -f .mentorkit/odd/CONTRACT.md
+          grep -q "runtime-neutral" .mentorkit/odd/CONTRACT.md
           test -f CLAUDE.md
           test -f .cursor/rules/mentorkit-odd.mdc
           test -f .claude/skills/mentorkit/SKILL.md
@@ -182,13 +182,13 @@ jobs:
           test -f .github/copilot-instructions.md
           test -f .github/agents/mentorkit.agent.md
           test -f .github/skills/mentorkit/SKILL.md
-          grep -q "odd/CONTRACT.md" .pi/README.md
-          grep -q "odd/CONTRACT.md" .github/copilot-instructions.md
-          grep -q "odd/CONTRACT.md" .github/agents/mentorkit.agent.md
+          grep -q ".mentorkit/odd/CONTRACT.md" .pi/README.md
+          grep -q ".mentorkit/odd/CONTRACT.md" .github/copilot-instructions.md
+          grep -q ".mentorkit/odd/CONTRACT.md" .github/agents/mentorkit.agent.md
           grep -q "Pi" .agents/skills/mentorkit/SKILL.md
           grep -q "AUTHORIZE" AGENTS.md
           grep -q "SUBSTANTIAL" AGENTS.md
-          grep -q "odd/tasks/<feature>.md" AGENTS.md
+          grep -q ".mentorkit/odd/tasks/<feature>.md" AGENTS.md
           grep -q "capabilities_discover" .opencode/agents/MentorKit5.0.md
           grep -q "resolved plan is neither approval" .opencode/agents/MentorKit5.0.md
 
@@ -213,7 +213,13 @@ jobs:
       - name: Assert context-specific installation
         run: |
           cd "$MENTORKIT_TEST_DIR"
-          test -f odd/CONTRACT.md
+          test -f .mentorkit/odd/CONTRACT.md
+          test -f .mentorkit/skills/REGISTRY.md
+          test -f .mentorkit/capabilities/__init__.py
+          test -f .mentorkit/catalog/README.md
+          test ! -e .mentor
+          test ! -e odd
+          test ! -e capabilities
           test -f AGENTS.md
           test -f .mentorkit/install.json
           python3 -c 'import json; assert json.load(open(".mentorkit/install.json"))["contexts"] == ["${{ matrix.context }}"]'
@@ -254,7 +260,7 @@ jobs:
           if (-not (Test-Path ".mentorkit/install.json")) { throw "Install manifest missing." }
           $manifest = Get-Content ".mentorkit/install.json" -Raw | ConvertFrom-Json
           if (($manifest.contexts -join ",") -ne "claude,codex,pi") { throw "Unexpected selected contexts in manifest." }
-          foreach ($path in @("CLAUDE.md",".claude/skills/mentorkit/SKILL.md",".agents/skills/mentorkit/SKILL.md",".pi/README.md","odd/CONTRACT.md")) {
+          foreach ($path in @("CLAUDE.md",".claude/skills/mentorkit/SKILL.md",".agents/skills/mentorkit/SKILL.md",".pi/README.md",".mentorkit/odd/CONTRACT.md")) {
             if (-not (Test-Path $path)) { throw "Missing selected artifact: $path" }
           }
           foreach ($skill in @("cognitive-doc-design","work-unit-commits","chained-pr","skill-creator","skill-improver","skill-registry")) {
