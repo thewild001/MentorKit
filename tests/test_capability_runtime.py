@@ -152,7 +152,7 @@ class DirectoryCapabilitySourceTests(unittest.TestCase):
 class OpenCodeCapabilityBridgeTests(unittest.TestCase):
     def test_read_only_runtime_import_does_not_load_execution_authority(self):
         script = (
-            "import sys; sys.path.insert(0, ".mentorkit"); import capabilities.runtime; "
+            "import sys; sys.path.insert(0, '.mentorkit'); import capabilities.runtime; "
             "assert 'capabilities.execution' not in sys.modules; "
             "assert 'capabilities.lifecycle' not in sys.modules; "
             "assert 'capabilities.evidence' not in sys.modules; "
