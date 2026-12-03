@@ -159,7 +159,7 @@ def _odd_task(root: Path, reference: str) -> tuple[str, str]:
         if cursor.is_symlink():
             raise ValueError("ODD task path cannot traverse symlinks")
     resolved = candidate.resolve(strict=True)
-    if not resolved.is_file() or not resolved.is_relative_to(root / "odd" / "tasks"):
+    if not resolved.is_file() or not resolved.is_relative_to(root / ".mentorkit" / "odd" / "tasks"):
         raise ValueError("ODD reference must resolve to a task file inside this project")
     if resolved.stat().st_size > 256 * 1024:
         raise ValueError("ODD task exceeds the inspection size limit")
