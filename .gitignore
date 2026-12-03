@@ -1,4 +1,8 @@
-# Python venv y artefactos de MentorKit (machine-specific, NO commitear)
+# Python venv y artefactos locales de MentorKit (machine-specific, NO commitear)
+.mentorkit/runtime/venv/
+.mentorkit/runtime/python-path.txt
+
+# Runtime legacy de OpenCode: se conserva ignorado para upgrades desde instalaciones anteriores
 .opencode/.mentorkit/venv/
 .opencode/.mentorkit/python-path.txt
 

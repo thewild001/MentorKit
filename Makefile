@@ -34,8 +34,8 @@ verify:  ## Check: Python version + 5 imports (markitdown, anydoc, striprtf, gra
 	@bash .opencode/mentorkit-verify.sh
 
 clean:  ## Borrar venv y python-path.txt (fuerza install fresh)
-	@echo "  Removiendo .mentorkit/runtime/venv/ y python-path.txt ..."
-	@rm -rf .mentorkit/runtime/venv .mentorkit/runtime/python-path.txt
+	@echo "  Removiendo runtime de MentorKit (actual y legacy) ..."
+	@rm -rf .mentorkit/runtime/venv .mentorkit/runtime/python-path.txt .opencode/.mentorkit/venv .opencode/.mentorkit/python-path.txt
 	@echo "  ✓ venv eliminado. Corre 'make install' para recrear."
 
 ci:  ## Simular GitLab CI localmente (install + verify + JSON assert)
