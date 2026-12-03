@@ -148,107 +148,131 @@ render_context_menu() {
 
 CONTEXTS=(claude opencode codex cursor pi vscode)
 CONTEXT_LABELS=("Claude Code" "OpenCode" "Codex" "Cursor" "Pi" "VS Code Copilot")
+CONTEXT_DETAILS=("Agente CLI de Anthropic" "Agente open source" "Agente de código OpenAI" "Editor con IA" "Agente extensible" "GitHub Copilot")
+CONTEXT_ICONS=("*" ">" "#" "o" "p" "+")
+SELECTED_FLAGS=(1 1 1 1 1 1)
+MENU_POINTER=">"; MENU_CHECK="x"; MENU_UP="UP"; MENU_DOWN="DOWN"
+if [[ "$(locale charmap 2>/dev/null || true)" == "UTF-8" ]]; then MENU_POINTER="›"; MENU_CHECK="✓"; MENU_UP="↑"; MENU_DOWN="↓"; CONTEXT_ICONS=("✦" "◈" "⌘" "◉" "π" "▣"); fi
 
 select_contexts() {
-    local raw="${MENTORKIT_CONTEXTS:-}" answer i token normalized
-    if [[ -z "$raw" && -t 0 ]]; then
-        render_context_menu
-        printf "  > Tu selección [1,3,5 / a = todos]: "
-        IFS= read -r answer || answer=""
-        raw="${answer:-all}"
-    elif [[ -z "$raw" ]]; then
-        raw="all"
-    fi
-    raw="${raw// /}"
-    raw="${raw//;/,}"
-    if [[ "$raw" == "all" || "$raw" == "a" || "$raw" == "*" ]]; then
-        SELECTED_CONTEXTS=("${CONTEXTS[@]}")
-        return
-    fi
-    SELECTED_CONTEXTS=()
-    IFS=',' read -ra tokens <<< "$raw"
-    for token in "${tokens[@]}"; do
-        case "${token,,}" in
-            1|claude|claude-code) normalized="claude" ;;
-            2|opencode|open-code) normalized="opencode" ;;
-            3|codex) normalized="codex" ;;
-            4|cursor) normalized="cursor" ;;
-            5|pi) normalized="pi" ;;
-            6|vscode|vs-code|copilot) normalized="vscode" ;;
-            *) fail "Contexto no válido: '$token'. Usa claude, opencode, codex, cursor, pi, vscode o all." ;;
-        esac
-        if [[ ! " ${SELECTED_CONTEXTS[*]} " =~ " $normalized " ]]; then
-            SELECTED_CONTEXTS+=("$normalized")
-        fi
-    done
-    (("${#SELECTED_CONTEXTS[@]}" > 0)) || fail "Debes seleccionar al menos un contexto."
+    local raw="${MENTORKIT_CONTEXTS:-}" i cursor=0 key rest marker checked token normalized
+    if [[ -n "$raw" ]]; then
+        raw="${raw// /}"; raw="${raw//;/,}"
+        raw="$(printf '%s' "$raw" | tr '[:upper:]' '[:lower:]')"
+        SELECTED_CONTEXTS=()
+        if [[ "$raw" == all || "$raw" == a || "$raw" == '*' ]]; then SELECTED_CONTEXTS=("${CONTEXTS[@]}"); return; fi
+        IFS=',' read -ra tokens <<< "$raw"
+        for token in "${tokens[@]}"; do
+            token="$(printf '%s' "$token" | tr '[:upper:]' '[:lower:]')"
+            case "$token" in
+                1|claude|claude-code) normalized=claude ;; 2|opencode|open-code) normalized=opencode ;;
+                3|codex) normalized=codex ;; 4|cursor) normalized=cursor ;; 5|pi) normalized=pi ;;
+                6|vscode|vs-code|copilot) normalized=vscode ;; *) fail "Contexto no válido: '$token'." ;;
+            esac
+            [[ " ${SELECTED_CONTEXTS[*]} " == *" $normalized "* ]] || SELECTED_CONTEXTS+=("$normalized")
+        done
+    elif [[ -t 0 && -t 1 ]]; then
+        while true; do
+            printf '\033[2J\033[H\n  \033[1;36mMENTORKIT\033[0m  /  CONTEXTOS\n  \033[2m%s %s navegar   Space seleccionar   A todos   N ninguno   Enter confirmar\033[0m\n\n' "$MENU_UP" "$MENU_DOWN"
+            for ((i=0; i<6; i++)); do
+                marker=' '; (( i == cursor )) && marker="$MENU_POINTER"
+                checked=' '; (( SELECTED_FLAGS[i] )) && checked="$MENU_CHECK"
+                printf '  %s [%s] %-2s %-18s \033[90m%s\033[0m\n' "$marker" "$checked" "${CONTEXT_ICONS[i]}" "${CONTEXT_LABELS[i]}" "${CONTEXT_DETAILS[i]}"
+            done
+            IFS= read -rsn1 key || key=""
+            if [[ "$key" == $'\x1b' ]]; then IFS= read -rsn2 -t 0.1 rest || rest=""; key+="$rest"; fi
+            case "$key" in
+                $'\x1b[A') (( cursor > 0 )) && ((cursor--)) ;;
+                $'\x1b[B') (( cursor < 5 )) && ((cursor++)) ;;
+                ' ') (( SELECTED_FLAGS[cursor] )) && SELECTED_FLAGS[cursor]=0 || SELECTED_FLAGS[cursor]=1 ;;
+                a|A) SELECTED_FLAGS=(1 1 1 1 1 1) ;; n|N) SELECTED_FLAGS=(0 0 0 0 0 0) ;;
+                '') break ;; q|Q) fail "Instalación cancelada." ;;
+            esac
+        done
+        SELECTED_CONTEXTS=()
+        for ((i=0; i<6; i++)); do (( SELECTED_FLAGS[i] )) && SELECTED_CONTEXTS+=("${CONTEXTS[i]}"); done
+    else SELECTED_CONTEXTS=("${CONTEXTS[@]}"); fi
+    ((${#SELECTED_CONTEXTS[@]} > 0)) || fail "Debes seleccionar al menos un contexto."
 }
 has_context() { [[ " ${SELECTED_CONTEXTS[*]} " == *" $1 "* ]]; }
 
-select_contexts
-if has_context opencode && [[ -e ".opencode" ]]; then
-    fail ".opencode/ ya existe en $(pwd). Para evitar sobreescribir configuración existente, instala en un proyecto limpio o haz backup."
-fi
-echo -e "\n  ${GREEN}Contextos seleccionados:${RESET} ${SELECTED_CONTEXTS[*]}\n"
-echo -e "  ${DIM}3/3  Instalando componentes compartidos... ${RESET}"
-
-if [[ -d "$REPO_DIR/.mentorkit" ]]; then
-    mkdir -p .mentorkit
-    cp -R "$REPO_DIR/.mentorkit/." .mentorkit/ || fail "No se pudieron copiar los artefactos compartidos de .mentorkit/."
-fi
-[[ -f "$REPO_DIR/AGENTS.md" ]] && cp "$REPO_DIR/AGENTS.md" "./"
-if has_context opencode && [[ -f "$REPO_DIR/Makefile" ]]; then cp "$REPO_DIR/Makefile" "./"; fi
-
-if has_context claude; then
-    [[ -f "$REPO_DIR/CLAUDE.md" ]] && cp "$REPO_DIR/CLAUDE.md" "./"
-    [[ -d "$REPO_DIR/.claude" ]] && cp -R "$REPO_DIR/.claude" "./"
-fi
-if has_context opencode; then
-    cp -R "$REPO_DIR/.opencode" "./" || fail "No se pudo copiar .opencode/."
-fi
-if has_context cursor; then
-    [[ -d "$REPO_DIR/.cursor" ]] && cp -R "$REPO_DIR/.cursor" "./"
-fi
-if has_context codex || has_context pi; then
-    [[ -d "$REPO_DIR/.agents" ]] && cp -R "$REPO_DIR/.agents" "./"
-fi
-if has_context pi; then
-    [[ -d "$REPO_DIR/.pi" ]] && cp -R "$REPO_DIR/.pi" "./"
-fi
-if has_context vscode; then
-    if [[ -f "$REPO_DIR/.github/copilot-instructions.md" ]]; then
-        mkdir -p .github
-        cp "$REPO_DIR/.github/copilot-instructions.md" .github/
+select_scope() {
+    local cursor=0 key rest raw="${MENTORKIT_SCOPE:-}"
+    if [[ -n "$raw" ]]; then
+        raw="$(printf '%s' "$raw" | tr '[:upper:]' '[:lower:]')"
+        case "$raw" in global|user) INSTALL_SCOPE=global ;; project|local) INSTALL_SCOPE=project ;; *) fail "MENTORKIT_SCOPE debe ser global o project." ;; esac
+        return
     fi
-    for dir in agents skills; do
-        if [[ -d "$REPO_DIR/.github/$dir" ]]; then
-            mkdir -p ".github/$dir"
-            cp -R "$REPO_DIR/.github/$dir/." ".github/$dir/"
-        fi
+    if [[ ! -t 0 || ! -t 1 ]]; then INSTALL_SCOPE=global; return; fi
+    while true; do
+        printf '\033[2J\033[H\n  \033[1;36mMENTORKIT\033[0m  /  INSTALACIÓN\n  \033[2mElige el alcance de la instalación.\033[0m\n\n'
+        (( cursor == 0 )) && printf '  \033[1;36m%s Global - todos tus proyectos (recomendado)\033[0m\n' "$MENU_POINTER" || printf '    Global - todos tus proyectos\n'
+        (( cursor == 1 )) && printf '  \033[1;36m%s Solo este proyecto\033[0m\n' "$MENU_POINTER" || printf '    Solo este proyecto\n'
+        printf '\n  \033[2m%s %s navegar   Enter confirmar   Q cancelar\033[0m\n' "$MENU_UP" "$MENU_DOWN"
+        IFS= read -rsn1 key || key=""
+        if [[ "$key" == $'\x1b' ]]; then IFS= read -rsn2 -t 0.1 rest || rest=""; key+="$rest"; fi
+        case "$key" in $'\x1b[A') (( cursor > 0 )) && ((cursor--)) ;; $'\x1b[B') (( cursor < 1 )) && ((cursor++)) ;; '') break ;; q|Q) fail "Instalación cancelada." ;; esac
     done
+    INSTALL_SCOPE=global; (( cursor == 1 )) && INSTALL_SCOPE=project
+}
+select_scope
+select_contexts
+if [[ "$INSTALL_SCOPE" == project ]] && has_context opencode && [[ -e ".opencode" ]]; then fail ".opencode/ ya existe; se evita sobrescribir configuración."; fi
+copy_global_tree() {
+    local source="$1" destination="$2"
+    [[ -d "$source" ]] || return 0
+    mkdir -p "$destination"
+    cp -R "$source/." "$destination/" || fail "No se pudo instalar $source."
+}
+if [[ "$INSTALL_SCOPE" == global ]]; then
+    OPENCODE_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+    CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+    mkdir -p "$HOME/.mentorkit"
+    copy_global_tree "$REPO_DIR/.mentorkit" "$HOME/.mentorkit"
+    if has_context claude; then copy_global_tree "$REPO_DIR/.claude/skills" "$CLAUDE_HOME/skills"; [[ ! -e "$CLAUDE_HOME/AGENTS.md" ]] && cp "$REPO_DIR/AGENTS.md" "$CLAUDE_HOME/AGENTS.md"; [[ -f "$REPO_DIR/CLAUDE.md" && ! -e "$CLAUDE_HOME/CLAUDE.md" ]] && cp "$REPO_DIR/CLAUDE.md" "$CLAUDE_HOME/CLAUDE.md"; fi
+    if has_context opencode; then
+        mkdir -p "$OPENCODE_HOME"
+        for managed_dir in skills agents; do copy_global_tree "$REPO_DIR/.opencode/$managed_dir" "$OPENCODE_HOME/$managed_dir"; done
+        for managed_file in mentorkit.py capabilities_mcp.py prd_extract.py requirements.in requirements.lock install-mentorkit.sh install-mentorkit.ps1 mentorkit-verify.sh mentorkit-verify.ps1; do
+            [[ -f "$REPO_DIR/.opencode/$managed_file" ]] && cp -f "$REPO_DIR/.opencode/$managed_file" "$OPENCODE_HOME/$managed_file"
+        done
+    fi
+    if has_context codex; then CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"; copy_global_tree "$REPO_DIR/.agents/skills" "$HOME/.agents/skills"; mkdir -p "$CODEX_HOME"; [[ ! -e "$CODEX_HOME/AGENTS.md" ]] && cp "$REPO_DIR/AGENTS.md" "$CODEX_HOME/AGENTS.md"; fi
+    if has_context cursor; then copy_global_tree "$REPO_DIR/.cursor" "$HOME/.cursor"; copy_global_tree "$REPO_DIR/.agents/skills" "$HOME/.cursor/skills"; fi
+    if has_context pi; then PI_HOME="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"; copy_global_tree "$REPO_DIR/.agents/skills" "$PI_HOME/skills"; fi
+    if has_context vscode; then copy_global_tree "$REPO_DIR/.github/skills" "$HOME/.copilot/skills"; copy_global_tree "$REPO_DIR/.github/agents" "$HOME/.copilot/agents"; if [[ -f "$REPO_DIR/.github/copilot-instructions.md" ]]; then mkdir -p "$HOME/.copilot/instructions"; cp -f "$REPO_DIR/.github/copilot-instructions.md" "$HOME/.copilot/instructions/mentorkit.instructions.md"; fi; fi
+    printf '{"scope":"global","contexts":[' > "$HOME/.mentorkit/install.json"
+    for i in "${!SELECTED_CONTEXTS[@]}"; do [[ "$i" -gt 0 ]] && printf ',' >> "$HOME/.mentorkit/install.json"; printf '"%s"' "${SELECTED_CONTEXTS[$i]}" >> "$HOME/.mentorkit/install.json"; done
+    printf '],"branch":"%s"}\n' "$BRANCH" >> "$HOME/.mentorkit/install.json"
+else
+    if [[ -d "$REPO_DIR/.mentorkit" ]]; then mkdir -p .mentorkit; cp -R "$REPO_DIR/.mentorkit/." .mentorkit/ || fail "No se pudieron copiar .mentorkit/."; fi
+    [[ -f "$REPO_DIR/AGENTS.md" ]] && cp "$REPO_DIR/AGENTS.md" "./"
+    if has_context opencode && [[ -f "$REPO_DIR/Makefile" ]]; then cp "$REPO_DIR/Makefile" "./"; fi
+    if has_context claude; then [[ -f "$REPO_DIR/CLAUDE.md" ]] && cp "$REPO_DIR/CLAUDE.md" "./"; [[ -d "$REPO_DIR/.claude" ]] && cp -R "$REPO_DIR/.claude" "./"; fi
+    if has_context opencode; then cp -R "$REPO_DIR/.opencode" "./" || fail "No se pudo copiar .opencode/."; fi
+    if has_context cursor; then [[ -d "$REPO_DIR/.cursor" ]] && cp -R "$REPO_DIR/.cursor" "./"; fi
+    if has_context codex || has_context pi; then [[ -d "$REPO_DIR/.agents" ]] && cp -R "$REPO_DIR/.agents" "./"; fi
+    if has_context pi; then [[ -d "$REPO_DIR/.pi" ]] && cp -R "$REPO_DIR/.pi" "./"; fi
+    if has_context vscode; then
+        if [[ -f "$REPO_DIR/.github/copilot-instructions.md" ]]; then mkdir -p .github; cp "$REPO_DIR/.github/copilot-instructions.md" .github/; fi
+        for dir in agents skills; do if [[ -d "$REPO_DIR/.github/$dir" ]]; then mkdir -p ".github/$dir"; cp -R "$REPO_DIR/.github/$dir/." ".github/$dir/"; fi; done
+    fi
+    mkdir -p .mentorkit; printf '{"scope":"project","contexts":[' > .mentorkit/install.json
+    for i in "${!SELECTED_CONTEXTS[@]}"; do [[ "$i" -gt 0 ]] && printf ',' >> .mentorkit/install.json; printf '"%s"' "${SELECTED_CONTEXTS[$i]}" >> .mentorkit/install.json; done
+    printf '],"branch":"%s"}\n' "$BRANCH" >> .mentorkit/install.json
 fi
-
-mkdir -p .mentorkit
-printf '{"contexts":[' > .mentorkit/install.json
-for i in "${!SELECTED_CONTEXTS[@]}"; do
-    [[ "$i" -gt 0 ]] && printf ',' >> .mentorkit/install.json
-    printf '"%s"' "${SELECTED_CONTEXTS[$i]}" >> .mentorkit/install.json
-done
-printf '],"branch":"%s"}\n' "$BRANCH" >> .mentorkit/install.json
-
-# MCP configuration is scoped to selected supported clients. Pi and VS Code
-# MCP integration remains unavailable until their native adapters are implemented.
-MCP_CLIENTS=()
-for client in claude codex opencode cursor; do
-    has_context "$client" && MCP_CLIENTS+=("$client")
-done
 if has_context opencode; then
+    MCP_CLIENTS=(); for client in claude codex opencode cursor; do has_context "$client" && MCP_CLIENTS+=("$client"); done
     export MENTORKIT_MCP_CLIENTS="$(IFS=,; echo "${MCP_CLIENTS[*]}")"
-    bash ".opencode/install-mentorkit.sh" ||
-        fail "El runtime OpenCode no pudo completar la instalación/verificación."
+    if [[ "$INSTALL_SCOPE" == global ]]; then
+        export MENTORKIT_RUNTIME_DIR="$HOME/.mentorkit" MENTORKIT_OPENCODE_DIR="$OPENCODE_HOME"
+        (cd "$OPENCODE_HOME" && bash "$OPENCODE_HOME/install-mentorkit.sh") || fail "El runtime OpenCode global no pudo completar la instalación/verificación."
+    else
+        bash ".opencode/install-mentorkit.sh" || fail "El runtime OpenCode no pudo completar la instalación/verificación."
+    fi
 fi
+echo -e "  \033[0;32mAdaptadores instalados:${RESET} ${SELECTED_CONTEXTS[*]}"
 
-echo -e "  ${GREEN}Adaptadores instalados:${RESET} ${SELECTED_CONTEXTS[*]}"
 # ---------------------------------------------------------------------------
 # Welcome splash — only reached after every installation step succeeds.
 #

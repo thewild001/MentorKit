@@ -17,6 +17,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     env:
       # Install the branch under test (PR head or pushed branch), never the base branch.
+      MENTORKIT_SCOPE: project # CI validates project-scoped installation in an isolated workspace.
       MENTORKIT_BRANCH: ${{ github.head_ref || github.ref_name }}
       MENTORKIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     defaults:
@@ -204,6 +205,7 @@ jobs:
       matrix:
         context: [claude, opencode, codex, cursor, pi, vscode]
     env:
+      MENTORKIT_SCOPE: project
       MENTORKIT_BRANCH: ${{ github.head_ref || github.ref_name }}
       MENTORKIT_CONTEXTS: ${{ matrix.context }}
     steps:
@@ -244,6 +246,7 @@ jobs:
     name: Windows selective installation
     runs-on: windows-latest
     env:
+      MENTORKIT_SCOPE: project
       MENTORKIT_BRANCH: ${{ github.head_ref || github.ref_name }}
       MENTORKIT_CONTEXTS: claude,codex,pi
     steps:

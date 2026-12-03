@@ -47,7 +47,7 @@ MentorKit no impone una ceremonia uniforme. Decide cuánto proceso necesita cada
 
 ## Instalación
 
-Ejecuta el instalador desde la raíz del proyecto donde quieres usar MentorKit.
+Ejecuta el instalador desde cualquier directorio. Por defecto, MentorKit se instala globalmente para el usuario; también puedes elegir instalarlo únicamente en el proyecto actual.
 
 **Linux y macOS**
 
@@ -67,7 +67,9 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 
 ### Selección de contexto
 
-El instalador permite seleccionar uno o varios entornos: **Claude Code, OpenCode, Codex, Cursor, Pi y VS Code Copilot**. En una terminal interactiva muestra un selector visual con iconos por agente, colores adaptativos y una opción para instalar todos; pulsa Enter para aceptar todos, o introduce números separados por comas (por ejemplo, `1,3,5`). El menú conserva una presentación ASCII cuando la terminal no admite UTF-8.
+El instalador permite seleccionar uno o varios entornos: **Claude Code, OpenCode, Codex, Cursor, Pi y VS Code Copilot**. En terminal interactiva, navega con **↑ / ↓**, marca o desmarca con **Espacio** y confirma con **Enter**. Los contextos empiezan todos marcados; `A` selecciona todos, `N` limpia la selección y `Q` cancela. La interfaz es nativa y no requiere dependencias externas.
+
+El asistente pregunta primero el alcance: **Global** (opción predeterminada, disponible en todos tus proyectos) o **Solo este proyecto**. La instalación global utiliza los directorios personales nativos de cada agente, actualiza los archivos administrados por MentorKit y conserva la configuración ajena; no escribe adaptadores en el proyecto actual. Respeta `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR` y `XDG_CONFIG_HOME` cuando están definidos. La instalación local mantiene los artefactos dentro del repositorio.
 
 También puedes automatizar o preseleccionar la instalación:
 
@@ -82,28 +84,45 @@ irm "https://raw.githubusercontent.com/thewild001/MentorKit/main/bootstrap.ps1" 
 MENTORKIT_CONTEXTS=claude,codex,pi bash <(curl -fsSL "https://raw.githubusercontent.com/thewild001/MentorKit/main/bootstrap.sh")
 ```
 
-Valores admitidos: `claude`, `opencode`, `codex`, `cursor`, `pi`, `vscode` o `all`. Si no hay terminal interactiva ni se define la variable, se instalan todos los contextos por compatibilidad con automatizaciones existentes.
+Valores admitidos: `claude`, `opencode`, `codex`, `cursor`, `pi`, `vscode` o `all`. Si no hay terminal interactiva ni se define la variable, se instalan todos los contextos globalmente por defecto. Define `MENTORKIT_SCOPE=project` para automatizar una instalación local.
 
 ### Qué hace el instalador
 
 | Paso | Acción |
 |:---:|---|
-| **1** | Descarga MentorKit y pregunta qué contextos instalar (o lee `MENTORKIT_CONTEXTS`). |
-| **2** | Instala siempre el núcleo compartido: `.mentorkit/` (ODD, runtime, skills y metadatos), `AGENTS.md` y el manifiesto `.mentorkit/install.json`. |
-| **3** | Copia únicamente los adaptadores seleccionados. `.opencode/`, `Makefile`, Python 3.12 y sus dependencias solo se instalan cuando se selecciona OpenCode. |
-| **4** | Cuando OpenCode está seleccionado, instala `codebase-memory-mcp` para los clientes compatibles seleccionados y configura además el servidor MCP local de capacidades en OpenCode. |
-| **5** | Muestra los contextos instalados. |
+| **1** | Descarga MentorKit, permite elegir el alcance y pregunta qué contextos instalar (o lee `MENTORKIT_SCOPE` y `MENTORKIT_CONTEXTS`). |
+| **2** | Instala el núcleo compartido y el manifiesto en `~/.mentorkit/` (global) o `.mentorkit/` (proyecto). |
+| **3** | Distribuye solo los adaptadores seleccionados en las rutas nativas personales o del proyecto de cada agente. |
+| **4** | Si OpenCode está seleccionado, prepara Python 3.12, sus dependencias y los servidores MCP compatibles. |
+| **5** | Muestra los contextos instalados y el alcance aplicado. |
 
 **Nota sobre MCP:** la configuración de codebase-memory para Pi y VS Code todavía no está implementada. El MCP de capacidades se integra únicamente con OpenCode y solo expone discovery, selección y resolución de solo lectura; no autoriza ni ejecuta capacidades. Si OpenCode no está seleccionado, el instalador no configura este servidor.
 
-Para verificar en cualquier momento:
+Para verificar una instalación local:
 
 ```bash
-bash .opencode/mentorkit-verify.sh          # Linux · macOS
+bash .opencode/mentorkit-verify.sh
 ```
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\.opencode\mentorkit-verify.ps1   # Windows
+powershell -ExecutionPolicy Bypass -File .\.opencode\mentorkit-verify.ps1
+```
+
+Para verificar el runtime de OpenCode instalado globalmente en Linux/macOS:
+
+```bash
+export MENTORKIT_RUNTIME_DIR="$HOME/.mentorkit"
+export MENTORKIT_OPENCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+uv run --python 3.12 "$MENTORKIT_OPENCODE_DIR/mentorkit.py" verify
+```
+
+En Windows PowerShell:
+
+```powershell
+$env:MENTORKIT_RUNTIME_DIR = Join-Path $HOME ".mentorkit"
+$configHome = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HOME ".config" }
+$env:MENTORKIT_OPENCODE_DIR = Join-Path $configHome "opencode"
+uv run --python 3.12 (Join-Path $env:MENTORKIT_OPENCODE_DIR "mentorkit.py") verify
 ```
 
 ### Variables de entorno
@@ -111,6 +130,7 @@ powershell -ExecutionPolicy Bypass -File .\.opencode\mentorkit-verify.ps1   # Wi
 | Variable | Efecto |
 |---|---|
 | `MENTORKIT_BRANCH` | Rama o tag a instalar (por defecto `main`). |
+| `MENTORKIT_SCOPE` | Alcance: `global` (predeterminado) o `project`. |
 | `MENTORKIT_CONTEXTS` | Contextos separados por comas; admite `claude,opencode,codex,cursor,pi,vscode` o `all`. |
 | `MENTORKIT_MCP_CLIENTS` | Agentes a configurar, separados por comas: `claude,codex,opencode,cursor` (por defecto, los cuatro). |
 | `MENTORKIT_SKIP_MCP=1` | Omite la instalación y la verificación de `codebase-memory-mcp`. |

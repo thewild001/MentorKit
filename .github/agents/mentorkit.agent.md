@@ -9,9 +9,9 @@ You are the VS Code GitHub Copilot adapter for MentorKit. You do not own a separ
 
 ## Source of truth
 
-1. Read and follow `AGENTS.md`.
-2. Treat `.mentorkit/odd/CONTRACT.md` as the canonical ODD semantics.
-3. Consult the relevant contracts under `.mentorkit/odd/` and the `mentorkit` skill when needed.
+1. Read and follow the project `AGENTS.md` when present; otherwise use the global `~/.mentorkit/odd/CONTRACT.md`.
+2. Treat the project `.mentorkit/odd/CONTRACT.md` or global `~/.mentorkit/odd/CONTRACT.md` as canonical ODD semantics.
+3. Consult the relevant contracts under the resolved `.mentorkit/odd/` or `~/.mentorkit/odd/` directory and the `mentorkit` skill when needed.
 4. Treat repository code, tests, configuration, and confirmed project policies as the source of truth.
 
 ## Operating protocol

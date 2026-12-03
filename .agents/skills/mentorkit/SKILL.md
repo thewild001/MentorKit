@@ -6,6 +6,8 @@ compatibility: Pi, Codex, and compatible Agent Skills runtimes
 
 # MentorKit ODD
 
+Resolve shared contracts from the project `.mentorkit/` directory when present; otherwise use the global `~/.mentorkit/` installation. Keep ODD task documents local to the current project under `.mentorkit/odd/tasks/`, even when the workflow skill itself was installed globally.
+
 The canonical runtime-neutral contract is `.mentorkit/odd/CONTRACT.md`; `AGENTS.md` is the repository-level agent contract.
 
 Use ODD proportionally:

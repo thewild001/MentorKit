@@ -47,6 +47,8 @@ Las demás skills son capacidades bajo demanda.
 
 ## Session Initialization
 
+Resolve shared MentorKit artifacts from the current project's `.mentorkit/` directory when present; otherwise use the global `~/.mentorkit/` installation. Keep durable ODD task files in the current project at `.mentorkit/odd/tasks/<feature>.md`, never in the global home directory.
+
 1. Carga `odd-orchestrator`.
 2. Busca gobernanza en:
    - ` .mentorkit/constitution.md`
