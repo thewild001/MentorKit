@@ -2,7 +2,7 @@ name: Platform Smoke Test
 
 on:
   push:
-    branches: ["main", "feature/odd-migration", "feature/agent-adapters-pi-vscode", "feat/capability-system-contract", "feat/capability-runtime-integration", "feat/security-gate-premium-cli", "refactor/mentorkit-artifact-layout"]
+    branches: ["main", "feature/odd-migration", "feature/agent-adapters-pi-vscode", "feat/capability-system-contract", "feat/capability-runtime-integration", "feat/security-gate-premium-cli", "refactor/mentorkit-artifact-layout", "fix/installer-cross-platform-global-project"]
   pull_request:
     branches: ["feature/odd-migration", "feature/agent-adapters-pi-vscode", "main", "feat/capability-runtime-integration"]
   workflow_dispatch:
@@ -273,3 +273,94 @@ jobs:
           foreach ($path in @(".opencode",".cursor",".github/copilot-instructions.md","Makefile")) {
             if (Test-Path $path) { throw "Unselected artifact was installed: $path" }
           }
+
+  global-install:
+    name: Global installation — ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      MENTORKIT_SCOPE: global
+      MENTORKIT_CONTEXTS: all
+      MENTORKIT_BRANCH: ${{ github.head_ref || github.ref_name }}
+      MENTORKIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install globally in the isolated CI user profile (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not $env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME = Join-Path $HOME ".config" }
+          New-Item -ItemType Directory -Path $env:XDG_CONFIG_HOME -Force | Out-Null
+          & "$env:GITHUB_WORKSPACE\bootstrap.ps1"
+          if ($LASTEXITCODE -ne 0) { throw "Global bootstrap failed: $LASTEXITCODE" }
+          $manifestPath = Join-Path $HOME ".mentorkit/install.json"
+          if (-not (Test-Path $manifestPath)) { throw "Global install manifest missing." }
+          $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+          if ($manifest.scope -ne "global" -or ($manifest.contexts -join ",") -ne "claude,opencode,codex,cursor,pi,vscode") { throw "Invalid global manifest." }
+          $opencodeHome = Join-Path $env:XDG_CONFIG_HOME "opencode"
+          foreach ($file in @("AGENTS.md","mentorkit.py","requirements.lock","mentorkit-verify.ps1")) {
+            if (-not (Test-Path (Join-Path $opencodeHome $file))) { throw "Missing global OpenCode file: $file" }
+          }
+          foreach ($path in @(
+            (Join-Path $HOME ".mentorkit/odd/CONTRACT.md"),
+            (Join-Path $HOME ".claude/skills/mentorkit/SKILL.md"),
+            (Join-Path $HOME ".agents/skills/mentorkit/SKILL.md"),
+            (Join-Path $HOME ".cursor/rules/mentorkit-odd.mdc"),
+            (Join-Path $HOME ".cursor/skills/mentorkit/SKILL.md"),
+            (Join-Path $HOME ".pi/agent/skills/mentorkit/SKILL.md"),
+            (Join-Path $HOME ".copilot/skills/mentorkit/SKILL.md"),
+            (Join-Path $HOME ".copilot/agents/mentorkit.agent.md"),
+            (Join-Path $HOME ".copilot/instructions/mentorkit.instructions.md")
+          )) {
+            if (-not (Test-Path $path)) { throw "Missing global adapter artifact: $path" }
+          }
+          $env:MENTORKIT_RUNTIME_DIR = Join-Path $HOME ".mentorkit"
+          $env:MENTORKIT_OPENCODE_DIR = $opencodeHome
+          Push-Location $opencodeHome
+          try {
+            & ".\mentorkit-verify.ps1"
+            if ($LASTEXITCODE -ne 0) { throw "Global runtime verification failed: $LASTEXITCODE" }
+          } finally { Pop-Location }
+      - name: Install globally in the isolated CI user profile (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+          mkdir -p "$XDG_CONFIG_HOME"
+          bash "$GITHUB_WORKSPACE/bootstrap.sh"
+      - name: Verify global installation manifest and runtime (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+          export MENTORKIT_RUNTIME_DIR="$HOME/.mentorkit"
+          export MENTORKIT_OPENCODE_DIR="$XDG_CONFIG_HOME/opencode"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          home = Path.home()
+          manifest = json.loads((home / ".mentorkit/install.json").read_text())
+          assert manifest["scope"] == "global", manifest
+          assert manifest["contexts"] == ["claude", "opencode", "codex", "cursor", "pi", "vscode"], manifest
+          opencode = Path(os.environ["MENTORKIT_OPENCODE_DIR"])
+          for name in ("AGENTS.md", "mentorkit.py", "requirements.lock", "mentorkit-verify.sh"):
+              assert (opencode / name).is_file(), name
+          for path in (
+              ".mentorkit/odd/CONTRACT.md",
+              ".claude/skills/mentorkit/SKILL.md",
+              ".agents/skills/mentorkit/SKILL.md",
+              ".cursor/rules/mentorkit-odd.mdc",
+              ".cursor/skills/mentorkit/SKILL.md",
+              ".pi/agent/skills/mentorkit/SKILL.md",
+              ".copilot/skills/mentorkit/SKILL.md",
+              ".copilot/agents/mentorkit.agent.md",
+              ".copilot/instructions/mentorkit.instructions.md",
+          ):
+              assert (home / path).is_file(), path
+          assert (home / ".mentorkit/venv").is_dir(), "global venv missing"
+          PY
+          cd "$MENTORKIT_OPENCODE_DIR"
+          bash ./mentorkit-verify.sh
