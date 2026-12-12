@@ -119,6 +119,8 @@ try {
     }
     if ($selected -contains "opencode") {
       New-Item -ItemType Directory -Path $globalOpenCode -Force | Out-Null
+      $openCodeAgents = Join-Path $globalOpenCode "AGENTS.md"
+      if (-not (Test-Path $openCodeAgents)) { Copy-Item (Join-Path $root.FullName "AGENTS.md") $openCodeAgents }
       foreach ($managedDir in @("skills","agents")) { Copy-TreeManaged (Join-Path $root.FullName (".opencode/" + $managedDir)) (Join-Path $globalOpenCode $managedDir) }
       foreach ($managedFile in @("mentorkit.py","capabilities_mcp.py","prd_extract.py","requirements.in","requirements.lock","install-mentorkit.ps1","install-mentorkit.sh","mentorkit-verify.ps1","mentorkit-verify.sh")) {
         $sourceFile = Join-Path $root.FullName (".opencode/" + $managedFile)
