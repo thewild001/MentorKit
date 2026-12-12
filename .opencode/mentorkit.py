@@ -296,29 +296,62 @@ def install_mcp_binary():
         if not extracted:
             log(f"  x {mcp_exe_name()} no está en {name}")
             return None
-        if platform.system() == "Darwin":
-            subprocess.run(["xattr", "-d", "com.apple.quarantine", str(extracted)], capture_output=True)
-            subprocess.run(["codesign", "--sign", "-", "--force", str(extracted)], capture_output=True)
-        os.chmod(extracted, 0o755)
-        got = mcp_version(extracted)
-        if got != pinned:
-            log(f"  x el binario descargado no se ejecuta o reporta versión inesperada ({got})")
-            return None
+
+        # Windows may keep a just-executed file in the temporary extraction
+        # directory open briefly (Defender/indexing). Never execute the binary
+        # from TemporaryDirectory: move it to a unique staging file beside the
+        # final destination first, so temporary cleanup only handles the archive.
+        staged = None
+        previous = None
         try:
             dest_dir.mkdir(parents=True, exist_ok=True)
-            staged = dest_dir / (mcp_exe_name() + ".mentorkit-new")
-            shutil.copy2(extracted, staged)
+            fd, staged_name = tempfile.mkstemp(
+                prefix=f".{mcp_exe_name()}.mentorkit-",
+                suffix=".new",
+                dir=dest_dir,
+            )
+            os.close(fd)
+            staged = Path(staged_name)
+            shutil.move(str(extracted), str(staged))
+
+            if platform.system() == "Darwin":
+                subprocess.run(["xattr", "-d", "com.apple.quarantine", str(staged)], capture_output=True)
+                subprocess.run(["codesign", "--sign", "-", "--force", str(staged)], capture_output=True)
+            os.chmod(staged, 0o755)
+
+            got = mcp_version(staged)
+            if got != pinned:
+                log(f"  x el binario descargado no se ejecuta o reporta versión inesperada ({got})")
+                return None
+
             if platform.system() == "Windows" and dest.exists():
-                old = dest_dir / (mcp_exe_name() + ".old")
-                old.unlink(missing_ok=True)
+                previous = dest_dir / (mcp_exe_name() + ".old")
+                previous.unlink(missing_ok=True)
                 try:
-                    dest.rename(old)  # a running .exe can be renamed but not overwritten
+                    dest.replace(previous)  # Windows cannot overwrite a running executable.
+                except OSError:
+                    previous = None
+            os.replace(staged, dest)
+            staged = None
+            if previous and previous.exists():
+                try:
+                    previous.unlink()
                 except OSError:
                     pass
-            os.replace(staged, dest)
         except OSError as exc:
+            if previous and previous.exists() and not dest.exists():
+                try:
+                    previous.replace(dest)
+                except OSError:
+                    pass
             log(f"  x no se pudo escribir {dest}: {exc}")
             return None
+        finally:
+            if staged and staged.exists():
+                try:
+                    staged.unlink()
+                except OSError:
+                    pass
     log(f"  + {CBM_NAME} {pinned} instalado en {dest}")
     if not any(Path(p) == dest_dir for p in os.environ.get("PATH", "").split(os.pathsep) if p):
         log(f"  i {dest_dir} no está en PATH; los agentes usan la ruta absoluta, no hace falta")
