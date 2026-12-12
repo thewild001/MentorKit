@@ -301,7 +301,7 @@ jobs:
           $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
           if ($manifest.scope -ne "global" -or ($manifest.contexts -join ",") -ne "claude,opencode,codex,cursor,pi,vscode") { throw "Invalid global manifest." }
           $opencodeHome = Join-Path $env:XDG_CONFIG_HOME "opencode"
-          foreach ($file in @("mentorkit.py","requirements.lock","mentorkit-verify.ps1")) {
+          foreach ($file in @("AGENTS.md","mentorkit.py","requirements.lock","mentorkit-verify.ps1")) {
             if (-not (Test-Path (Join-Path $opencodeHome $file))) { throw "Missing global OpenCode file: $file" }
           }
           foreach ($path in @(
@@ -346,7 +346,7 @@ jobs:
           assert manifest["scope"] == "global", manifest
           assert manifest["contexts"] == ["claude", "opencode", "codex", "cursor", "pi", "vscode"], manifest
           opencode = Path(os.environ["MENTORKIT_OPENCODE_DIR"])
-          for name in ("mentorkit.py", "requirements.lock", "mentorkit-verify.sh"):
+          for name in ("AGENTS.md", "mentorkit.py", "requirements.lock", "mentorkit-verify.sh"):
               assert (opencode / name).is_file(), name
           for path in (
               ".mentorkit/odd/CONTRACT.md",
