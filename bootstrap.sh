@@ -194,7 +194,7 @@ select_contexts() {
     else SELECTED_CONTEXTS=("${CONTEXTS[@]}"); fi
     ((${#SELECTED_CONTEXTS[@]} > 0)) || fail "Debes seleccionar al menos un contexto."
 }
-has_context() { [[ " ${SELECTED_CONTEXTS[*]} " == *" $1 "* ]]; }
+has_context() { [[ " ${SELECTED_CONTEXTS[*]-} " == *" $1 "* ]]; }
 
 select_scope() {
     local cursor=0 key rest raw="${MENTORKIT_SCOPE:-}"
