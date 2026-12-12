@@ -169,7 +169,7 @@ select_contexts() {
                 3|codex) normalized=codex ;; 4|cursor) normalized=cursor ;; 5|pi) normalized=pi ;;
                 6|vscode|vs-code|copilot) normalized=vscode ;; *) fail "Contexto no válido: '$token'." ;;
             esac
-            [[ " ${SELECTED_CONTEXTS[*]} " == *" $normalized "* ]] || SELECTED_CONTEXTS+=("$normalized")
+            [[ " ${SELECTED_CONTEXTS[*]-} " == *" $normalized "* ]] || SELECTED_CONTEXTS+=("$normalized")
         done
     elif [[ -t 0 && -t 1 ]]; then
         while true; do
