@@ -312,7 +312,8 @@ def install_mcp_binary():
             )
             os.close(fd)
             staged = Path(staged_name)
-            shutil.move(str(extracted), str(staged))
+            shutil.copy2(extracted, staged)
+            extracted.unlink()
 
             if platform.system() == "Darwin":
                 subprocess.run(["xattr", "-d", "com.apple.quarantine", str(staged)], capture_output=True)
