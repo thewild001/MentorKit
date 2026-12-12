@@ -182,8 +182,8 @@ select_contexts() {
             IFS= read -rsn1 key || key=""
             if [[ "$key" == $'\x1b' ]]; then IFS= read -rsn2 -t 0.1 rest || rest=""; key+="$rest"; fi
             case "$key" in
-                $'\x1b[A') (( cursor > 0 )) && ((cursor--)) ;;
-                $'\x1b[B') (( cursor < 5 )) && ((cursor++)) ;;
+                $'\x1b[A') (( cursor > 0 )) && cursor=$((cursor - 1)) ;;
+                $'\x1b[B') (( cursor < 5 )) && cursor=$((cursor + 1)) ;;
                 ' ') (( SELECTED_FLAGS[cursor] )) && SELECTED_FLAGS[cursor]=0 || SELECTED_FLAGS[cursor]=1 ;;
                 a|A) SELECTED_FLAGS=(1 1 1 1 1 1) ;; n|N) SELECTED_FLAGS=(0 0 0 0 0 0) ;;
                 '') break ;; q|Q) fail "Instalación cancelada." ;;
@@ -211,7 +211,7 @@ select_scope() {
         printf '\n  \033[2m%s %s navegar   Enter confirmar   Q cancelar\033[0m\n' "$MENU_UP" "$MENU_DOWN"
         IFS= read -rsn1 key || key=""
         if [[ "$key" == $'\x1b' ]]; then IFS= read -rsn2 -t 0.1 rest || rest=""; key+="$rest"; fi
-        case "$key" in $'\x1b[A') (( cursor > 0 )) && ((cursor--)) ;; $'\x1b[B') (( cursor < 1 )) && ((cursor++)) ;; '') break ;; q|Q) fail "Instalación cancelada." ;; esac
+        case "$key" in $'\x1b[A') (( cursor > 0 )) && cursor=$((cursor - 1)) ;; $'\x1b[B') (( cursor < 1 )) && cursor=$((cursor + 1)) ;; '') break ;; q|Q) fail "Instalación cancelada." ;; esac
     done
     INSTALL_SCOPE=global; (( cursor == 1 )) && INSTALL_SCOPE=project
 }
