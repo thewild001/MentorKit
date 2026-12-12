@@ -283,7 +283,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     env:
       MENTORKIT_SCOPE: global
-      MENTORKIT_CONTEXTS: opencode
+      MENTORKIT_CONTEXTS: all
       MENTORKIT_BRANCH: ${{ github.head_ref || github.ref_name }}
       MENTORKIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -299,10 +299,23 @@ jobs:
           $manifestPath = Join-Path $HOME ".mentorkit/install.json"
           if (-not (Test-Path $manifestPath)) { throw "Global install manifest missing." }
           $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
-          if ($manifest.scope -ne "global" -or ($manifest.contexts -join ",") -ne "opencode") { throw "Invalid global manifest." }
+          if ($manifest.scope -ne "global" -or ($manifest.contexts -join ",") -ne "claude,opencode,codex,cursor,pi,vscode") { throw "Invalid global manifest." }
           $opencodeHome = Join-Path $env:XDG_CONFIG_HOME "opencode"
           foreach ($file in @("mentorkit.py","requirements.lock","mentorkit-verify.ps1")) {
             if (-not (Test-Path (Join-Path $opencodeHome $file))) { throw "Missing global OpenCode file: $file" }
+          }
+          foreach ($path in @(
+            (Join-Path $HOME ".mentorkit/odd/CONTRACT.md"),
+            (Join-Path $HOME ".claude/skills/mentorkit/SKILL.md"),
+            (Join-Path $HOME ".agents/skills/mentorkit/SKILL.md"),
+            (Join-Path $HOME ".cursor/rules/mentorkit-odd.mdc"),
+            (Join-Path $HOME ".cursor/skills/mentorkit/SKILL.md"),
+            (Join-Path $HOME ".pi/agent/skills/mentorkit/SKILL.md"),
+            (Join-Path $HOME ".copilot/skills/mentorkit/SKILL.md"),
+            (Join-Path $HOME ".copilot/agents/mentorkit.agent.md"),
+            (Join-Path $HOME ".copilot/instructions/mentorkit.instructions.md")
+          )) {
+            if (-not (Test-Path $path)) { throw "Missing global adapter artifact: $path" }
           }
           $env:MENTORKIT_RUNTIME_DIR = Join-Path $HOME ".mentorkit"
           $env:MENTORKIT_OPENCODE_DIR = $opencodeHome
@@ -331,10 +344,22 @@ jobs:
           home = Path.home()
           manifest = json.loads((home / ".mentorkit/install.json").read_text())
           assert manifest["scope"] == "global", manifest
-          assert manifest["contexts"] == ["opencode"], manifest
+          assert manifest["contexts"] == ["claude", "opencode", "codex", "cursor", "pi", "vscode"], manifest
           opencode = Path(os.environ["MENTORKIT_OPENCODE_DIR"])
           for name in ("mentorkit.py", "requirements.lock", "mentorkit-verify.sh"):
               assert (opencode / name).is_file(), name
+          for path in (
+              ".mentorkit/odd/CONTRACT.md",
+              ".claude/skills/mentorkit/SKILL.md",
+              ".agents/skills/mentorkit/SKILL.md",
+              ".cursor/rules/mentorkit-odd.mdc",
+              ".cursor/skills/mentorkit/SKILL.md",
+              ".pi/agent/skills/mentorkit/SKILL.md",
+              ".copilot/skills/mentorkit/SKILL.md",
+              ".copilot/agents/mentorkit.agent.md",
+              ".copilot/instructions/mentorkit.instructions.md",
+          ):
+              assert (home / path).is_file(), path
           assert (home / ".mentorkit/venv").is_dir(), "global venv missing"
           PY
           cd "$MENTORKIT_OPENCODE_DIR"
