@@ -477,7 +477,19 @@ def configure_client(client, binary):
     return "error", f"cliente desconocido: {client}"
 
 def selected_clients():
-    raw = os.environ.get("MENTORKIT_MCP_CLIENTS", ",".join(MCP_CLIENTS))
+    raw = os.environ.get("MENTORKIT_MCP_CLIENTS")
+    if raw is None:
+        # Verification may run in a later shell/session than the bootstrap.
+        # Reconstruct the MCP subset from the persisted installation manifest
+        # instead of assuming that every supported client was selected.
+        try:
+            manifest = json.loads((RUNTIME / "install.json").read_text(encoding="utf-8-sig"))
+            contexts = manifest.get("contexts", [])
+            if not isinstance(contexts, list):
+                raise ValueError("invalid installation contexts")
+            raw = ",".join(c for c in contexts if c in MCP_CLIENTS)
+        except (OSError, ValueError, TypeError):
+            raw = ",".join(MCP_CLIENTS)
     wanted = [c.strip().lower() for c in raw.split(",") if c.strip()]
     unknown = [c for c in wanted if c not in MCP_CLIENTS]
     if unknown:
