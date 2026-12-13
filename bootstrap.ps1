@@ -119,7 +119,7 @@ try {
   }
   function Copy-VSCodeTreeIfUnchanged([string]$Source,[string]$Destination) {
     if (-not (Test-Path -LiteralPath $Source -PathType Container)) { return }
-    $sourceRoot = [IO.Path]::GetFullPath($Source).TrimEnd([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+    $sourceRoot = [IO.Path]::GetFullPath($Source).TrimEnd([char[]]@([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar)) + [IO.Path]::DirectorySeparatorChar
     Get-ChildItem -LiteralPath $Source -File -Recurse -Force | ForEach-Object {
       $relative = $_.FullName.Substring($sourceRoot.Length)
       $target = Join-Path $Destination $relative
