@@ -23,18 +23,18 @@ class VSCodeAdapterTests(unittest.TestCase):
 
     def test_custom_agent_frontmatter_is_discoverable(self):
         content = self.read(".github/agents/mentorkit.agent.md")
-        match = re.match(r"^---\\s*\\n(.*?)\\n---\\s*\\n", content, re.S)
+        match = re.match(r"^---\s*\n(.*?)\n---\s*\n", content, re.S)
         self.assertIsNotNone(match, "custom agent must start with YAML frontmatter")
         metadata = match.group(1)
-        self.assertRegex(metadata, r"(?m)^name:\\s*MentorKit\\s*$")
-        self.assertRegex(metadata, r"(?m)^description:\\s*.+$")
+        self.assertRegex(metadata, r"(?m)^name:\s*MentorKit\s*$")
+        self.assertRegex(metadata, r"(?m)^description:\s*.+$")
 
     def test_skill_frontmatter_name_matches_directory(self):
         content = self.read(".github/skills/mentorkit/SKILL.md")
-        match = re.match(r"^---\\s*\\n(.*?)\\n---\\s*\\n", content, re.S)
+        match = re.match(r"^---\s*\n(.*?)\n---\s*\n", content, re.S)
         self.assertIsNotNone(match, "SKILL.md must start with YAML frontmatter")
-        self.assertRegex(match.group(1), r"(?m)^name:\\s*mentorkit\\s*$")
-        self.assertRegex(match.group(1), r"(?m)^description:\\s*.+$")
+        self.assertRegex(match.group(1), r"(?m)^name:\s*mentorkit\s*$")
+        self.assertRegex(match.group(1), r"(?m)^description:\s*.+$")
 
     def test_skill_registry_references_resolve_without_leading_whitespace(self):
         for relative in (
@@ -42,7 +42,7 @@ class VSCodeAdapterTests(unittest.TestCase):
             ".github/skills/mentorkit/SKILL.md",
         ):
             content = self.read(relative)
-            self.assertNotRegex(content, r"`\\s+\\.mentorkit/skills/REGISTRY\\.md`")
+            self.assertNotRegex(content, r"`\s+\.mentorkit/skills/REGISTRY\.md`")
             self.assertIn("`.mentorkit/skills/REGISTRY.md`", content)
 
     def test_copilot_instructions_delegate_to_canonical_odd_contract(self):
