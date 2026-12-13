@@ -300,7 +300,7 @@ jobs:
             $env:MENTORKIT_CONTEXTS = "vscode"
             Push-Location $conflictDir
             try {
-              & pwsh -NoProfile -ExecutionPolicy Bypass -File "$env:GITHUB_WORKSPACE\\bootstrap.ps1"
+              & pwsh -NoProfile -ExecutionPolicy Bypass -File "$env:GITHUB_WORKSPACE\bootstrap.ps1"
               $exitCode = $LASTEXITCODE
             } finally { Pop-Location }
             if ($exitCode -eq 0) { throw "VS Code install unexpectedly overwrote a user-owned instructions file." }
