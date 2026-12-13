@@ -298,11 +298,9 @@ jobs:
           try {
             $env:MENTORKIT_SCOPE = "project"
             $env:MENTORKIT_CONTEXTS = "vscode"
-            Push-Location $conflictDir
-            try {
-              & pwsh -NoProfile -ExecutionPolicy Bypass -File "$env:GITHUB_WORKSPACE\bootstrap.ps1"
-              $exitCode = $LASTEXITCODE
-            } finally { Pop-Location }
+            $bootstrap = Join-Path $env:GITHUB_WORKSPACE "bootstrap.ps1"
+            $process = Start-Process -FilePath "pwsh" -ArgumentList @("-NoProfile","-ExecutionPolicy","Bypass","-File",$bootstrap) -WorkingDirectory $conflictDir -Wait -PassThru -NoNewWindow
+            $exitCode = $process.ExitCode
             if ($exitCode -eq 0) { throw "VS Code install unexpectedly overwrote a user-owned instructions file." }
             if ((Get-Content -LiteralPath $instructions -Raw).Trim() -ne "user-owned copilot instructions") { throw "User-owned Copilot instructions were modified." }
           } finally {
