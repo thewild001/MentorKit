@@ -248,7 +248,7 @@ jobs:
         run: |
           CONFLICT_DIR="$(mktemp -d)"
           mkdir -p "$CONFLICT_DIR/.github"
-          printf 'user-owned copilot instructions\\n' > "$CONFLICT_DIR/.github/copilot-instructions.md"
+          printf 'user-owned copilot instructions\n' > "$CONFLICT_DIR/.github/copilot-instructions.md"
           if (cd "$CONFLICT_DIR" && bash "$GITHUB_WORKSPACE/bootstrap.sh"); then
             echo "VS Code install unexpectedly overwrote a user-owned instructions file"; exit 1
           fi
