@@ -224,6 +224,30 @@ copy_global_tree() {
     mkdir -p "$destination"
     cp -R "$source/." "$destination/" || fail "No se pudo instalar $source."
 }
+copy_vscode_file() {
+    local source="$1" destination="$2"
+    [[ -f "$source" ]] || return 0
+    mkdir -p "$(dirname "$destination")"
+    if [[ -e "$destination" ]]; then
+        cmp -s "$source" "$destination" || fail "Conflicto con archivo existente de VS Code Copilot: $destination. No se sobrescribió."
+    else
+        cp "$source" "$destination" || fail "No se pudo instalar $destination."
+    fi
+}
+copy_vscode_tree() {
+    local source="$1" destination="$2" source_file relative target
+    [[ -d "$source" ]] || return 0
+    while IFS= read -r -d '' source_file; do
+        relative="${source_file#"$source"/}"
+        target="$destination/$relative"
+        mkdir -p "$(dirname "$target")"
+        if [[ -e "$target" ]]; then
+            cmp -s "$source_file" "$target" || fail "Conflicto con archivo existente de VS Code Copilot: $target. No se sobrescribió."
+        else
+            cp "$source_file" "$target" || fail "No se pudo instalar $target."
+        fi
+    done < <(find "$source" -type f -print0)
+}
 if [[ "$INSTALL_SCOPE" == global ]]; then
     OPENCODE_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
     CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
@@ -241,7 +265,7 @@ if [[ "$INSTALL_SCOPE" == global ]]; then
     if has_context codex; then CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"; copy_global_tree "$REPO_DIR/.agents/skills" "$HOME/.agents/skills"; mkdir -p "$CODEX_HOME"; [[ ! -e "$CODEX_HOME/AGENTS.md" ]] && cp "$REPO_DIR/AGENTS.md" "$CODEX_HOME/AGENTS.md"; fi
     if has_context cursor; then copy_global_tree "$REPO_DIR/.cursor" "$HOME/.cursor"; copy_global_tree "$REPO_DIR/.agents/skills" "$HOME/.cursor/skills"; fi
     if has_context pi; then PI_HOME="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"; copy_global_tree "$REPO_DIR/.agents/skills" "$PI_HOME/skills"; fi
-    if has_context vscode; then copy_global_tree "$REPO_DIR/.github/skills" "$HOME/.copilot/skills"; copy_global_tree "$REPO_DIR/.github/agents" "$HOME/.copilot/agents"; if [[ -f "$REPO_DIR/.github/copilot-instructions.md" ]]; then mkdir -p "$HOME/.copilot/instructions"; cp -f "$REPO_DIR/.github/copilot-instructions.md" "$HOME/.copilot/instructions/mentorkit.instructions.md"; fi; fi
+    if has_context vscode; then copy_vscode_tree "$REPO_DIR/.github/skills" "$HOME/.copilot/skills"; copy_vscode_tree "$REPO_DIR/.github/agents" "$HOME/.copilot/agents"; copy_vscode_file "$REPO_DIR/.github/copilot-instructions.md" "$HOME/.copilot/instructions/mentorkit.instructions.md"; fi
     printf '{"scope":"global","contexts":[' > "$HOME/.mentorkit/install.json"
     for i in "${!SELECTED_CONTEXTS[@]}"; do [[ "$i" -gt 0 ]] && printf ',' >> "$HOME/.mentorkit/install.json"; printf '"%s"' "${SELECTED_CONTEXTS[$i]}" >> "$HOME/.mentorkit/install.json"; done
     printf '],"branch":"%s"}\n' "$BRANCH" >> "$HOME/.mentorkit/install.json"
@@ -255,8 +279,8 @@ else
     if has_context codex || has_context pi; then [[ -d "$REPO_DIR/.agents" ]] && cp -R "$REPO_DIR/.agents" "./"; fi
     if has_context pi; then [[ -d "$REPO_DIR/.pi" ]] && cp -R "$REPO_DIR/.pi" "./"; fi
     if has_context vscode; then
-        if [[ -f "$REPO_DIR/.github/copilot-instructions.md" ]]; then mkdir -p .github; cp "$REPO_DIR/.github/copilot-instructions.md" .github/; fi
-        for dir in agents skills; do if [[ -d "$REPO_DIR/.github/$dir" ]]; then mkdir -p ".github/$dir"; cp -R "$REPO_DIR/.github/$dir/." ".github/$dir/"; fi; done
+        copy_vscode_file "$REPO_DIR/.github/copilot-instructions.md" ".github/copilot-instructions.md"
+        for dir in agents skills; do copy_vscode_tree "$REPO_DIR/.github/$dir" ".github/$dir"; done
     fi
     mkdir -p .mentorkit; printf '{"scope":"project","contexts":[' > .mentorkit/install.json
     for i in "${!SELECTED_CONTEXTS[@]}"; do [[ "$i" -gt 0 ]] && printf ',' >> .mentorkit/install.json; printf '"%s"' "${SELECTED_CONTEXTS[$i]}" >> .mentorkit/install.json; done

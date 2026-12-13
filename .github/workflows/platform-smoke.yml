@@ -242,6 +242,18 @@ jobs:
             test -f "$skill_root/$skill/SKILL.md"
           done
 
+      - name: Verify VS Code project conflict protection
+        if: matrix.context == 'vscode'
+        shell: bash
+        run: |
+          CONFLICT_DIR="$(mktemp -d)"
+          mkdir -p "$CONFLICT_DIR/.github"
+          printf 'user-owned copilot instructions\n' > "$CONFLICT_DIR/.github/copilot-instructions.md"
+          if (cd "$CONFLICT_DIR" && bash "$GITHUB_WORKSPACE/bootstrap.sh"); then
+            echo "VS Code install unexpectedly overwrote a user-owned instructions file"; exit 1
+          fi
+          grep -qx 'user-owned copilot instructions' "$CONFLICT_DIR/.github/copilot-instructions.md"
+
   windows-context-selection:
     name: Windows selective installation
     runs-on: windows-latest
@@ -272,6 +284,28 @@ jobs:
           }
           foreach ($path in @(".opencode",".cursor",".github/copilot-instructions.md","Makefile")) {
             if (Test-Path $path) { throw "Unselected artifact was installed: $path" }
+          }
+
+      - name: Verify VS Code project conflict protection (PowerShell)
+        shell: pwsh
+        run: |
+          $conflictDir = Join-Path $env:RUNNER_TEMP ("mentorkit-vscode-conflict-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path (Join-Path $conflictDir ".github") -Force | Out-Null
+          $instructions = Join-Path $conflictDir ".github/copilot-instructions.md"
+          Set-Content -LiteralPath $instructions -Value "user-owned copilot instructions" -NoNewline
+          $oldScope = $env:MENTORKIT_SCOPE
+          $oldContexts = $env:MENTORKIT_CONTEXTS
+          try {
+            $env:MENTORKIT_SCOPE = "project"
+            $env:MENTORKIT_CONTEXTS = "vscode"
+            $bootstrap = Join-Path $env:GITHUB_WORKSPACE "bootstrap.ps1"
+            $process = Start-Process -FilePath "pwsh" -ArgumentList @("-NoProfile","-ExecutionPolicy","Bypass","-File",$bootstrap) -WorkingDirectory $conflictDir -Wait -PassThru -NoNewWindow
+            $exitCode = $process.ExitCode
+            if ($exitCode -eq 0) { throw "VS Code install unexpectedly overwrote a user-owned instructions file." }
+            if ((Get-Content -LiteralPath $instructions -Raw).Trim() -ne "user-owned copilot instructions") { throw "User-owned Copilot instructions were modified." }
+          } finally {
+            $env:MENTORKIT_SCOPE = $oldScope
+            $env:MENTORKIT_CONTEXTS = $oldContexts
           }
 
   global-install:

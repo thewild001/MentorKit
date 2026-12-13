@@ -105,6 +105,27 @@ try {
       else { Copy-Item -LiteralPath $_.FullName -Destination $target -Force }
     }
   }
+  function Copy-VSCodeFileIfUnchanged([string]$Source,[string]$Destination) {
+    if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) { return }
+    $parent = Split-Path -Parent $Destination
+    if ($parent) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+    if (Test-Path -LiteralPath $Destination -PathType Leaf) {
+      $sourceHash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash
+      $targetHash = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash
+      if ($sourceHash -ne $targetHash) { throw "Conflicto con archivo existente de VS Code Copilot: $Destination. No se sobrescribio." }
+      return
+    }
+    Copy-Item -LiteralPath $Source -Destination $Destination
+  }
+  function Copy-VSCodeTreeIfUnchanged([string]$Source,[string]$Destination) {
+    if (-not (Test-Path -LiteralPath $Source -PathType Container)) { return }
+    $sourceRoot = [IO.Path]::GetFullPath($Source).TrimEnd([char[]]@([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar)) + [IO.Path]::DirectorySeparatorChar
+    Get-ChildItem -LiteralPath $Source -File -Recurse -Force | ForEach-Object {
+      $relative = $_.FullName.Substring($sourceRoot.Length)
+      $target = Join-Path $Destination $relative
+      Copy-VSCodeFileIfUnchanged $_.FullName $target
+    }
+  }
   if ($scope -eq "global") {
     $configHome = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HOME ".config" }
     $globalOpenCode = Join-Path $configHome "opencode"
@@ -135,10 +156,10 @@ try {
     if ($selected -contains "cursor") { Copy-TreeManaged (Join-Path $root.FullName ".cursor") (Join-Path $HOME ".cursor"); Copy-TreeManaged (Join-Path $root.FullName ".agents/skills") (Join-Path $HOME ".cursor/skills") }
     if ($selected -contains "pi") { $piHome = if ($env:PI_CODING_AGENT_DIR) { $env:PI_CODING_AGENT_DIR } else { Join-Path $HOME ".pi/agent" }; Copy-TreeManaged (Join-Path $root.FullName ".agents/skills") (Join-Path $piHome "skills") }
     if ($selected -contains "vscode") {
-      Copy-TreeManaged (Join-Path $root.FullName ".github/skills") (Join-Path $HOME ".copilot/skills")
-      Copy-TreeManaged (Join-Path $root.FullName ".github/agents") (Join-Path $HOME ".copilot/agents")
+      Copy-VSCodeTreeIfUnchanged (Join-Path $root.FullName ".github/skills") (Join-Path $HOME ".copilot/skills")
+      Copy-VSCodeTreeIfUnchanged (Join-Path $root.FullName ".github/agents") (Join-Path $HOME ".copilot/agents")
       $copilotInstructions = Join-Path $root.FullName ".github/copilot-instructions.md"
-      if (Test-Path $copilotInstructions) { $userInstructions = Join-Path $HOME ".copilot/instructions"; New-Item -ItemType Directory -Path $userInstructions -Force | Out-Null; Copy-Item $copilotInstructions (Join-Path $userInstructions "mentorkit.instructions.md") -Force }
+      Copy-VSCodeFileIfUnchanged $copilotInstructions (Join-Path $HOME ".copilot/instructions/mentorkit.instructions.md")
     }
     @{ scope="global"; contexts=$selected; branch=$Branch } | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $homeKit "install.json")
   } else {
@@ -153,8 +174,11 @@ try {
     if ($selected -contains "pi") { $src=Join-Path $root.FullName ".pi"; if (Test-Path $src) { Copy-Item $src "." -Recurse } }
     if ($selected -contains "vscode") {
       $copilotInstructions=Join-Path $root.FullName ".github/copilot-instructions.md"
-      if (Test-Path $copilotInstructions) { New-Item -ItemType Directory -Path ".github" -Force | Out-Null; Copy-Item $copilotInstructions ".github/" -Force }
-      foreach ($d in @("agents","skills")) { $src=Join-Path $root.FullName (".github/" + $d); if (Test-Path $src) { New-Item -ItemType Directory -Path (".github/" + $d) -Force | Out-Null; Copy-Item (Join-Path $src "*") (".github/" + $d) -Recurse -Force } }
+      Copy-VSCodeFileIfUnchanged $copilotInstructions ".github/copilot-instructions.md"
+      foreach ($d in @("agents","skills")) {
+        $src=Join-Path $root.FullName (".github/" + $d)
+        Copy-VSCodeTreeIfUnchanged $src (".github/" + $d)
+      }
     }
     New-Item -ItemType Directory -Path ".mentorkit" -Force | Out-Null
     @{ scope="project"; contexts=$selected; branch=$Branch } | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 ".mentorkit/install.json"

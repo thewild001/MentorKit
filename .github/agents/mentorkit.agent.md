@@ -36,4 +36,4 @@ A task is complete only when authorized work is implemented, applicable verifica
 
 ## Specialized capabilities
 
-Consult ` .mentorkit/skills/REGISTRY.md` when a specialized workflow is relevant. Load only the smallest useful set from `.github/skills/`; do not invoke every skill by default. ODD remains authoritative for authorization, scope, proportionality, and delivery.
+Consult `.mentorkit/skills/REGISTRY.md` when a specialized workflow is relevant. Load only the smallest useful set from `.github/skills/`; do not invoke every skill by default. ODD remains authoritative for authorization, scope, proportionality, and delivery.
