@@ -25,4 +25,4 @@ A finding is not authorization. A plan is not authorization to implement. Never 
 
 ## Specialized capabilities
 
-Discover optional capabilities in ` .mentorkit/skills/REGISTRY.md`. Load only those relevant to the task. ODD remains authoritative for authorization, scope, proportionality, verification, and delivery. The canonical definitions are under ` .mentorkit/skills/<name>/SKILL.md`.
+Discover optional capabilities in `.mentorkit/skills/REGISTRY.md`. Load only those relevant to the task. ODD remains authoritative for authorization, scope, proportionality, verification, and delivery. The canonical definitions are under `.mentorkit/skills/<name>/SKILL.md`.
