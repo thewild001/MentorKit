@@ -23,9 +23,9 @@ The target is not a second implementation of MentorKit. Native integrations must
 - [x] **T2 — Design adapter boundaries.** Define the minimum native Pi and VS Code artifacts, canonical skill source, optional capabilities, and compatibility/degradation behavior.
 - [x] **T3 — Implement Pi adapter.** Add native project integration using the existing shared ODD contract and reusable skills. Add optional runtime-specific commands/extensions only where they provide real value beyond the shared skill.
 - [x] **T4 — Implement VS Code adapter.** Add Copilot workspace instructions and a native custom agent. Publish MentorKit skill(s) in the supported workspace skill location without introducing semantic drift or unmanaged duplicate sources.
-- [ ] **T5 — Extend installer/runtime.** Include new artifacts in POSIX and PowerShell bootstraps, add safe/idempotent handling and optional MCP configuration for the new clients if supported by their current configuration contracts.
-- [ ] **T6 — Extend verification.** Verify artifact presence, frontmatter/metadata, shared contract references, JSON/TOML validity where applicable, and MCP configuration/handshake where configured.
-- [ ] **T7 — Add regression tests and CI coverage.** Cover fresh install, repeat install, pre-existing editor configuration, malformed configuration, skip-MCP mode, Windows paths, and all supported runtimes.
+- [ ] **T5 — Extend installer/runtime.** Native VS Code artifacts are now installed idempotently by POSIX and PowerShell bootstraps; identical files are accepted and conflicting user-owned files stop installation without overwrite. MCP configuration for VS Code remains intentionally unsupported in this iteration.
+- [ ] **T6 — Extend verification.** CI now checks native artifact presence, frontmatter metadata, registry references, and project-install conflict protection on Bash and PowerShell. Actual VS Code/Copilot discovery and interaction still require a live editor session; MCP is not configured.
+- [ ] **T7 — Add regression tests and CI coverage.** Added unit regressions for adapter metadata, canonical paths, and installer safety; CI exercises fresh VS Code project installation and conflict preservation on Bash and PowerShell. Repeat-install and live-editor discovery coverage remain open.
 - [x] **T8 — Update documentation.** Update README, runtime architecture, compatibility matrix, install inventory, troubleshooting, and local validation scenarios. Keep claims aligned with tested behavior.
 - [ ] **T9 — Final review.** Run applicable tests and platform smoke checks, inspect the complete diff, reconcile this task document, and record evidence and remaining limitations.
 
@@ -49,6 +49,12 @@ The target is not a second implementation of MentorKit. Native integrations must
 - 2026-11-12 — The context-aware installer is tracked separately in [context-aware-installer.md](context-aware-installer.md); native adapters are now installed only when selected.
 - 2026-11-12 — T5 partially completed: POSIX and PowerShell bootstraps install the native adapter artifacts safely (the VS Code `.github` copy is intentionally selective). Pi/VS Code codebase-memory MCP configuration is still pending.
 - 2026-11-12 — T6/T7 partially completed: CI now checks that native artifacts are installed and reference the shared contract, but it does not yet launch Pi or VS Code to test discovery or exercise MCP. No workflow run was returned for the current head.
+
+## Audit update
+
+- 2026-12-13 — Audit of merged `main` found two leading-space path typos for `.mentorkit/skills/REGISTRY.md`, plus VS Code global/project installer paths that could overwrite user-owned Copilot customizations. Existing CI passed but only asserted file presence and did not test discovery or conflict behavior.
+- 2026-12-13 — On `fix/vscode-copilot-integration-audit`, corrected registry references, added non-destructive file/tree copying to Bash and PowerShell (same content is idempotent; differing content raises a conflict), and added `tests/test_vscode_adapter.py`.
+- 2026-12-13 — Extended platform smoke coverage for VS Code project conflict preservation on Bash and PowerShell. Live VS Code runtime discovery and MCP configuration remain explicitly unverified/out of scope.
 
 ## Delivery
 
