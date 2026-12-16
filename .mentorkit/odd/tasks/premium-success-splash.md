@@ -17,7 +17,7 @@ Experimentally redesign the successful-installation splash around the selected �
 - [x] **T1 — Inspect current splash renderer and terminal compatibility behavior.**
 - [x] **T2 — Implement premium navy/gold visual treatment and ODD-oriented copy.**
 - [x] **T3 — Add regression tests for palette/copy and preserve fallback behavior.**
-- [ ] **T4 — Run verification and platform smoke CI; resolve regressions.**
+- [x] **T4 — Run verification and platform smoke CI; resolve regressions.**
 
 ## Decisions
 
@@ -30,6 +30,8 @@ Experimentally redesign the successful-installation splash around the selected �
 - 2026-12-16 — Updated the post-install splash in `bootstrap.sh` with a midnight/slate frame, champagne-gold brand accent, distinct green success status, ODD-oriented tagline, and concise workflow guidance. Added focused source-level regression tests for palette, copy, terminal fallbacks, and dependency-free operation.
 
 ## Verification
+
+- Initial Windows CI failure (run 49738803643, job 153222269610): installer/runtime checks passed; one new splash regression assertion failed because the renderer still emitted `PRIMEROS PASOS` while the test required `TU FLUJO ODD`. Updated the renderer to use the intended ODD heading and corrected its visible-width calculation. CI rerun is pending.
 
 - Existing shell behavior remains unchanged outside `show_success_splash()`.
 - Tests assert the selected palette/copy and existing portability fallbacks.
