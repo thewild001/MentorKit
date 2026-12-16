@@ -392,13 +392,13 @@ show_success_splash() {
         _SP_COLOR=1
     fi
 
-    # --- palette (slate frame, sky-to-indigo wordmark, green status) -----------
+    # --- premium palette: midnight navy, champagne gold, clear success status --
     _SP_RESET=""
     if (( _SP_COLOR > 0 )); then _SP_RESET="${ESC}[0m"; bold="${ESC}[1m"; fi
-    _SP_FRAME="$(_sp_fg '100;116;139' 244 90)"
-    label="$(_sp_fg '148;163;184' 247 90)"
-    accent="$(_sp_fg '56;189;248' 39 36)"
-    ok="$(_sp_fg '74;222;128' 78 32)"
+    _SP_FRAME="$(_sp_fg '71;85;105' 241 90)"
+    label="$(_sp_fg '203;213;225' 252 37)"
+    accent="$(_sp_fg '232;190;92' 220 33)"
+    ok="$(_sp_fg '134;239;172' 120 32)"
 
     # --- copy and frame glyphs --------------------------------------------------
     if (( _SP_UTF8 )); then
@@ -422,8 +422,8 @@ show_success_splash() {
     project="$(_sp_fit $(( _SP_W - lw - 6 )) "$(pwd)")"
     origin="$(_sp_fit $(( _SP_W - lw - 6 )) "${REPO} @ ${BRANCH}")"
     url="github.com/${REPO}"
-    local tagline='ORGANIC-DRIVEN DEVELOPMENT  ·  ODD'
-    (( _SP_UTF8 )) || tagline='ORGANIC-DRIVEN DEVELOPMENT  |  ODD'
+    local tagline='ODD  ·  INGENIERÍA DE SOFTWARE AGÉNTICA'
+    (( _SP_UTF8 )) || tagline='ODD  |  INGENIERIA DE SOFTWARE AGENTICA'
 
     # --- wordmark ------------------------------------------------------------------
     art=(
@@ -465,13 +465,13 @@ show_success_splash() {
     _sp_row 0 0 ""
     if (( framed )); then _sp_rule "$ml" "$mr"; else _sp_rule "" ""; fi
     _sp_row 0 0 ""
-    _sp_row 3 14 "${accent}${bold}PRIMEROS PASOS${_SP_RESET}"
+    _sp_row 3 12 "${accent}${bold}TU FLUJO ODD${_SP_RESET}"
     _sp_row 0 0 ""
 
     steps=(
-        'Define el objetivo que quieres alcanzar.'
-        'Describe la tarea y aporta el contexto necesario.'
-        'Revisa las propuestas y valida los resultados.'
+        'Autoriza y explora el cambio antes de actuar.'
+        'Planifica e implementa con el proceso adecuado.'
+        'Verifica la evidencia y cierra la entrega.'
     )
     for (( i = 0; i < ${#steps[@]}; i++ )); do
         _sp_row 3 $(( 4 + ${#steps[$i]} )) "${accent}0$(( i + 1 ))${_SP_RESET}  ${steps[$i]}"
