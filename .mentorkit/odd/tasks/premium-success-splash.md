@@ -15,8 +15,8 @@ Experimentally redesign the successful-installation splash around the selected �
 ## Tasks
 
 - [x] **T1 — Inspect current splash renderer and terminal compatibility behavior.**
-- [ ] **T2 — Implement premium navy/gold visual treatment and ODD-oriented copy.**
-- [ ] **T3 — Add regression tests for palette/copy and preserve fallback behavior.**
+- [x] **T2 — Implement premium navy/gold visual treatment and ODD-oriented copy.**
+- [x] **T3 — Add regression tests for palette/copy and preserve fallback behavior.**
 - [ ] **T4 — Run verification and platform smoke CI; resolve regressions.**
 
 ## Decisions
@@ -24,6 +24,10 @@ Experimentally redesign the successful-installation splash around the selected �
 - The splash shown is the post-install success screen in `bootstrap.sh`, not a GUI splash.
 - No external TUI dependency or animation will be introduced; startup/install reliability takes priority over decorative effects.
 - This is an experimental branch. It will not be merged until the user reviews the result.
+
+## Log
+
+- 2026-12-16 — Updated the post-install splash in `bootstrap.sh` with a midnight/slate frame, champagne-gold brand accent, distinct green success status, ODD-oriented tagline, and concise workflow guidance. Added focused source-level regression tests for palette, copy, terminal fallbacks, and dependency-free operation.
 
 ## Verification
 
