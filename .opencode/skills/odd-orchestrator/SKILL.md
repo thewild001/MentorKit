@@ -252,8 +252,9 @@ El cierre no implica merge automático.
 
 ## Phase-aware skill routing
 
-Use `.mentorkit/skills/REGISTRY.md` as the canonical phase matrix. Do not load all six skills at task start. Select a skill only when its activation condition is met, and invoke it at the phase below:
+Use `.mentorkit/skills/REGISTRY.md` as the canonical phase matrix. Do not load all seven skills at task start. Select a skill only when its activation condition is met, and invoke it at the phase below:
 
+- **EXPLORE / UNCERTAINTY — `archify`:** only when architecture-level evidence materially reduces uncertainty and existing codebase knowledge is insufficient; optional, read-only, and version-pinned. Never a default verification gate.
 - **EXPLORE / UNCERTAINTY — `skill-improver`:** only for an explicit skill audit or authorized skill-quality work; audit is read-only.
 - **PLAN / ROUTE — `skill-registry`:** consult the index when a specialist capability may materially help. Load the full skill only for ambiguous routing, overlap, runtime availability, or catalog maintenance.
 - **PLAN / ROUTE — `chained-pr`:** after task decomposition, only if a SUBSTANTIAL change has dependent, independently reviewable slices. Prefer one PR for a cohesive change.
