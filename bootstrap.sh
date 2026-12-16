@@ -253,7 +253,16 @@ if [[ "$INSTALL_SCOPE" == global ]]; then
     CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
     mkdir -p "$HOME/.mentorkit"
     copy_global_tree "$REPO_DIR/.mentorkit" "$HOME/.mentorkit"
-    if has_context claude; then copy_global_tree "$REPO_DIR/.claude/skills" "$CLAUDE_HOME/skills"; [[ ! -e "$CLAUDE_HOME/AGENTS.md" ]] && cp "$REPO_DIR/AGENTS.md" "$CLAUDE_HOME/AGENTS.md"; [[ -f "$REPO_DIR/CLAUDE.md" && ! -e "$CLAUDE_HOME/CLAUDE.md" ]] && cp "$REPO_DIR/CLAUDE.md" "$CLAUDE_HOME/CLAUDE.md"; fi
+    if has_context claude; then
+        copy_global_tree "$REPO_DIR/.claude/skills" "$CLAUDE_HOME/skills"
+        # Existing user instructions are valid state, not an installation error.
+        if [[ ! -e "$CLAUDE_HOME/AGENTS.md" ]]; then
+            cp "$REPO_DIR/AGENTS.md" "$CLAUDE_HOME/AGENTS.md" || fail "No se pudo instalar AGENTS.md en $CLAUDE_HOME."
+        fi
+        if [[ -f "$REPO_DIR/CLAUDE.md" && ! -e "$CLAUDE_HOME/CLAUDE.md" ]]; then
+            cp "$REPO_DIR/CLAUDE.md" "$CLAUDE_HOME/CLAUDE.md" || fail "No se pudo instalar CLAUDE.md en $CLAUDE_HOME."
+        fi
+    fi
     if has_context opencode; then
         mkdir -p "$OPENCODE_HOME"
         if [[ ! -e "$OPENCODE_HOME/AGENTS.md" ]]; then cp "$REPO_DIR/AGENTS.md" "$OPENCODE_HOME/AGENTS.md"; fi
@@ -262,7 +271,15 @@ if [[ "$INSTALL_SCOPE" == global ]]; then
             [[ -f "$REPO_DIR/.opencode/$managed_file" ]] && cp -f "$REPO_DIR/.opencode/$managed_file" "$OPENCODE_HOME/$managed_file"
         done
     fi
-    if has_context codex; then CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"; copy_global_tree "$REPO_DIR/.agents/skills" "$HOME/.agents/skills"; mkdir -p "$CODEX_HOME"; [[ ! -e "$CODEX_HOME/AGENTS.md" ]] && cp "$REPO_DIR/AGENTS.md" "$CODEX_HOME/AGENTS.md"; fi
+    if has_context codex; then
+        CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
+        copy_global_tree "$REPO_DIR/.agents/skills" "$HOME/.agents/skills"
+        mkdir -p "$CODEX_HOME"
+        # Do not let a pre-existing Codex AGENTS.md turn the whole install into exit 1.
+        if [[ ! -e "$CODEX_HOME/AGENTS.md" ]]; then
+            cp "$REPO_DIR/AGENTS.md" "$CODEX_HOME/AGENTS.md" || fail "No se pudo instalar AGENTS.md en $CODEX_HOME."
+        fi
+    fi
     if has_context cursor; then copy_global_tree "$REPO_DIR/.cursor" "$HOME/.cursor"; copy_global_tree "$REPO_DIR/.agents/skills" "$HOME/.cursor/skills"; fi
     if has_context pi; then PI_HOME="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"; copy_global_tree "$REPO_DIR/.agents/skills" "$PI_HOME/skills"; fi
     if has_context vscode; then copy_vscode_tree "$REPO_DIR/.github/skills" "$HOME/.copilot/skills"; copy_vscode_tree "$REPO_DIR/.github/agents" "$HOME/.copilot/agents"; copy_vscode_file "$REPO_DIR/.github/copilot-instructions.md" "$HOME/.copilot/instructions/mentorkit.instructions.md"; fi

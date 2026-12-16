@@ -363,8 +363,18 @@ jobs:
         shell: bash
         run: |
           export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-          mkdir -p "$XDG_CONFIG_HOME"
+          mkdir -p "$XDG_CONFIG_HOME/opencode" "$HOME/.claude" "$HOME/.codex"
+          # Exercise a realistic existing Linux user profile: these files must be preserved,
+          # and their presence must not abort the remaining global installation.
+          printf 'user-owned claude agents\n' > "$HOME/.claude/AGENTS.md"
+          printf 'user-owned claude instructions\n' > "$HOME/.claude/CLAUDE.md"
+          printf 'user-owned codex agents\n' > "$HOME/.codex/AGENTS.md"
+          printf 'user-owned opencode agents\n' > "$XDG_CONFIG_HOME/opencode/AGENTS.md"
           bash "$GITHUB_WORKSPACE/bootstrap.sh"
+          grep -qx 'user-owned claude agents' "$HOME/.claude/AGENTS.md"
+          grep -qx 'user-owned claude instructions' "$HOME/.claude/CLAUDE.md"
+          grep -qx 'user-owned codex agents' "$HOME/.codex/AGENTS.md"
+          grep -qx 'user-owned opencode agents' "$XDG_CONFIG_HOME/opencode/AGENTS.md"
       - name: Verify global installation manifest and runtime (Unix)
         if: runner.os != 'Windows'
         shell: bash
