@@ -28,15 +28,15 @@ Experimentally redesign the successful-installation splash around the selected �
 ## Log
 
 - 2026-12-16 — Updated the post-install splash in `bootstrap.sh` with a midnight/slate frame, champagne-gold brand accent, distinct green success status, ODD-oriented tagline, and concise workflow guidance. Added focused source-level regression tests for palette, copy, terminal fallbacks, and dependency-free operation.
-- 2026-12-16 — Fixed the first Windows CI regression: the renderer still emitted `PRIMEROS PASOS` while the test expected `TU FLUJO ODD`. Updated the renderer and visible-width calculation.
-- 2026-12-16 — The next Platform Smoke Test (run 49739520601) exposed a second test-contract mismatch: the test required the source literal including single quotes (`'TU FLUJO ODD'`), while the renderer correctly interpolates the text inside a styled Bash expression without those literal quotes. Updated the assertion to test the visible heading text instead. This is a test defect, not an installer/runtime defect.
+- 2026-12-16 — Fixed the initial heading mismatch between `PRIMEROS PASOS` and `TU FLUJO ODD`.
+- 2026-12-16 — Run 49739520601 exposed an over-specific test assertion that expected quote characters around the heading; updated it to check the visible text.
+- 2026-12-16 — Run 49739690427 then exposed a second test-only defect: the portability test searched for the two-character sequence `\\n` rather than the actual source structure. Replaced that brittle multiline assertion with the stable semantic token `framed=0;`. The failure reproduced identically on Ubuntu, macOS, and Windows; all other 199 tests passed, with one sample-dependent test skipped.
 
 ## Verification
 
-- Run 49739520601: global installation passed on Ubuntu and macOS; context-selection jobs passed across the tested agents; Windows selective installation passed.
-- The Ubuntu project smoke job failed only in `test_communicates_odd_and_uses_actionable_copy` due to the over-specific quote assertion described above. The other 199 tests passed; one test was skipped because the sample PRD was not supplied.
-- Windows and macOS project smoke jobs were still running at the time of the failure inspection; their final outcomes are not yet recorded here.
-- The fix is committed; a fresh CI run must pass before T4 can be marked complete.
+- Run 49739690427: global installation passed on Ubuntu, macOS, and Windows; context-selection jobs passed; Windows selective installation passed.
+- The project smoke test failed only at `test_preserves_terminal_fallback_contract` due to the escaped-newline assertion. This was a test defect; no platform-specific installer failure was found.
+- Commit `7c229afd4434619d5415d2ae17f9f6b2c619db15` updates the regression test. A fresh CI run must pass before T4 can be marked complete.
 
 ## Delivery
 
