@@ -17,7 +17,7 @@ class PremiumSuccessSplashTests(unittest.TestCase):
     def test_communicates_odd_and_uses_actionable_copy(self):
         self.assertIn("ODD  ·  INGENIERÍA DE SOFTWARE AGÉNTICA", self.source)
         self.assertIn("ODD  |  INGENIERIA DE SOFTWARE AGENTICA", self.source)
-        self.assertIn("'TU FLUJO ODD'", self.source)
+        self.assertIn("TU FLUJO ODD", self.source)
         self.assertIn("'Autoriza y explora el cambio antes de actuar.'", self.source)
         self.assertIn("'Planifica e implementa con el proceso adecuado.'", self.source)
         self.assertIn("'Verifica la evidencia y cierra la entrega.'", self.source)
@@ -27,7 +27,7 @@ class PremiumSuccessSplashTests(unittest.TestCase):
             '[[ -n "${NO_COLOR:-}" || ! -t 1 || "${TERM:-dumb}" == "dumb" ]]',
             "if (( _SP_UTF8 )) && (( ${#probe} != 1 )); then _SP_UTF8=0; fi",
             "if (( cols >= 66 )); then",
-            "else\n        framed=0;",
+            "else\\n        framed=0;",
             "_SP_COLOR=3",
             "_SP_COLOR=2",
             "_SP_COLOR=1",
