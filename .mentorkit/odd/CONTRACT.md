@@ -446,6 +446,7 @@ Specialized skills are optional capabilities, not additional ODD phases. ODD rem
 
 | ODD phase | Skill | When to activate |
 |---|---|---|
+| EXPLORE / UNCERTAINTY | `archify` | Only when architecture-level evidence materially reduces uncertainty and existing codebase knowledge is insufficient; optional and read-only. |
 | EXPLORE / UNCERTAINTY | `skill-improver` | Only for an explicit skill audit or authorized skill-quality work; audit remains read-only by default. |
 | PLAN / ROUTE | `skill-registry` | Consult the index when specialist routing may materially help; load full instructions only for ambiguous routing or catalog maintenance. |
 | PLAN / ROUTE | `chained-pr` | Only after decomposition, when a SUBSTANTIAL change has genuinely dependent, independently reviewable delivery slices. |
