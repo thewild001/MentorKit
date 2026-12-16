@@ -465,7 +465,7 @@ show_success_splash() {
     _sp_row 0 0 ""
     if (( framed )); then _sp_rule "$ml" "$mr"; else _sp_rule "" ""; fi
     _sp_row 0 0 ""
-    _sp_row 3 14 "${accent}${bold}PRIMEROS PASOS${_SP_RESET}"
+    _sp_row 3 12 "${accent}${bold}TU FLUJO ODD${_SP_RESET}"
     _sp_row 0 0 ""
 
     steps=(
