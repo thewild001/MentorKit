@@ -28,17 +28,18 @@ Experimentally redesign the successful-installation splash around the selected �
 ## Log
 
 - 2026-12-16 — Updated the post-install splash in `bootstrap.sh` with a midnight/slate frame, champagne-gold brand accent, distinct green success status, ODD-oriented tagline, and concise workflow guidance. Added focused source-level regression tests for palette, copy, terminal fallbacks, and dependency-free operation.
+- 2026-12-16 — Fixed the first Windows CI regression: the renderer still emitted `PRIMEROS PASOS` while the test expected `TU FLUJO ODD`. Updated the renderer and visible-width calculation.
+- 2026-12-16 — The next Platform Smoke Test (run 49739520601) exposed a second test-contract mismatch: the test required the source literal including single quotes (`'TU FLUJO ODD'`), while the renderer correctly interpolates the text inside a styled Bash expression without those literal quotes. Updated the assertion to test the visible heading text instead. This is a test defect, not an installer/runtime defect.
 
 ## Verification
 
-- Initial Windows CI failure (run 49738803643, job 153222269610): installer/runtime checks passed; one new splash regression assertion failed because the renderer still emitted `PRIMEROS PASOS` while the test required `TU FLUJO ODD`. Updated the renderer to use the intended ODD heading and corrected its visible-width calculation. CI rerun is pending.
-
-- Existing shell behavior remains unchanged outside `show_success_splash()`.
-- Tests assert the selected palette/copy and existing portability fallbacks.
-- Platform Smoke Test passes on Linux, macOS, and Windows.
+- Run 49739520601: global installation passed on Ubuntu and macOS; context-selection jobs passed across the tested agents; Windows selective installation passed.
+- The Ubuntu project smoke job failed only in `test_communicates_odd_and_uses_actionable_copy` due to the over-specific quote assertion described above. The other 199 tests passed; one test was skipped because the sample PRD was not supplied.
+- Windows and macOS project smoke jobs were still running at the time of the failure inspection; their final outcomes are not yet recorded here.
+- The fix is committed; a fresh CI run must pass before T4 can be marked complete.
 
 ## Delivery
 
 - Branch: `feat/premium-success-splash`
-- Pull request: pending
+- Pull request: https://github.com/thewild001/MentorKit/pull/24
 - Merge: not authorized
