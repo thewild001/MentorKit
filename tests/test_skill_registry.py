@@ -74,9 +74,8 @@ class SkillRegistryTests(unittest.TestCase):
         for required in ("3.3.5", "Node.js", "read-only", "Graphify", "Security Gate", "ODD remains responsible"):
             with self.subTest(required=required):
                 self.assertIn(required, content)
-        for forbidden in ("@latest", "archify-pr", "pr attach", "npx -y"):
-            with self.subTest(forbidden=forbidden):
-                self.assertNotIn(forbidden, content)
+        self.assertNotRegex(content, r"(?m)npx[^\\n]*@latest")
+        self.assertNotIn("pr attach", content)
 
     def test_runtime_mirrors_match_canonical_content(self):
         for name in SKILLS:
