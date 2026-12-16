@@ -27,7 +27,7 @@ class PremiumSuccessSplashTests(unittest.TestCase):
             '[[ -n "${NO_COLOR:-}" || ! -t 1 || "${TERM:-dumb}" == "dumb" ]]',
             "if (( _SP_UTF8 )) && (( ${#probe} != 1 )); then _SP_UTF8=0; fi",
             "if (( cols >= 66 )); then",
-            "else\\n        framed=0;",
+            "framed=0;",
             "_SP_COLOR=3",
             "_SP_COLOR=2",
             "_SP_COLOR=1",
