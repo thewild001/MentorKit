@@ -17,7 +17,7 @@ Experimentally redesign the successful-installation splash around the selected �
 - [x] **T1 — Inspect current splash renderer and terminal compatibility behavior.**
 - [x] **T2 — Implement premium navy/gold visual treatment and ODD-oriented copy.**
 - [x] **T3 — Add regression tests for palette/copy and preserve fallback behavior.**
-- [x] **T4 — Run verification and platform smoke CI; resolve regressions.**
+- [ ] **T4 — Run verification and platform smoke CI; resolve regressions.**
 
 ## Decisions
 
