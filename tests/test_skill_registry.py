@@ -11,6 +11,7 @@ SKILLS = (
     "skill-creator",
     "skill-improver",
     "skill-registry",
+    "archify",
 )
 RUNTIMES = (
     ".agents/skills",
@@ -57,6 +58,7 @@ class SkillRegistryTests(unittest.TestCase):
                 self.assertIn(f"`{name}`", registry)
         self.assertIn("not a mandatory checklist", registry)
         self.assertIn("SMALL", registry)
+        self.assertIn("not a mandatory checklist", registry)
 
     def test_odd_contract_and_orchestrator_define_skill_timing(self):
         contract = (ROOT / ".mentorkit/odd/CONTRACT.md").read_text(encoding="utf-8")
@@ -66,6 +68,15 @@ class SkillRegistryTests(unittest.TestCase):
                 self.assertIn("Phase-aware", content) if "Phase-aware" in content else self.assertIn("phase-aware", content.lower())
                 for name in SKILLS:
                     self.assertIn(f"`{name}`", content)
+
+    def test_archify_is_optional_pinned_and_read_only(self):
+        content = (ROOT / ".mentorkit/skills/archify/SKILL.md").read_text(encoding="utf-8")
+        for required in ("3.3.5", "Node.js", "read-only", "Graphify", "Security Gate", "ODD remains responsible"):
+            with self.subTest(required=required):
+                self.assertIn(required, content)
+        for forbidden in ("@latest", "archify-pr", "pr attach", "npx -y"):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, content)
 
     def test_runtime_mirrors_match_canonical_content(self):
         for name in SKILLS:
