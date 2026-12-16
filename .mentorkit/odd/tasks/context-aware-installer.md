@@ -37,6 +37,9 @@ Allow users to select one or more agent contexts during installation: Claude Cod
 
 ## Log
 
+- 2026-12-16 — Linux global-install reliability audit: existing `~/.claude/AGENTS.md`, `~/.claude/CLAUDE.md`, or `~/.codex/AGENTS.md` could make the corresponding `[[ condition ]] && cp` list return non-zero under `set -e`, aborting the remainder of installation. Replaced those short-circuit lists with explicit guarded `if` blocks and actionable copy errors.
+- 2026-12-16 — Extended Unix global-install CI to seed existing Claude, Codex, and OpenCode user instructions, run the full global installer, and assert that all user-owned files remain unchanged. Added focused regression tests in `tests/test_global_install_reliability.py`.
+
 - 2026-11-12 — Added interactive multi-selection to `bootstrap.sh` and `bootstrap.ps1`.
 - 2026-11-12 — Added `MENTORKIT_CONTEXTS` for scripted installs; non-interactive default remains `all` to preserve existing CI and one-liner behavior.
 - 2026-11-12 — Selective copy rules: common ODD core is always installed; each native adapter is conditional; OpenCode runtime, Makefile, and MCP bootstrap are installed only with OpenCode.
