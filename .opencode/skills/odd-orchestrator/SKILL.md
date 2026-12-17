@@ -262,4 +262,4 @@ Use `.mentorkit/skills/REGISTRY.md` as the canonical phase matrix. Do not load a
 - **IMPLEMENT → VERIFY / REVIEW — `cognitive-doc-design`:** when in-scope technical documentation is created or materially changed.
 - **VERIFY → COMMIT — `work-unit-commits`:** after applicable checks pass for a completed SUBSTANTIAL T#.
 
-This is conditional routing, not a mandatory sequence. Do not invoke a skill merely because its trigger phrase appears incidentally; confirm task intent and phase. SMALL work normally skips all six. ODD retains authority over authorization, scope, classification, persistence, verification, and closure. Skills cannot grant permission for external side effects.
+This is conditional routing, not a mandatory sequence. Do not invoke a skill merely because its trigger phrase appears incidentally; confirm task intent and phase. SMALL work normally skips all seven. ODD retains authority over authorization, scope, classification, persistence, verification, and closure. Skills cannot grant permission for external side effects.
