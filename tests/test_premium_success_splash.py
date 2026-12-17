@@ -71,6 +71,12 @@ class PremiumSuccessSplashTests(unittest.TestCase):
         self.assertIn('_sp_row "$network_left" "${#network_bottom}"', self.source)
         self.assertNotIn('_sp_row 0 35', self.source)
 
+    def test_graphical_splash_is_optional_and_terminal_fallback_is_preserved(self):
+        self.assertIn("if ! show_graphical_success_splash; then", self.source)
+        self.assertIn('[[ "${MENTORKIT_SPLASH_MODE:-graphical}" != "terminal" ]] || return 1', self.source)
+        self.assertIn("if (-not $graphicalShown) { Show-PremiumSuccessSplash }", self.powershell_source)
+        self.assertIn('".opencode/mentorkit_splash.py"', (Path(__file__).resolve().parents[1] / ".opencode/mentorkit.py").read_text(encoding="utf-8"))
+
     def test_splash_remains_dependency_free(self):
         self.assertNotIn("rich", self.source.lower())
         self.assertNotIn("npm install", self.source.lower())
