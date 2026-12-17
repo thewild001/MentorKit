@@ -9,9 +9,10 @@ class PremiumSuccessSplashTests(unittest.TestCase):
         cls.source = (root / "bootstrap.sh").read_text(encoding="utf-8")
         cls.powershell_source = (root / "bootstrap.ps1").read_text(encoding="utf-8")
 
-    def test_uses_premium_navy_and_gold_palette(self):
-        self.assertIn("_SP_FRAME=\"$(_sp_fg '71;85;105' 241 90)\"", self.source)
-        self.assertIn("accent=\"$(_sp_fg '232;190;92' 220 33)\"", self.source)
+    def test_uses_tech_navy_blue_and_violet_palette(self):
+        self.assertIn("_SP_FRAME=\"$(_sp_fg '30;64;96' 238 24)\"", self.source)
+        self.assertIn("accent=\"$(_sp_fg '56;189;248' 39 36)\"", self.source)
+        self.assertIn("purple=\"$(_sp_fg '139;92;246' 135 35)\"", self.source)
         self.assertIn("ok=\"$(_sp_fg '134;239;172' 120 32)\"", self.source)
 
     def test_communicates_odd_and_uses_actionable_copy(self):
@@ -38,7 +39,8 @@ class PremiumSuccessSplashTests(unittest.TestCase):
 
     def test_powershell_uses_the_same_premium_success_experience(self):
         for token in (
-            "232;190;92",
+            "56;189;248",
+            "139;92;246",
             "134;239;172",
             "TU FLUJO ODD",
             "Autoriza y explora el cambio antes de actuar.",
@@ -56,6 +58,11 @@ class PremiumSuccessSplashTests(unittest.TestCase):
         )
         self.assertNotIn("PRIMEROS PASOS", self.powershell_source)
         self.powershell_source.encode("ascii")
+
+    def test_tech_innovator_neural_network_motif_is_present(self):
+        for token in ("◇────●────◇", "o----+----o", "networkTop", "networkBottom"):
+            with self.subTest(token=token):
+                self.assertIn(token, self.source + self.powershell_source)
 
     def test_splash_remains_dependency_free(self):
         self.assertNotIn("rich", self.source.lower())

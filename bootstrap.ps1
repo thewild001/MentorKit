@@ -229,13 +229,14 @@ try {
       $tagline = "ODD  |  INGENIERIA DE SOFTWARE AGENTICA"
     }
 
-    $frameColor = "DarkGray"; $labelColor = "Gray"; $accentColor = "Yellow"; $successColor = "Green"
-    $reset = ""; $frameAnsi = ""; $labelAnsi = ""; $accentAnsi = ""; $successAnsi = ""
+    $frameColor = "DarkCyan"; $labelColor = "Gray"; $accentColor = "Cyan"; $successColor = "Green"
+    $reset = ""; $frameAnsi = ""; $labelAnsi = ""; $accentAnsi = ""; $purpleAnsi = ""; $successAnsi = ""
     if ($ansi) {
       $reset = [char]27 + "[0m"
-      $frameAnsi = [char]27 + "[38;2;71;85;105m"
+      $frameAnsi = [char]27 + "[38;2;30;64;96m"
       $labelAnsi = [char]27 + "[38;2;203;213;225m"
-      $accentAnsi = [char]27 + "[38;2;232;190;92m"
+      $accentAnsi = [char]27 + "[38;2;56;189;248m"
+      $purpleAnsi = [char]27 + "[38;2;139;92;246m"
       $successAnsi = [char]27 + "[38;2;134;239;172m"
     }
 
@@ -294,6 +295,19 @@ try {
 
     Write-Host ""
     Write-SplashRule $topLeft $topRight
+    Write-SplashRow
+    if ($utf8) {
+      $networkTop = "   " + [string][char]0x25C7 + ([string][char]0x2500 * 4) + [string][char]0x25CF + ([string][char]0x2500 * 4) + [string][char]0x25C7 + "       " + [string][char]0x25C7 + ([string][char]0x2500 * 4) + [string][char]0x25CF + ([string][char]0x2500 * 4) + [string][char]0x25C7
+      $networkMid = "       " + [string][char]0x2572 + "   " + [string][char]0x2571 + "           " + [string][char]0x2572 + "   " + [string][char]0x2571
+      $networkBottom = "        " + [string][char]0x25CF + ([string][char]0x2500 * 15) + [string][char]0x25CF
+    } else {
+      $networkTop = "   o----+----o       o----+----o"
+      $networkMid = "       \\   /           \\   /"
+      $networkBottom = "        +---------------+"
+    }
+    Write-SplashRow $networkTop $accentAnsi "Cyan" -Center
+    Write-SplashRow $networkMid $purpleAnsi "Magenta" -Center
+    Write-SplashRow $networkBottom $accentAnsi "Cyan" -Center
     Write-SplashRow
     if ($framed -and $width -ge ($artWidth + 4)) {
       foreach ($line in $art) { Write-SplashRow $line $accentAnsi "Yellow" -Center }
