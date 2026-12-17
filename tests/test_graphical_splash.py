@@ -40,7 +40,7 @@ class GraphicalSplashTests(unittest.TestCase):
         self.assertIn("for candidate in python3 python", self.bootstrap)
         self.assertIn('foreach ($candidateName in @("python", "py"))', self.powershell)
         self.assertIn('import tkinter', self.powershell)
-        self.assertIn("if (-not $graphicalShown) { Show-PremiumSuccessSplash }", self.powershell)
+        self.assertRegex(self.powershell, r"if\s*\(\s*-not\s+\$graphicalShown\s*\)\s*\{\s*Show-PremiumSuccessSplash\s*\}")
 
     def test_global_runtime_installs_the_splash_module(self):
         self.assertIn('".opencode/mentorkit_splash.py"', self.runtime)
