@@ -392,7 +392,7 @@ show_success_splash() {
         _SP_COLOR=1
     fi
 
-    # --- premium palette: midnight navy, champagne gold, clear success status --
+    # --- tech palette: midnight navy, electric blue, violet, clear success status --
     _SP_RESET=""
     if (( _SP_COLOR > 0 )); then _SP_RESET="${ESC}[0m"; bold="${ESC}[1m"; fi
     _SP_FRAME="$(_sp_fg '30;64;96' 238 24)"
