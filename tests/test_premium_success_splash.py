@@ -5,9 +5,9 @@ from pathlib import Path
 class PremiumSuccessSplashTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = (Path(__file__).resolve().parents[1] / "bootstrap.sh").read_text(
-            encoding="utf-8"
-        )
+        root = Path(__file__).resolve().parents[1]
+        cls.source = (root / "bootstrap.sh").read_text(encoding="utf-8")
+        cls.powershell_source = (root / "bootstrap.ps1").read_text(encoding="utf-8")
 
     def test_uses_premium_navy_and_gold_palette(self):
         self.assertIn("_SP_FRAME=\"$(_sp_fg '71;85;105' 241 90)\"", self.source)
@@ -34,6 +34,28 @@ class PremiumSuccessSplashTests(unittest.TestCase):
             "_SP_COLOR=0",
         ):
             self.assertIn(token, self.source)
+
+
+    def test_powershell_uses_the_same_premium_success_experience(self):
+        for token in (
+            "232;190;92",
+            "134;239;172",
+            "TU FLUJO ODD",
+            "Autoriza y explora el cambio antes de actuar.",
+            "Planifica e implementa con el proceso adecuado.",
+            "Verifica la evidencia y cierra la entrega.",
+            "Show-PremiumSuccessSplash",
+            "NO_COLOR",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.powershell_source)
+
+        self.assertLess(
+            self.powershell_source.index("if ($LASTEXITCODE -ne 0)"),
+            self.powershell_source.index("Show-PremiumSuccessSplash"),
+        )
+        self.assertNotIn("PRIMEROS PASOS", self.powershell_source)
+        self.powershell_source.encode("ascii")
 
     def test_splash_remains_dependency_free(self):
         self.assertNotIn("rich", self.source.lower())
