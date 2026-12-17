@@ -64,6 +64,13 @@ class PremiumSuccessSplashTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, self.source + self.powershell_source)
 
+    def test_bash_network_rows_are_centered_with_exact_visible_widths(self):
+        self.assertIn('network_left=$(( (_SP_W - ${#network_top}) / 2 ))', self.source)
+        self.assertIn('_sp_row "$network_left" "${#network_top}"', self.source)
+        self.assertIn('_sp_row "$network_left" "${#network_mid}"', self.source)
+        self.assertIn('_sp_row "$network_left" "${#network_bottom}"', self.source)
+        self.assertNotIn('_sp_row 0 35', self.source)
+
     def test_splash_remains_dependency_free(self):
         self.assertNotIn("rich", self.source.lower())
         self.assertNotIn("npm install", self.source.lower())
