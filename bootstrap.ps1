@@ -196,76 +196,133 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "El runtime OpenCode no pudo completar la instalacion/verificacion." }
   }
   Write-Host ("Adaptadores instalados: " + ($selected -join ", "))
-  # Single splash. Source stays ASCII (Windows PowerShell 5.1 reads BOM-less files as ANSI):
-  # glyphs are built from code points, and plain ASCII is used unless the console is UTF-8.
-  # Every row is measured and padded to the same inner width, so the frame always aligns.
-  $W = 66
-  $utf8 = $false
-  try { $utf8 = ([Console]::OutputEncoding.CodePage -eq 65001) } catch { }
-  if ($utf8) {
-    $H = [string][char]0x2500; $V = [string][char]0x2502
-    $TL = [string][char]0x256D; $TR = [string][char]0x256E; $BL = [string][char]0x2570; $BR = [string][char]0x256F
-    $ML = [string][char]0x251C; $MR = [string][char]0x2524
-    $OK = [string][char]0x2713; $DOT = [string][char]0xB7
-    $msg = "Instalaci" + [char]0xF3 + "n completada"
-  } else {
-    $H = '-'; $V = '|'
-    $TL = '+'; $TR = '+'; $BL = '+'; $BR = '+'; $ML = '+'; $MR = '+'
-    $OK = 'OK'; $DOT = '|'
-    $msg = 'Instalacion completada'
+  # Premium success splash: mirrors the Bash experience and remains PS 5.1-compatible.
+  function Show-PremiumSuccessSplash {
+    $width = 66
+    $columns = 80
+    try { if ($Host.UI.RawUI.WindowSize.Width -gt 0) { $columns = $Host.UI.RawUI.WindowSize.Width } } catch { }
+    $framed = $columns -ge 70
+    if (-not $framed) { $width = [Math]::Max(30, [Math]::Min(66, $columns - 4)) }
+
+    $utf8 = $false
+    try { $utf8 = ([Console]::OutputEncoding.CodePage -eq 65001) } catch { }
+    $noColor = -not [string]::IsNullOrEmpty($env:NO_COLOR) -or [Console]::IsOutputRedirected -or $env:TERM -eq "dumb"
+    $ansi = -not $noColor -and (
+      $PSVersionTable.PSVersion.Major -ge 7 -or
+      -not [string]::IsNullOrEmpty($env:WT_SESSION) -or
+      -not [string]::IsNullOrEmpty($env:ANSICON) -or
+      $env:ConEmuANSI -eq "ON"
+    )
+
+    if ($utf8) {
+      $horizontal = [string][char]0x2500; $vertical = [string][char]0x2502
+      $topLeft = [string][char]0x256D; $topRight = [string][char]0x256E
+      $bottomLeft = [string][char]0x2570; $bottomRight = [string][char]0x256F
+      $middleLeft = [string][char]0x251C; $middleRight = [string][char]0x2524
+      $check = [string][char]0x2713
+      $tagline = "ODD  " + [string][char]0xB7 + "  INGENIERIA DE SOFTWARE AGENTICA"
+    } else {
+      $horizontal = "-"; $vertical = "|"
+      $topLeft = "+"; $topRight = "+"; $bottomLeft = "+"; $bottomRight = "+"
+      $middleLeft = "+"; $middleRight = "+"
+      $check = "OK"
+      $tagline = "ODD  |  INGENIERIA DE SOFTWARE AGENTICA"
+    }
+
+    $frameColor = "DarkGray"; $labelColor = "Gray"; $accentColor = "Yellow"; $successColor = "Green"
+    $reset = ""; $frameAnsi = ""; $labelAnsi = ""; $accentAnsi = ""; $successAnsi = ""
+    if ($ansi) {
+      $reset = [char]27 + "[0m"
+      $frameAnsi = [char]27 + "[38;2;71;85;105m"
+      $labelAnsi = [char]27 + "[38;2;203;213;225m"
+      $accentAnsi = [char]27 + "[38;2;232;190;92m"
+      $successAnsi = [char]27 + "[38;2;134;239;172m"
+    }
+
+    function Fit-SplashText([string]$Text, [int]$Maximum) {
+      if ($Text.Length -le $Maximum) { return $Text }
+      if ($Maximum -le 3) { return $Text.Substring(0, [Math]::Max(0, $Maximum)) }
+      return "..." + $Text.Substring($Text.Length - ($Maximum - 3))
+    }
+    function Write-SplashPart([string]$Text, [string]$Ansi, [string]$ConsoleColor) {
+      if ($script:__MentorKitSplashAnsi) {
+        Write-Host ($Ansi + $Text + $script:__MentorKitSplashReset) -NoNewline
+      } elseif ($script:__MentorKitSplashColor) {
+        Write-Host $Text -NoNewline -ForegroundColor $ConsoleColor
+      } else {
+        Write-Host $Text -NoNewline
+      }
+    }
+    function Write-SplashRow([string]$Text = "", [string]$Ansi = "", [string]$ConsoleColor = "Gray", [switch]$Center) {
+      $textLimit = if ($script:__MentorKitSplashFramed) { $script:__MentorKitSplashWidth - 2 } else { $script:__MentorKitSplashWidth }
+      $Text = Fit-SplashText $Text $textLimit
+      if ($Center) { $left = [int][Math]::Floor(($script:__MentorKitSplashWidth - $Text.Length) / 2) } else { $left = 3 }
+      if ($left -gt $script:__MentorKitSplashWidth - $Text.Length) { $left = 0 }
+      $right = [Math]::Max(0, $script:__MentorKitSplashWidth - $left - $Text.Length)
+      if ($script:__MentorKitSplashFramed) { Write-SplashPart ("  " + $script:__MentorKitSplashVertical) $script:__MentorKitSplashFrameAnsi "DarkGray" }
+      Write-SplashPart ((" " * $left) + $Text + (" " * $right)) $Ansi $ConsoleColor
+      if ($script:__MentorKitSplashFramed) { Write-SplashPart $script:__MentorKitSplashVertical $script:__MentorKitSplashFrameAnsi "DarkGray" }
+      Write-Host ""
+    }
+    function Write-SplashRule([string]$Left, [string]$Right) {
+      if ($script:__MentorKitSplashFramed) {
+        Write-SplashPart ("  " + $Left + ($script:__MentorKitSplashHorizontal * $script:__MentorKitSplashWidth) + $Right) $script:__MentorKitSplashFrameAnsi "DarkGray"
+        Write-Host ""
+      } else { Write-Host "" }
+    }
+
+    $script:__MentorKitSplashAnsi = $ansi
+    $script:__MentorKitSplashColor = -not $noColor
+    $script:__MentorKitSplashReset = $reset
+    $script:__MentorKitSplashFrameAnsi = $frameAnsi
+    $script:__MentorKitSplashWidth = $width
+    $script:__MentorKitSplashFramed = $framed
+    $script:__MentorKitSplashVertical = $vertical
+    $script:__MentorKitSplashHorizontal = $horizontal
+
+    $art = @(
+      " __  __            _             _  ___ _",
+      "|  \/  | ___ _ __ | |_ ___  _ __| |/ (_) |_",
+      "| |\/| |/ _ \ '_ \| __/ _ \| '__| ' /| | __|",
+      "| |  | |  __/ | | | || (_) | |  | . \| | |_",
+      "|_|  |_|\___|_| |_|\__\___/|_|  |_|\_\_|\__|"
+    )
+    $artWidth = ($art | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum
+    $project = Fit-SplashText (Get-Location).Path ($width - 22)
+    $origin = Fit-SplashText "$Repo @ $Branch" ($width - 22)
+    $url = "github.com/$Repo"
+
+    Write-Host ""
+    Write-SplashRule $topLeft $topRight
+    Write-SplashRow
+    if ($framed -and $width -ge ($artWidth + 4)) {
+      foreach ($line in $art) { Write-SplashRow $line $accentAnsi "Yellow" -Center }
+    } else {
+      Write-SplashRow "MENTORKIT" $accentAnsi "Yellow"
+    }
+    Write-SplashRow
+    Write-SplashRow $tagline $labelAnsi "Gray" -Center
+    Write-SplashRule $middleLeft $middleRight
+    Write-SplashRow
+    Write-SplashRow "$check  Instalacion completada" $successAnsi "Green"
+    Write-SplashRow
+    Write-SplashRow ("Origen       " + $origin) $labelAnsi "Gray"
+    Write-SplashRow ("Proyecto     " + $project) $labelAnsi "Gray"
+    Write-SplashRule $middleLeft $middleRight
+    Write-SplashRow
+    Write-SplashRow "TU FLUJO ODD" $accentAnsi "Yellow"
+    Write-SplashRow
+    Write-SplashRow "01  Autoriza y explora el cambio antes de actuar."
+    Write-SplashRow "02  Planifica e implementa con el proceso adecuado."
+    Write-SplashRow "03  Verifica la evidencia y cierra la entrega."
+    Write-SplashRule $middleLeft $middleRight
+    Write-SplashRow ("Repositorio  " + $url) $accentAnsi "Yellow"
+    Write-SplashRule $bottomLeft $bottomRight
+    Write-Host ""
+
+    Remove-Variable __MentorKitSplashAnsi,__MentorKitSplashColor,__MentorKitSplashReset,__MentorKitSplashFrameAnsi,__MentorKitSplashWidth,__MentorKitSplashFramed,__MentorKitSplashVertical,__MentorKitSplashHorizontal -Scope Script -ErrorAction SilentlyContinue
   }
-  function Fit([string]$Text, [int]$Max) {
-    if ($Text.Length -gt $Max) { return "..." + $Text.Substring($Text.Length - ($Max - 3)) }
-    return $Text
-  }
-  function Rule([string]$Left, [string]$Right) {
-    Write-Host ("  " + $Left + ($H * $W) + $Right) -ForegroundColor DarkGray
-  }
-  function Row([string]$Text = "", [string]$Color = "Gray", [switch]$Center) {
-    $Text = Fit $Text ($W - 2)
-    if ($Center) { $lp = [int][Math]::Floor(($W - $Text.Length) / 2) } else { $lp = 3 }
-    $rp = $W - $lp - $Text.Length
-    if ($rp -lt 0) { $rp = 0 }
-    Write-Host ("  " + $V) -NoNewline -ForegroundColor DarkGray
-    Write-Host ((" " * $lp) + $Text + (" " * $rp)) -NoNewline -ForegroundColor $Color
-    Write-Host $V -ForegroundColor DarkGray
-  }
-  $art = @(
-    ' __  __            _             _  ___ _',
-    '|  \/  | ___ _ __ | |_ ___  _ __| |/ (_) |_',
-    '| |\/| |/ _ \ ''_ \| __/ _ \| ''__| '' /| | __|',
-    '| |  | |  __/ | | | || (_) | |  | . \| | |_',
-    '|_|  |_|\___|_| |_|\__\___/|_|  |_|\_\_|\__|'
-  )
-  $artW = ($art | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum
-  $project = Fit (Get-Location).Path ($W - 18)
-  $origin = Fit "$Repo @ $Branch" ($W - 18)
-  Write-Host ""
-  Rule $TL $TR
-  Row
-  foreach ($line in $art) { Row ((" " * [int][Math]::Floor(($W - $artW) / 2)) + $line.PadRight($artW)) Cyan }
-  Row
-  Row ("ORGANIC-DRIVEN DEVELOPMENT  $DOT  ODD") DarkCyan -Center
-  Row
-  Rule $ML $MR
-  Row
-  Row ("$OK  $msg") Green
-  Row
-  Row ("Origen       $origin")
-  Row ("Proyecto     $project")
-  Row
-  Rule $ML $MR
-  Row
-  Row "PRIMEROS PASOS" Cyan
-  Row
-  Row "01  Define el objetivo que quieres alcanzar."
-  Row "02  Describe la tarea y aporta el contexto necesario."
-  Row "03  Revisa las propuestas y valida los resultados."
-  Row
-  Rule $ML $MR
-  Row ("Repositorio  github.com/$Repo") DarkCyan
-  Rule $BL $BR
-  Write-Host ""
+  Show-PremiumSuccessSplash
 }
 finally {
   if (Test-Path $Tmp) { Remove-Item $Tmp -Recurse -Force -ErrorAction SilentlyContinue }
