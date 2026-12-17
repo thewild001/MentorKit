@@ -58,7 +58,6 @@ class SkillRegistryTests(unittest.TestCase):
                 self.assertIn(f"`{name}`", registry)
         self.assertIn("not a mandatory checklist", registry)
         self.assertIn("SMALL", registry)
-        self.assertIn("not a mandatory checklist", registry)
 
     def test_odd_contract_and_orchestrator_define_skill_timing(self):
         contract = (ROOT / ".mentorkit/odd/CONTRACT.md").read_text(encoding="utf-8")
@@ -76,6 +75,8 @@ class SkillRegistryTests(unittest.TestCase):
                 self.assertIn(required, content)
         self.assertNotRegex(content, r"(?im)^\s*(?:\$|>)?\s*(?:npx|npm\s+exec)\b[^\r\n]*@latest")
         self.assertNotIn("pr attach", content)
+        self.assertIn("Do not persist artifacts inside the analyzed repository", content)
+        self.assertIn("No ejecutar scripts, hooks, tests, builds", content)
 
     def test_runtime_mirrors_match_canonical_content(self):
         for name in SKILLS:
