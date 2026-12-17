@@ -395,9 +395,10 @@ show_success_splash() {
     # --- premium palette: midnight navy, champagne gold, clear success status --
     _SP_RESET=""
     if (( _SP_COLOR > 0 )); then _SP_RESET="${ESC}[0m"; bold="${ESC}[1m"; fi
-    _SP_FRAME="$(_sp_fg '71;85;105' 241 90)"
+    _SP_FRAME="$(_sp_fg '30;64;96' 238 24)"
     label="$(_sp_fg '203;213;225' 252 37)"
-    accent="$(_sp_fg '232;190;92' 220 33)"
+    accent="$(_sp_fg '56;189;248' 39 36)"
+    purple="$(_sp_fg '139;92;246' 135 35)"
     ok="$(_sp_fg '134;239;172' 120 32)"
 
     # --- copy and frame glyphs --------------------------------------------------
@@ -441,6 +442,18 @@ show_success_splash() {
     # --- render ---------------------------------------------------------------------
     echo ""
     if (( framed )); then _sp_rule "$tl" "$tr"; else _sp_rule "" ""; fi
+    _sp_row 0 0 ""
+
+    # Neural-network motif: connected nodes in electric blue and violet.
+    if (( _SP_UTF8 )); then
+        _sp_row 0 35 "${accent}   ◇────●────◇       ◇────●────◇${_SP_RESET}"
+        _sp_row 0 35 "${purple}       ╲   ╱           ╲   ╱${_SP_RESET}"
+        _sp_row 0 35 "${accent}        ●───────────────●${_SP_RESET}"
+    else
+        _sp_row 0 35 "${accent}   o----+----o       o----+----o${_SP_RESET}"
+        _sp_row 0 35 "${purple}       \\   /           \\   /${_SP_RESET}"
+        _sp_row 0 35 "${accent}        +---------------+${_SP_RESET}"
+    fi
     _sp_row 0 0 ""
 
     if (( framed )); then
