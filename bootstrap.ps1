@@ -340,13 +340,31 @@ try {
   if (($env:MENTORKIT_SPLASH_MODE -ne "terminal") -and ($selected -contains "opencode")) {
     $runtimeRoot = if ($scope -eq "global") { Join-Path $HOME ".mentorkit" } else { Join-Path (Get-Location) ".mentorkit" }
     $splashDir = if ($scope -eq "global") { $globalOpenCode } else { Join-Path (Get-Location) ".opencode" }
-    $splashPython = Join-Path $runtimeRoot "venv/Scripts/python.exe"
     $splashScript = Join-Path $splashDir "mentorkit_splash.py"
-    if ((Test-Path $splashPython) -and (Test-Path $splashScript)) {
-      try {
-        & $splashPython $splashScript --repo $Repo --branch $Branch --project (Get-Location).Path --contexts ($selected -join ", ") --version "v1.0.0"
-        $graphicalShown = ($LASTEXITCODE -eq 0)
-      } catch { $graphicalShown = $false }
+    $pythonCandidates = @()
+    foreach ($candidateName in @("python", "py")) {
+      $candidateCommand = Get-Command $candidateName -ErrorAction SilentlyContinue
+      if ($candidateCommand) {
+        $prefix = if ($candidateName -eq "py") { @("-3") } else { @() }
+        $pythonCandidates += ,@($candidateCommand.Source, $prefix)
+      }
+    }
+    $venvPython = Join-Path $runtimeRoot "venv/Scripts/python.exe"
+    if (Test-Path $venvPython) { $pythonCandidates += ,@($venvPython, @()) }
+
+    if (Test-Path $splashScript) {
+      foreach ($candidate in $pythonCandidates) {
+        $pythonExe = $candidate[0]
+        $pythonPrefix = @($candidate[1])
+        try {
+          & $pythonExe @pythonPrefix -c "import tkinter" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            & $pythonExe @pythonPrefix $splashScript --repo $Repo --branch $Branch --project (Get-Location).Path --contexts ($selected -join ", ") --version "v1.0.0"
+            $graphicalShown = ($LASTEXITCODE -eq 0)
+            if ($graphicalShown) { break }
+          }
+        } catch { continue }
+      }
     }
   }
   if (-not $graphicalShown) { Show-PremiumSuccessSplash }
