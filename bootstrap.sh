@@ -444,16 +444,23 @@ show_success_splash() {
     if (( framed )); then _sp_rule "$tl" "$tr"; else _sp_rule "" ""; fi
     _sp_row 0 0 ""
 
-    # Neural-network motif: connected nodes in electric blue and violet.
+    # Neural-network motif: center each row using its real visible width.
+    local network_top network_mid network_bottom network_left
     if (( _SP_UTF8 )); then
-        _sp_row 0 35 "${accent}   ◇────●────◇       ◇────●────◇${_SP_RESET}"
-        _sp_row 0 35 "${purple}       ╲   ╱           ╲   ╱${_SP_RESET}"
-        _sp_row 0 35 "${accent}        ●───────────────●${_SP_RESET}"
+        network_top='◇────●────◇       ◇────●────◇'
+        network_mid='   ╲   ╱           ╲   ╱'
+        network_bottom='    ●───────────────●'
     else
-        _sp_row 0 35 "${accent}   o----+----o       o----+----o${_SP_RESET}"
-        _sp_row 0 35 "${purple}       \\   /           \\   /${_SP_RESET}"
-        _sp_row 0 35 "${accent}        +---------------+${_SP_RESET}"
+        network_top='o----+----o       o----+----o'
+        network_mid='   \\   /           \\   /'
+        network_bottom='    +---------------+'
     fi
+    network_left=$(( (_SP_W - ${#network_top}) / 2 ))
+    _sp_row "$network_left" "${#network_top}" "${accent}${network_top}${_SP_RESET}"
+    network_left=$(( (_SP_W - ${#network_mid}) / 2 ))
+    _sp_row "$network_left" "${#network_mid}" "${purple}${network_mid}${_SP_RESET}"
+    network_left=$(( (_SP_W - ${#network_bottom}) / 2 ))
+    _sp_row "$network_left" "${#network_bottom}" "${accent}${network_bottom}${_SP_RESET}"
     _sp_row 0 0 ""
 
     if (( framed )); then
