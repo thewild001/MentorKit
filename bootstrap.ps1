@@ -143,7 +143,7 @@ try {
       $openCodeAgents = Join-Path $globalOpenCode "AGENTS.md"
       if (-not (Test-Path $openCodeAgents)) { Copy-Item (Join-Path $root.FullName "AGENTS.md") $openCodeAgents }
       foreach ($managedDir in @("skills","agents")) { Copy-TreeManaged (Join-Path $root.FullName (".opencode/" + $managedDir)) (Join-Path $globalOpenCode $managedDir) }
-      foreach ($managedFile in @("mentorkit.py","capabilities_mcp.py","prd_extract.py","requirements.in","requirements.lock","install-mentorkit.ps1","install-mentorkit.sh","mentorkit-verify.ps1","mentorkit-verify.sh")) {
+      foreach ($managedFile in @("mentorkit.py","mentorkit_splash.py","capabilities_mcp.py","prd_extract.py","requirements.in","requirements.lock","install-mentorkit.ps1","install-mentorkit.sh","mentorkit-verify.ps1","mentorkit-verify.sh")) {
         $sourceFile = Join-Path $root.FullName (".opencode/" + $managedFile)
         if (Test-Path $sourceFile) { Copy-Item -LiteralPath $sourceFile -Destination (Join-Path $globalOpenCode $managedFile) -Force }
       }
@@ -336,7 +336,20 @@ try {
 
     Remove-Variable __MentorKitSplashAnsi,__MentorKitSplashColor,__MentorKitSplashReset,__MentorKitSplashFrameAnsi,__MentorKitSplashWidth,__MentorKitSplashFramed,__MentorKitSplashVertical,__MentorKitSplashHorizontal -Scope Script -ErrorAction SilentlyContinue
   }
-  Show-PremiumSuccessSplash
+  $graphicalShown = $false
+  if (($env:MENTORKIT_SPLASH_MODE -ne "terminal") -and ($selected -contains "opencode")) {
+    $runtimeRoot = if ($scope -eq "global") { Join-Path $HOME ".mentorkit" } else { Join-Path (Get-Location) ".mentorkit" }
+    $splashDir = if ($scope -eq "global") { $globalOpenCode } else { Join-Path (Get-Location) ".opencode" }
+    $splashPython = Join-Path $runtimeRoot "venv/Scripts/python.exe"
+    $splashScript = Join-Path $splashDir "mentorkit_splash.py"
+    if ((Test-Path $splashPython) -and (Test-Path $splashScript)) {
+      try {
+        & $splashPython $splashScript --repo $Repo --branch $Branch --project (Get-Location).Path --contexts ($selected -join ", ") --version "v1.0.0"
+        $graphicalShown = ($LASTEXITCODE -eq 0)
+      } catch { $graphicalShown = $false }
+    }
+  }
+  if (-not $graphicalShown) { Show-PremiumSuccessSplash }
 }
 finally {
   if (Test-Path $Tmp) { Remove-Item $Tmp -Recurse -Force -ErrorAction SilentlyContinue }
