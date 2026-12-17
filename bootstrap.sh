@@ -505,7 +505,7 @@ show_success_splash() {
 }
 
 show_graphical_success_splash() {
-    local runtime_dir splash_dir python_exe splash_script contexts candidate
+    local runtime_dir splash_dir python_exe="" splash_script contexts candidate
     local candidates=()
     [[ "${MENTORKIT_SPLASH_MODE:-graphical}" != "terminal" ]] || return 1
     has_context opencode || return 1
