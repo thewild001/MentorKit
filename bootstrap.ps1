@@ -367,7 +367,12 @@ try {
       }
     }
   }
-  if (-not $graphicalShown) { Show-PremiumSuccessSplash }
+  if (-not $graphicalShown) {
+    Show-PremiumSuccessSplash
+  }
+  # A missing Tk/display is an optional presentation fallback, never an
+  # installation failure. Do not leak the failed optional Python exit code.
+  $global:LASTEXITCODE = 0
 }
 finally {
   if (Test-Path $Tmp) { Remove-Item $Tmp -Recurse -Force -ErrorAction SilentlyContinue }
