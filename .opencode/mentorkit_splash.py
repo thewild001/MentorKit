@@ -82,9 +82,9 @@ def _draw_logo(canvas) -> None:
     canvas.create_text(470, 119, text="Mentor", fill=TEXT, anchor="w",
                        font=("TkDefaultFont", 37, "bold"))
     canvas.create_text(602, 119, text="Kit", fill=BLUE, anchor="w",
-                       font=("Segoe UI", 37, "bold"))
+                       font=("TkDefaultFont", 37, "bold"))
     canvas.create_text(472, 157, text="ODD Engineering Workflow", fill="#C5D2E8",
-                       anchor="w", font=("Segoe UI", 13))
+                       anchor="w", font=("TkDefaultFont", 13))
 
 
 def _draw_stages(canvas) -> None:
@@ -106,7 +106,7 @@ def _draw_stages(canvas) -> None:
         canvas.create_text(x, 260, text=symbol, fill=CYAN if active else "#AFC4E5",
                            font=("TkDefaultFont", 15, "bold"))
         canvas.create_text(x, 296, text=label, fill=TEXT if active else MUTED,
-                           font=("Segoe UI", 10))
+                           font=("TkDefaultFont", 10))
 
 
 def render(repo: str, branch: str, project: str, contexts: str, version: str,
@@ -142,7 +142,7 @@ def render(repo: str, branch: str, project: str, contexts: str, version: str,
         for cx, color in ((25, "#FF6473"), (47, "#FFC45C"), (69, "#48D99A")):
             canvas.create_oval(cx - 5, 15, cx + 5, 25, fill=color, outline="")
         canvas.create_text(width - 25, 20, text="×", fill="#8193AF",
-                           font=("Segoe UI", 17), tags="close")
+                           font=("TkDefaultFont", 17), tags="close")
         canvas.tag_bind("close", "<Button-1>", lambda _event: root.destroy())
 
         _draw_logo(canvas)
@@ -152,19 +152,19 @@ def render(repo: str, branch: str, project: str, contexts: str, version: str,
         # Completion is real before this window opens; the full bar is not a
         # simulation of installation work.
         canvas.create_text(55, 350, text="INSTALACIÓN COMPLETADA",
-                           fill=GREEN, anchor="w", font=("Segoe UI", 10, "bold"))
+                           fill=GREEN, anchor="w", font=("TkDefaultFont", 10, "bold"))
         canvas.create_text(width - 55, 350, text=version, fill=MUTED,
-                           anchor="e", font=("Segoe UI", 9))
+                           anchor="e", font=("TkDefaultFont", 9))
         _rounded_rect(canvas, 55, 365, width - 55, 372, 4,
                       fill="#172944", outline="")
         _rounded_rect(canvas, 55, 365, width - 55, 372, 4,
                       fill=BLUE, outline="")
         canvas.create_text(55, 395, text=f"{repo}  ·  {branch}",
-                           fill="#B8C7DD", anchor="w", font=("Segoe UI", 9))
+                           fill="#B8C7DD", anchor="w", font=("TkDefaultFont", 9))
         project_name = Path(project).name or project
         context_label = contexts if len(contexts) <= 42 else contexts[:39] + "..."
         canvas.create_text(width - 55, 395, text=f"{project_name}  ·  {context_label}",
-                           fill="#8295B2", anchor="e", font=("Segoe UI", 8))
+                           fill="#8295B2", anchor="e", font=("TkDefaultFont", 8))
 
         # Allow dragging the frameless splash and closing with Escape.
         drag = {"x": 0, "y": 0}
