@@ -24,6 +24,7 @@ MentorKit no impone una ceremonia uniforme. Decide cuánto proceso necesita cada
 | **Core** | ODD runtime-neutral + adaptadores nativos por agente; Python 3.12 (`uv`) para herramientas compartidas |
 | **Agentes** | OpenCode · Cursor · Codex · Claude Code · Pi · VS Code Copilot, con un contrato común |
 | **Conocimiento del codebase** | `codebase-memory-mcp` → Graphify → fingerprinting |
+| **Inteligencia arquitectónica** | Archify 3.3.5, skill opcional y read-only para diagnóstico/diagramas; complementa Graphify y no se ejecuta por defecto |
 | **Plataformas** | Linux · macOS · Windows (`amd64` y `arm64`) |
 
 ## Contenido
@@ -32,6 +33,7 @@ MentorKit no impone una ceremonia uniforme. Decide cuánto proceso necesita cada
 - [Organic Driven Development (ODD)](#organic-driven-development-odd)
 - [PRD opcional y planificación](#prd-opcional-y-planificación)
 - [Comprensión del codebase](#comprensión-del-codebase)
+- [Inteligencia arquitectónica](#inteligencia-arquitectónica)
 - [Arquitectura](#arquitectura)
 - [Sistema de capacidades](#sistema-de-capacidades)
 - [Persistencia y continuidad](#persistencia-y-continuidad)
@@ -323,6 +325,12 @@ El instalador deja el MCP listo sin pasos manuales.
 Para actualizar la versión, cambia `CBM_VERSION` y los hashes de `CBM_ASSETS` en `mentorkit.py`.
 
 ---
+
+## Inteligencia arquitectónica
+
+MentorKit incorpora una skill opcional de Archify para diagnóstico arquitectónico y diagramas trazables. Se activa solo cuando ODD determina que ciclos, acoplamiento, hotspots o una vista de arquitectura aportan evidencia que no cubre suficientemente la exploración habitual o Graphify. No forma parte de la instalación ni del flujo obligatorio; requiere una instalación local verificada de Archify 3.3.5 y Node.js 18 o superior. La skill opera en modo read-only y no publica ni adjunta artefactos.
+
+La definición canónica y sus límites están en [`.mentorkit/skills/archify/SKILL.md`](.mentorkit/skills/archify/SKILL.md); el enrutamiento se mantiene en [`.mentorkit/skills/REGISTRY.md`](.mentorkit/skills/REGISTRY.md).
 
 ## Arquitectura
 

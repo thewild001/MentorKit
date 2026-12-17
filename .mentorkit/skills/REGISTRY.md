@@ -22,6 +22,12 @@ Registro canónico de capacidades especializadas. ODD decide cuándo invocarlas;
 |---|---|---|---|
 | `chained-pr` | Dividir un cambio sustancial en PRs dependientes y revisables | Pull request strategy | `.mentorkit/skills/chained-pr/SKILL.md` |
 
+## Architecture intelligence
+
+| Skill | Triggers / propósito | Scope | Canonical path |
+|---|---|---|---|
+| `archify` | Diagnóstico arquitectónico y diagramas trazables cuando Graphify y la exploración habitual no bastan; opcional y read-only | Architecture intelligence | `.mentorkit/skills/archify/SKILL.md` |
+
 ## Documentation
 
 | Skill | Triggers / propósito | Scope | Canonical path |
@@ -33,6 +39,8 @@ Registro canónico de capacidades especializadas. ODD decide cuándo invocarlas;
 | ODD phase | Skill | Activation condition | Do not activate when |
 |---|---|---|---|
 | AUTHORIZE | — | No specialist skill is selected before authorization is established. | Never use a skill to infer or expand authorization. |
+| EXPLORE / UNCERTAINTY | `archify` | Solo cuando ciclos, acoplamiento, hotspots o una vista arquitectónica reduzcan incertidumbre material y Graphify no sea suficiente. Read-only; versión fijada. |
+| PLAN / ROUTE | `archify` | Solo para comunicar una arquitectura objetivo o un flujo ya justificado; nunca como paso obligatorio. |
 | EXPLORE / UNCERTAINTY | `skill-improver` | The user requested a skill audit, or authorized work explicitly includes skill quality/reconciliation. Audit is read-only by default. | Ordinary source-code review, debugging, or merely using a skill. |
 | CLASSIFY | — | ODD classifies SMALL/SUBSTANTIAL itself. | No skill decides or overrides classification. |
 | PLAN / ROUTE | `skill-registry` | Lightweight index lookup if a specialized capability may materially help. Load its full instructions only for ambiguous routing, overlap, runtime availability, or catalog maintenance. | Do not load as a ritual on every task or load the whole catalog. |
