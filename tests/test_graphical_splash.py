@@ -47,6 +47,20 @@ class GraphicalSplashTests(unittest.TestCase):
         self.assertIn("mentorkit_splash.py", self.bootstrap)
         self.assertIn('"mentorkit_splash.py"', self.powershell)
 
+    def test_graphical_welcome_is_independent_of_selected_adapter(self):
+        self.assertNotIn("has_context opencode || return 1", self.bootstrap)
+        self.assertIn('splash_script="$REPO_DIR/.opencode/mentorkit_splash.py"', self.bootstrap)
+        self.assertIn('$splashScript = Join-Path $root.FullName ".opencode/mentorkit_splash.py"', self.powershell)
+        self.assertNotIn('($selected -contains "opencode")', self.powershell)
+
+    def test_small_displays_fall_back_instead_of_clipping_the_window(self):
+        self.assertIn("if screen_w < WIDTH + 40 or screen_h < HEIGHT + 80:", self.source)
+        self.assertIn('root.destroy()\n            return 2', self.source)
+
+    def test_uses_portable_tk_default_fonts(self):
+        self.assertIn('"TkDefaultFont"', self.source)
+        self.assertNotIn('"Segoe UI"', self.source)
+
 
 if __name__ == "__main__":
     unittest.main()
