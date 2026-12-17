@@ -8,8 +8,6 @@ from __future__ import annotations
 
 import argparse
 import math
-import os
-import platform
 import sys
 import time
 from pathlib import Path
@@ -159,11 +157,11 @@ def render(repo: str, branch: str, project: str, contexts: str, version: str,
                       fill="#172944", outline="")
         _rounded_rect(canvas, 55, 365, width - 55, 372, 4,
                       fill=BLUE, outline="")
-        canvas.create_rectangle(55, 365, width - 55, 372, fill=BLUE, outline="")
         canvas.create_text(55, 395, text=f"{repo}  ·  {branch}",
                            fill="#B8C7DD", anchor="w", font=("Segoe UI", 9))
         project_name = Path(project).name or project
-        canvas.create_text(width - 55, 395, text=f"{project_name}  ·  {contexts}",
+        context_label = contexts if len(contexts) <= 42 else contexts[:39] + "..."
+        canvas.create_text(width - 55, 395, text=f"{project_name}  ·  {context_label}",
                            fill="#8295B2", anchor="e", font=("Segoe UI", 8))
 
         # Allow dragging the frameless splash and closing with Escape.
