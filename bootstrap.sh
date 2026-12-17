@@ -267,7 +267,7 @@ if [[ "$INSTALL_SCOPE" == global ]]; then
         mkdir -p "$OPENCODE_HOME"
         if [[ ! -e "$OPENCODE_HOME/AGENTS.md" ]]; then cp "$REPO_DIR/AGENTS.md" "$OPENCODE_HOME/AGENTS.md"; fi
         for managed_dir in skills agents; do copy_global_tree "$REPO_DIR/.opencode/$managed_dir" "$OPENCODE_HOME/$managed_dir"; done
-        for managed_file in mentorkit.py capabilities_mcp.py prd_extract.py requirements.in requirements.lock install-mentorkit.sh install-mentorkit.ps1 mentorkit-verify.sh mentorkit-verify.ps1; do
+        for managed_file in mentorkit.py mentorkit_splash.py capabilities_mcp.py prd_extract.py requirements.in requirements.lock install-mentorkit.sh install-mentorkit.ps1 mentorkit-verify.sh mentorkit-verify.ps1; do
             [[ -f "$REPO_DIR/.opencode/$managed_file" ]] && cp -f "$REPO_DIR/.opencode/$managed_file" "$OPENCODE_HOME/$managed_file"
         done
     fi
@@ -503,4 +503,34 @@ show_success_splash() {
     if (( framed )); then _sp_rule "$bl" "$br"; else _sp_rule "" ""; fi
     echo ""
 }
-show_success_splash
+
+show_graphical_success_splash() {
+    local runtime_dir splash_dir python_exe splash_script contexts
+    [[ "${MENTORKIT_SPLASH_MODE:-graphical}" != "terminal" ]] || return 1
+    has_context opencode || return 1
+
+    if [[ "$INSTALL_SCOPE" == global ]]; then
+        runtime_dir="${MENTORKIT_RUNTIME_DIR:-$HOME/.mentorkit}"
+        splash_dir="$OPENCODE_HOME"
+    else
+        runtime_dir="${MENTORKIT_RUNTIME_DIR:-$PWD/.mentorkit}"
+        splash_dir="$PWD/.opencode"
+    fi
+    splash_script="$splash_dir/mentorkit_splash.py"
+    [[ -f "$splash_script" ]] || return 1
+
+    if [[ -x "$runtime_dir/venv/bin/python" ]]; then
+        python_exe="$runtime_dir/venv/bin/python"
+    elif [[ -x "$runtime_dir/venv/Scripts/python.exe" ]]; then
+        python_exe="$runtime_dir/venv/Scripts/python.exe"
+    else
+        return 1
+    fi
+    contexts="${SELECTED_CONTEXTS[*]}"
+    "$python_exe" "$splash_script" --repo "$REPO" --branch "$BRANCH" \
+        --project "$PWD" --contexts "$contexts" --version "v1.0.0"
+}
+
+if ! show_graphical_success_splash; then
+    show_success_splash
+fi
