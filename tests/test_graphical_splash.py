@@ -1,0 +1,52 @@
+import ast
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class GraphicalSplashTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = (ROOT / ".opencode/mentorkit_splash.py").read_text(encoding="utf-8")
+        cls.bootstrap = (ROOT / "bootstrap.sh").read_text(encoding="utf-8")
+        cls.powershell = (ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
+        cls.runtime = (ROOT / ".opencode/mentorkit.py").read_text(encoding="utf-8")
+
+    def test_module_is_valid_python_and_uses_only_standard_library(self):
+        ast.parse(self.source)
+        for dependency in ("PIL", "PySide", "PyQt", "customtkinter", "requests"):
+            self.assertNotIn(dependency, self.source)
+
+    def test_gui_matches_the_tech_innovator_reference(self):
+        for token in ("#070D1B", "#18A8F8", "#815BFF", "Mentor", "Kit",
+                      "Autorizar", "Explorar", "Planificar", "Implementar",
+                      "Verificar", "Entregar", "_draw_network", "mainloop"):
+            with self.subTest(token=token):
+                self.assertIn(token, self.source)
+
+    def test_gui_is_invoked_only_after_successful_install(self):
+        self.assertLess(self.bootstrap.index('echo -e "  \\033[0;32mAdaptadores instalados:'),
+                        self.bootstrap.index("show_graphical_success_splash()"))
+        self.assertLess(self.powershell.index('Write-Host ("Adaptadores instalados:'),
+                        self.powershell.index("$graphicalShown = $false"))
+
+    def test_headless_or_missing_tk_falls_back_to_terminal(self):
+        self.assertIn("except Exception:", self.source)
+        self.assertIn("return 2", self.source)
+        self.assertIn("if ! show_graphical_success_splash; then", self.bootstrap)
+        self.assertIn("import tkinter", self.bootstrap)
+        self.assertIn("for candidate in python3 python", self.bootstrap)
+        self.assertIn('foreach ($candidateName in @("python", "py"))', self.powershell)
+        self.assertIn('import tkinter', self.powershell)
+        self.assertIn("if (-not $graphicalShown) { Show-PremiumSuccessSplash }", self.powershell)
+
+    def test_global_runtime_installs_the_splash_module(self):
+        self.assertIn('".opencode/mentorkit_splash.py"', self.runtime)
+        self.assertIn("mentorkit_splash.py", self.bootstrap)
+        self.assertIn('"mentorkit_splash.py"', self.powershell)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -31,6 +31,7 @@ REQUIRED = [
     ".opencode/skills/llm-council/SKILL.md",
     ".opencode/agents/MentorKit5.0.md",
     ".opencode/mentorkit.py",
+    ".opencode/mentorkit_splash.py",
     ".opencode/capabilities_mcp.py",
     ".mentorkit/capabilities/runtime/capabilities/__init__.py",
     ".mentorkit/capabilities/runtime/capabilities/approval.py",

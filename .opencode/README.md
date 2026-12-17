@@ -6,7 +6,7 @@ La metodología ODD y la planificación son agnósticas del agente. Sus contrato
 
 ## Instalación y bienvenida
 
-El one-liner installer descarga los artefactos, prepara el runtime y verifica las dependencias. Al concluir correctamente muestra un splash de bienvenida con la marca **MentorKit**, el estado de instalación y los pasos iniciales. El splash solo debe aparecer tras una instalación exitosa; los errores deben conservar su diagnóstico y código de salida.
+El one-liner installer descarga los artefactos, prepara el runtime y verifica las dependencias. Al concluir correctamente muestra un splash de bienvenida con la marca **MentorKit**, el estado de instalación y los pasos iniciales. En entornos de escritorio con Tkinter disponible, el instalador abre una ventana gráfica independiente con la identidad Tech Innovator (azul noche, red neuronal animada y etapas ODD). La ventana se cierra automáticamente tras unos segundos. En servidores, sesiones sin display o instalaciones de Python sin Tkinter, se conserva el splash de terminal. El splash solo debe aparecer tras una instalación exitosa; los errores deben conservar su diagnóstico y código de salida.
 
 En OpenCode, abre el proyecto y selecciona el agente `MentorKit5.0` con `Tab`.
 
