@@ -505,28 +505,26 @@ show_success_splash() {
 }
 
 show_graphical_success_splash() {
-    local runtime_dir splash_dir python_exe="" splash_script contexts candidate
+    local runtime_dir python_exe="" splash_script contexts candidate
     local candidates=()
     [[ "${MENTORKIT_SPLASH_MODE:-graphical}" != "terminal" ]] || return 1
-    has_context opencode || return 1
 
-    if [[ "$INSTALL_SCOPE" == global ]]; then
-        runtime_dir="${MENTORKIT_RUNTIME_DIR:-$HOME/.mentorkit}"
-        splash_dir="$OPENCODE_HOME"
-    else
-        runtime_dir="${MENTORKIT_RUNTIME_DIR:-$PWD/.mentorkit}"
-        splash_dir="$PWD/.opencode"
-    fi
-    splash_script="$splash_dir/mentorkit_splash.py"
+    # This is an installer feature, not an OpenCode adapter feature. Use the
+    # temporary release payload so it works with every adapter selection.
+    splash_script="$REPO_DIR/.opencode/mentorkit_splash.py"
     [[ -f "$splash_script" ]] || return 1
 
-    # uv-managed standalone Python builds may omit Tcl/Tk. Prefer a system
-    # interpreter with Tkinter, then try MentorKit's isolated runtime.
+    # System Python is preferred because uv standalone builds may omit Tk.
     for candidate in python3 python; do
         if command -v "$candidate" >/dev/null 2>&1; then
             candidates+=("$(command -v "$candidate")")
         fi
     done
+    if [[ "$INSTALL_SCOPE" == global ]]; then
+        runtime_dir="${MENTORKIT_RUNTIME_DIR:-$HOME/.mentorkit}"
+    else
+        runtime_dir="${MENTORKIT_RUNTIME_DIR:-$PWD/.mentorkit}"
+    fi
     [[ ! -x "$runtime_dir/venv/bin/python" ]] || candidates+=("$runtime_dir/venv/bin/python")
     [[ ! -x "$runtime_dir/venv/Scripts/python.exe" ]] || candidates+=("$runtime_dir/venv/Scripts/python.exe")
 
