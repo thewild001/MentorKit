@@ -40,12 +40,27 @@ class GraphicalSplashTests(unittest.TestCase):
         self.assertIn("for candidate in python3 python", self.bootstrap)
         self.assertIn('foreach ($candidateName in @("python", "py"))', self.powershell)
         self.assertIn('import tkinter', self.powershell)
-        self.assertIn("if (-not $graphicalShown) { Show-PremiumSuccessSplash }", self.powershell)
+        self.assertRegex(self.powershell, r"if\s*\(\s*-not\s+\$graphicalShown\s*\)\s*\{\s*Show-PremiumSuccessSplash\s*\}")
 
     def test_global_runtime_installs_the_splash_module(self):
         self.assertIn('".opencode/mentorkit_splash.py"', self.runtime)
         self.assertIn("mentorkit_splash.py", self.bootstrap)
         self.assertIn('"mentorkit_splash.py"', self.powershell)
+
+    def test_graphical_welcome_is_independent_of_selected_adapter(self):
+        self.assertNotIn("has_context opencode || return 1", self.bootstrap)
+        self.assertIn('splash_script="$REPO_DIR/.opencode/mentorkit_splash.py"', self.bootstrap)
+        self.assertIn('$splashScript = Join-Path $root.FullName ".opencode/mentorkit_splash.py"', self.powershell)
+        launcher = self.powershell[self.powershell.index("$graphicalShown = $false"):]
+        self.assertNotIn('($selected -contains "opencode")', launcher)
+
+    def test_small_displays_fall_back_instead_of_clipping_the_window(self):
+        self.assertIn("if screen_w < WIDTH + 40 or screen_h < HEIGHT + 80:", self.source)
+        self.assertIn('root.destroy()\n            return 2', self.source)
+
+    def test_uses_portable_tk_default_fonts(self):
+        self.assertIn('"TkDefaultFont"', self.source)
+        self.assertNotIn('"Segoe UI"', self.source)
 
 
 if __name__ == "__main__":

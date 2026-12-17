@@ -337,10 +337,9 @@ try {
     Remove-Variable __MentorKitSplashAnsi,__MentorKitSplashColor,__MentorKitSplashReset,__MentorKitSplashFrameAnsi,__MentorKitSplashWidth,__MentorKitSplashFramed,__MentorKitSplashVertical,__MentorKitSplashHorizontal -Scope Script -ErrorAction SilentlyContinue
   }
   $graphicalShown = $false
-  if (($env:MENTORKIT_SPLASH_MODE -ne "terminal") -and ($selected -contains "opencode")) {
-    $runtimeRoot = if ($scope -eq "global") { Join-Path $HOME ".mentorkit" } else { Join-Path (Get-Location) ".mentorkit" }
-    $splashDir = if ($scope -eq "global") { $globalOpenCode } else { Join-Path (Get-Location) ".opencode" }
-    $splashScript = Join-Path $splashDir "mentorkit_splash.py"
+  if ($env:MENTORKIT_SPLASH_MODE -ne "terminal") {
+    # The welcome screen belongs to the installer, not to a specific adapter.
+    $splashScript = Join-Path $root.FullName ".opencode/mentorkit_splash.py"
     $pythonCandidates = @()
     foreach ($candidateName in @("python", "py")) {
       $candidateCommand = Get-Command $candidateName -ErrorAction SilentlyContinue
@@ -349,6 +348,7 @@ try {
         $pythonCandidates += ,@($candidateCommand.Source, $prefix)
       }
     }
+    $runtimeRoot = if ($scope -eq "global") { Join-Path $HOME ".mentorkit" } else { Join-Path (Get-Location) ".mentorkit" }
     $venvPython = Join-Path $runtimeRoot "venv/Scripts/python.exe"
     if (Test-Path $venvPython) { $pythonCandidates += ,@($venvPython, @()) }
 
@@ -367,7 +367,12 @@ try {
       }
     }
   }
-  if (-not $graphicalShown) { Show-PremiumSuccessSplash }
+  if (-not $graphicalShown) {
+    Show-PremiumSuccessSplash
+  }
+  # A missing Tk/display is an optional presentation fallback, never an
+  # installation failure. Do not leak the failed optional Python exit code.
+  $global:LASTEXITCODE = 0
 }
 finally {
   if (Test-Path $Tmp) { Remove-Item $Tmp -Recurse -Force -ErrorAction SilentlyContinue }
