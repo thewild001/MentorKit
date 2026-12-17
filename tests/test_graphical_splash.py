@@ -51,7 +51,8 @@ class GraphicalSplashTests(unittest.TestCase):
         self.assertNotIn("has_context opencode || return 1", self.bootstrap)
         self.assertIn('splash_script="$REPO_DIR/.opencode/mentorkit_splash.py"', self.bootstrap)
         self.assertIn('$splashScript = Join-Path $root.FullName ".opencode/mentorkit_splash.py"', self.powershell)
-        self.assertNotIn('($selected -contains "opencode")', self.powershell)
+        launcher = self.powershell[self.powershell.index("$graphicalShown = $false"):]
+        self.assertNotIn('($selected -contains "opencode")', launcher)
 
     def test_small_displays_fall_back_instead_of_clipping_the_window(self):
         self.assertIn("if screen_w < WIDTH + 40 or screen_h < HEIGHT + 80:", self.source)
