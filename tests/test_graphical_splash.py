@@ -36,6 +36,10 @@ class GraphicalSplashTests(unittest.TestCase):
         self.assertIn("except Exception:", self.source)
         self.assertIn("return 2", self.source)
         self.assertIn("if ! show_graphical_success_splash; then", self.bootstrap)
+        self.assertIn("import tkinter", self.bootstrap)
+        self.assertIn("for candidate in python3 python", self.bootstrap)
+        self.assertIn('foreach ($candidateName in @("python", "py"))', self.powershell)
+        self.assertIn('import tkinter', self.powershell)
         self.assertIn("if (-not $graphicalShown) { Show-PremiumSuccessSplash }", self.powershell)
 
     def test_global_runtime_installs_the_splash_module(self):
