@@ -162,7 +162,8 @@ def render(repo: str, branch: str, project: str, contexts: str, version: str,
         canvas.create_rectangle(55, 365, width - 55, 372, fill=BLUE, outline="")
         canvas.create_text(55, 395, text=f"{repo}  ·  {branch}",
                            fill="#B8C7DD", anchor="w", font=("Segoe UI", 9))
-        canvas.create_text(width - 55, 395, text=f"{project}  ·  {contexts}",
+        project_name = Path(project).name or project
+        canvas.create_text(width - 55, 395, text=f"{project_name}  ·  {contexts}",
                            fill="#8295B2", anchor="e", font=("Segoe UI", 8))
 
         # Allow dragging the frameless splash and closing with Escape.
