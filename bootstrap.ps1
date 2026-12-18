@@ -339,7 +339,6 @@ try {
   # Keep the complete terminal summary even when the graphical window
   # is available; the GUI complements the console output.
   Show-PremiumSuccessSplash
-  $graphicalShown = $false
   if ($env:MENTORKIT_SPLASH_MODE -ne "terminal") {
     # The welcome screen belongs to the installer, not to a specific adapter.
     $splashScript = Join-Path $root.FullName ".opencode/mentorkit_splash.py"
@@ -363,8 +362,7 @@ try {
           & $pythonExe @pythonPrefix -c "import tkinter" *> $null
           if ($LASTEXITCODE -eq 0) {
             & $pythonExe @pythonPrefix $splashScript --repo $Repo --branch $Branch --project (Get-Location).Path --contexts ($selected -join ", ") --version "v1.0.0"
-            $graphicalShown = ($LASTEXITCODE -eq 0)
-            if ($graphicalShown) { break }
+            if ($LASTEXITCODE -eq 0) { break }
           }
         } catch { continue }
       }
