@@ -54,6 +54,7 @@ class InstallerPayloadTests(unittest.TestCase):
         self.assertIn("Copy-OpenCodePayload", source)
         self.assertIn("Copy-OpenCodeSkills", source)
         self.assertIn("test-pressure-[^/]*\\.md", source)
+        self.assertNotIn('"requirements.in"', source[source.index('foreach ($managedFile'):source.index("if ($selected -contains \"codex\")")])
         self.assertNotIn('Copy-Item (Join-Path $root.FullName ".opencode") "." -Recurse', source)
         self.assertNotIn('Copy-Item $make "." -Force', source)
         self.assertNotIn('Copy-TreeManaged (Join-Path $root.FullName ".mentorkit") $homeKit', source)
