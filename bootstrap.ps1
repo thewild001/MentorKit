@@ -159,9 +159,8 @@ try {
         Copy-Item -LiteralPath $sourceFile -Destination (Join-Path $Destination $relative) -Force
       }
     }
-    foreach ($relative in @("skills","agents")) {
-      Copy-TreeManaged (Join-Path $Source $relative) (Join-Path $Destination $relative)
-    }
+    Copy-OpenCodeSkills (Join-Path $Source "skills") (Join-Path $Destination "skills")
+    Copy-TreeManaged (Join-Path $Source "agents") (Join-Path $Destination "agents")
   }
   function Copy-VSCodeFileIfUnchanged([string]$Source,[string]$Destination) {
     if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) { return }
