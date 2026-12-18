@@ -11,6 +11,7 @@ class InstallerPayloadTests(unittest.TestCase):
 
         self.assertIn("copy_mentorkit_payload", source)
         self.assertIn("copy_opencode_payload", source)
+        self.assertIn("copy_opencode_skills", source)
         self.assertNotIn('cp -R "$REPO_DIR/.mentorkit/." .mentorkit/', source)
         self.assertNotIn('cp -R "$REPO_DIR/.opencode" "./"', source)
         self.assertNotIn('cp "$REPO_DIR/Makefile" "./"', source)
@@ -36,6 +37,9 @@ class InstallerPayloadTests(unittest.TestCase):
             "requirements.in",
             "mentorkit-archive-spec.sh",
             "mentorkit-init-constitution.sh",
+            "test-pressure-*.md",
+            "CREATION-LOG.md",
+            "find-polluter.sh",
         ):
             self.assertNotIn(excluded, payload)
         self.assertNotIn("Makefile", source[source.index("copy_opencode_payload() {"):source.index("if [[ \"$INSTALL_SCOPE\" == global ]]")])
@@ -45,6 +49,8 @@ class InstallerPayloadTests(unittest.TestCase):
 
         self.assertIn("Copy-MentorKitPayload", source)
         self.assertIn("Copy-OpenCodePayload", source)
+        self.assertIn("Copy-OpenCodeSkills", source)
+        self.assertIn("test-pressure-[^/]*\\.md", source)
         self.assertNotIn('Copy-Item (Join-Path $root.FullName ".opencode") "." -Recurse', source)
         self.assertNotIn('Copy-Item $make "." -Force', source)
         self.assertNotIn('Copy-TreeManaged (Join-Path $root.FullName ".mentorkit") $homeKit', source)
