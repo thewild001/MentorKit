@@ -308,7 +308,11 @@ copy_opencode_payload() {
         cp "$source/$rel" "$destination/$rel" || fail "No se pudo instalar $source/$rel."
     done
     for rel in "${directories[@]}"; do
-        copy_global_tree "$source/$rel" "$destination/$rel"
+        if [[ "$rel" == skills ]]; then
+            copy_opencode_skills "$source/$rel" "$destination/$rel"
+        else
+            copy_global_tree "$source/$rel" "$destination/$rel"
+        fi
     done
 }
 copy_vscode_file() {
