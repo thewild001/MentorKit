@@ -30,7 +30,7 @@ class GraphicalSplashTests(unittest.TestCase):
         self.assertLess(self.bootstrap.index('echo -e "  \\033[0;32mAdaptadores instalados:'),
                         self.bootstrap.index("show_graphical_success_splash()"))
         self.assertLess(self.powershell.index('Write-Host ("Adaptadores instalados:'),
-                        self.powershell.index("$graphicalShown = $false"))
+                        self.powershell.index('$splashScript = Join-Path $root.FullName ".opencode/mentorkit_splash.py"'))
 
     def test_headless_or_missing_tk_falls_back_to_terminal(self):
         self.assertIn("except Exception:", self.source)
