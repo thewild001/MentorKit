@@ -1,0 +1,63 @@
+"""Ensure first-time installs deploy only the curated MentorKit runtime payload."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class InstallerPayloadTests(unittest.TestCase):
+    def test_bash_installer_uses_curated_payload_instead_of_copying_repo_trees(self):
+        source = (ROOT / "bootstrap.sh").read_text(encoding="utf-8")
+
+        self.assertIn("copy_mentorkit_payload", source)
+        self.assertIn("copy_opencode_payload", source)
+        self.assertNotIn('cp -R "$REPO_DIR/.mentorkit/." .mentorkit/', source)
+        self.assertNotIn('cp -R "$REPO_DIR/.opencode" "./"', source)
+        self.assertNotIn('cp "$REPO_DIR/Makefile" "./"', source)
+
+    def test_bash_payload_keeps_runtime_and_excludes_maintainer_assets(self):
+        source = (ROOT / "bootstrap.sh").read_text(encoding="utf-8")
+        payload = source[source.index("copy_mentorkit_payload() {"):source.index("if [[ \"$INSTALL_SCOPE\" == global ]]")]
+
+        for required in (
+            "odd/CONTRACT.md",
+            "odd/tasks/README.md",
+            "odd/planning/templates/implementation-plan.md",
+            "capabilities/runtime/capabilities",
+            "skills",
+            "mentorkit.py",
+            "requirements.lock",
+        ):
+            self.assertIn(required, source)
+
+        for excluded in (
+            "SECURITY_GATE_MANUAL_TEST.md",
+            "odd/tasks/premium-success-splash.md",
+            "requirements.in",
+            "mentorkit-archive-spec.sh",
+            "mentorkit-init-constitution.sh",
+        ):
+            self.assertNotIn(excluded, payload)
+        self.assertNotIn("Makefile", source[source.index("copy_opencode_payload() {"):source.index("if [[ \"$INSTALL_SCOPE\" == global ]]")])
+
+    def test_powershell_installer_uses_the_same_curated_payload_policy(self):
+        source = (ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
+
+        self.assertIn("Copy-MentorKitPayload", source)
+        self.assertIn("Copy-OpenCodePayload", source)
+        self.assertNotIn('Copy-Item (Join-Path $root.FullName ".opencode") "." -Recurse', source)
+        self.assertNotIn('Copy-Item $make "." -Force', source)
+        self.assertNotIn('Copy-TreeManaged (Join-Path $root.FullName ".mentorkit") $homeKit', source)
+
+    def test_project_install_does_not_deploy_development_history(self):
+        bash = (ROOT / "bootstrap.sh").read_text(encoding="utf-8")
+        powershell = (ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
+
+        self.assertIn("odd/tasks/README.md", bash)
+        self.assertIn('"odd/tasks/README.md"', powershell)
+        self.assertNotIn("odd/tasks/*.md", bash)
+        self.assertNotIn("Get-ChildItem.*odd/tasks", powershell)
+
+
+if __name__ == "__main__":
+    unittest.main()
