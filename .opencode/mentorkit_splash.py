@@ -235,7 +235,8 @@ def main(argv=None) -> int:
     parser.add_argument("--project", default=str(Path.cwd()))
     parser.add_argument("--contexts", default="OpenCode")
     parser.add_argument("--version", default="v1.0.0")
-    parser.add_argument("--duration-ms", type=int, default=6500,\n                        help="Tiempo visible entre el fade-in y el fade-out")
+    parser.add_argument("--duration-ms", type=int, default=6500,
+                        help="Tiempo visible entre el fade-in y el fade-out")
     args = parser.parse_args(argv)
     return render(args.repo, args.branch, args.project, args.contexts,
                   args.version, max(1500, min(args.duration_ms, 30000)))
