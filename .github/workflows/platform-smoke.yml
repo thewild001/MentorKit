@@ -277,7 +277,7 @@ jobs:
           if (-not (Test-Path ".mentorkit/install.json")) { throw "Install manifest missing." }
           $manifest = Get-Content ".mentorkit/install.json" -Raw | ConvertFrom-Json
           if (($manifest.contexts -join ",") -ne "claude,codex,pi") { throw "Unexpected selected contexts in manifest." }
-          foreach ($path in @("CLAUDE.md",".claude/skills/mentorkit/SKILL.md",".agents/skills/mentorkit/SKILL.md",".pi/README.md",".mentorkit/odd/CONTRACT.md")) {
+          foreach ($path in @("CLAUDE.md",".claude/skills/mentorkit/SKILL.md",".agents/skills/mentorkit/SKILL.md",".pi/README.md",".mentorkit/odd/CONTRACT.md",".mentorkit/capabilities/runtime/requirements-ui.txt")) {
             if (-not (Test-Path $path)) { throw "Missing selected artifact: $path" }
           }
           foreach ($skill in @("cognitive-doc-design","work-unit-commits","chained-pr","skill-creator","skill-improver","skill-registry")) {
@@ -290,7 +290,6 @@ jobs:
           foreach ($path in @(
             ".opencode",".cursor",".github/copilot-instructions.md","Makefile",
             ".mentorkit/odd/tasks/premium-success-splash.md",
-            ".mentorkit/capabilities/runtime/requirements-ui.txt",
             ".mentorkit/capabilities/runtime/SECURITY_GATE_MANUAL_TEST.md"
           )) {
             if (Test-Path $path) { throw "Unselected artifact was installed: $path" }
