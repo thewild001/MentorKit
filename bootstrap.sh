@@ -177,7 +177,11 @@ select_contexts() {
             for ((i=0; i<6; i++)); do
                 marker=' '; (( i == cursor )) && marker="$MENU_POINTER"
                 checked=' '; (( SELECTED_FLAGS[i] )) && checked="$MENU_CHECK"
-                printf '  %s [%s] %-2s %-18s \033[90m%s\033[0m\n' "$marker" "$checked" "${CONTEXT_ICONS[i]}" "${CONTEXT_LABELS[i]}" "${CONTEXT_DETAILS[i]}"
+                if (( i == cursor )); then
+                    printf '  \033[1;36m%s [%s] %-2s %-18s\033[0m \033[90m%s\033[0m\n' "$marker" "$checked" "${CONTEXT_ICONS[i]}" "${CONTEXT_LABELS[i]}" "${CONTEXT_DETAILS[i]}"
+                else
+                    printf '  %s [%s] %-2s %-18s \033[90m%s\033[0m\n' "$marker" "$checked" "${CONTEXT_ICONS[i]}" "${CONTEXT_LABELS[i]}" "${CONTEXT_DETAILS[i]}"
+                fi
             done
             IFS= read -rsn1 key || key=""
             if [[ "$key" == $'\x1b' ]]; then IFS= read -rsn2 -t 0.1 rest || rest=""; key+="$rest"; fi
