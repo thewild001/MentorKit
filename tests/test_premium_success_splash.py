@@ -10,7 +10,7 @@ class PremiumSuccessSplashTests(unittest.TestCase):
         cls.powershell_source = (root / "bootstrap.ps1").read_text(encoding="utf-8")
 
     def test_uses_tech_navy_blue_and_violet_palette(self):
-        self.assertIn("_SP_FRAME=\\"$(_sp_fg '30;64;96' 238 24)\\"", self.source)
+        self.assertIn('_SP_FRAME="$(_sp_fg \'30;64;96\' 238 24)"', self.source)
         self.assertIn('accent="$(_sp_fg \'56;189;248\' 39 36)"', self.source)
         self.assertIn('purple="$(_sp_fg \'139;92;246\' 135 35)"', self.source)
         self.assertIn('ok="$(_sp_fg \'134;239;172\' 120 32)"', self.source)
@@ -73,17 +73,17 @@ class PremiumSuccessSplashTests(unittest.TestCase):
     def test_graphical_splash_is_optional_and_console_summary_is_preserved(self):
         self.assertIn("if ! show_graphical_success_splash; then", self.source)
         self.assertIn('[[ "${MENTORKIT_SPLASH_MODE:-graphical}" != "terminal" ]] || return 1', self.source)
-        self.assertIn("show_success_splash\\nif ! show_graphical_success_splash", self.source)
-        self.assertIn("Show-PremiumSuccessSplash\\n  if ($env:MENTORKIT_SPLASH_MODE", self.powershell_source)
+        self.assertIn("show_success_splash\nif ! show_graphical_success_splash", self.source)
+        self.assertIn("Show-PremiumSuccessSplash\n  if ($env:MENTORKIT_SPLASH_MODE", self.powershell_source)
         self.assertIn('".opencode/mentorkit_splash.py"', (Path(__file__).resolve().parents[1] / ".opencode/mentorkit.py").read_text(encoding="utf-8"))
 
     def test_console_summary_is_rendered_before_graphical_window(self):
         self.assertLess(
-            self.source.index("show_success_splash\\nif ! show_graphical_success_splash"),
-            self.source.index("show_graphical_success_splash() {"),
+            self.source.index("show_success_splash\nif ! show_graphical_success_splash"),
+            self.source.index("if ! show_graphical_success_splash; then"),
         )
         self.assertLess(
-            self.powershell_source.index("Show-PremiumSuccessSplash\\n  if ($env:MENTORKIT_SPLASH_MODE"),
+            self.powershell_source.index("Show-PremiumSuccessSplash\n  if ($env:MENTORKIT_SPLASH_MODE"),
             self.powershell_source.index("$splashScript = Join-Path"),
         )
 
