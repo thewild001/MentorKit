@@ -53,7 +53,6 @@ REQUIRED = [
     ".opencode/prd_extract.py",
     ".opencode/mentorkit-odd-task.sh",
     ".opencode/mentorkit-verify.sh",
-    ".opencode/requirements.in",
     ".opencode/requirements.lock",
     ".mentorkit/odd/CONTRACT.md",
     ".mentorkit/odd/planning/CONTRACT.md",
