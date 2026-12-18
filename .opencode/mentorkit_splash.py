@@ -20,6 +20,9 @@ VIOLET = "#815BFF"
 TEXT = "#F4F7FF"
 MUTED = "#9EACC4"
 GREEN = "#59E39A"
+FADE_IN_MS = 700
+FADE_OUT_MS = 5000
+ANIMATION_INTERVAL_MS = 40
 
 
 def _gradient(canvas, width: int, height: int) -> None:
@@ -176,18 +179,45 @@ def render(repo: str, branch: str, project: str, contexts: str, version: str,
         canvas.bind("<B1-Motion>", move_drag)
         root.bind("<Escape>", lambda _event: root.destroy())
 
+        # Tk window alpha is supported by the common Windows, macOS and
+        # compositing Linux window managers. If a WM rejects it, keep the
+        # splash usable and skip opacity transitions rather than failing.
+        alpha_state = {"supported": True}
+        try:
+            root.attributes("-alpha", 0.0)
+        except Exception:
+            alpha_state["supported"] = False
+
         started = time.monotonic()
+
         def animate():
             if not root.winfo_exists():
                 return
+
+            elapsed_ms = (time.monotonic() - started) * 1000
             canvas.delete("pulse")
-            _draw_network(canvas, (time.monotonic() - started) * 2.1)
-            if time.monotonic() - started >= duration_ms / 1000:
+            _draw_network(canvas, elapsed_ms / 1000 * 2.1)
+
+            if elapsed_ms < FADE_IN_MS:
+                opacity = elapsed_ms / FADE_IN_MS
+            elif elapsed_ms < FADE_IN_MS + duration_ms:
+                opacity = 1.0
+            else:
+                fade_out_elapsed = elapsed_ms - FADE_IN_MS - duration_ms
+                opacity = max(0.0, 1.0 - fade_out_elapsed / FADE_OUT_MS)
+
+            if alpha_state["supported"]:
+                try:
+                    root.attributes("-alpha", opacity)
+                except Exception:
+                    alpha_state["supported"] = False
+
+            if elapsed_ms >= FADE_IN_MS + duration_ms + FADE_OUT_MS:
                 root.destroy()
                 return
-            root.after(90, animate)
+            root.after(ANIMATION_INTERVAL_MS, animate)
 
-        root.after(90, animate)
+        root.after(ANIMATION_INTERVAL_MS, animate)
         root.mainloop()
         return 0
     except Exception:
@@ -205,7 +235,8 @@ def main(argv=None) -> int:
     parser.add_argument("--project", default=str(Path.cwd()))
     parser.add_argument("--contexts", default="OpenCode")
     parser.add_argument("--version", default="v1.0.0")
-    parser.add_argument("--duration-ms", type=int, default=6500)
+    parser.add_argument("--duration-ms", type=int, default=6500,
+                        help="Tiempo visible entre el fade-in y el fade-out")
     args = parser.parse_args(argv)
     return render(args.repo, args.branch, args.project, args.contexts,
                   args.version, max(1500, min(args.duration_ms, 30000)))
