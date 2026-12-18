@@ -77,6 +77,12 @@ class PremiumSuccessSplashTests(unittest.TestCase):
         self.assertRegex(self.powershell_source, r"if\s*\(\s*-not\s+\$graphicalShown\s*\)\s*\{\s*Show-PremiumSuccessSplash\s*\}")
         self.assertIn('".opencode/mentorkit_splash.py"', (Path(__file__).resolve().parents[1] / ".opencode/mentorkit.py").read_text(encoding="utf-8"))
 
+    def test_console_summary_is_preserved_when_graphical_splash_is_enabled(self):
+        self.assertLess(self.source.index("show_success_splash\\nif ! show_graphical_success_splash"),
+                        self.source.index("show_graphical_success_splash() {"))
+        self.assertLess(self.powershell_source.index("Show-PremiumSuccessSplash\\n  if ($env:MENTORKIT_SPLASH_MODE"),
+                        self.powershell_source.index("$splashScript = Join-Path"))
+
     def test_splash_remains_dependency_free(self):
         self.assertNotIn("rich", self.source.lower())
         self.assertNotIn("npm install", self.source.lower())
