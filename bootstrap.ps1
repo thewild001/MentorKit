@@ -117,7 +117,8 @@ try {
       "odd/tasks/README.md","odd/templates/task.md",
       "capabilities/catalog/README.md",
       "capabilities/runtime/CONTRACT.md","capabilities/runtime/README.md",
-      "capabilities/runtime/AUTHORIZATION-THREAT-MODEL.md"
+      "capabilities/runtime/AUTHORIZATION-THREAT-MODEL.md",
+      "capabilities/runtime/requirements-ui.txt"
     )
     $directories = @("skills","capabilities/runtime/capabilities")
     New-Item -ItemType Directory -Path $Destination -Force | Out-Null
