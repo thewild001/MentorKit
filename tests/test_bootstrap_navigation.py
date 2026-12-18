@@ -18,9 +18,9 @@ class BootstrapNavigationTests(unittest.TestCase):
         source = bootstrap.read_text(encoding='utf-8')
 
         self.assertIn('if (( i == cursor )); then', source)
-        self.assertIn(r"\\033[1;36m%s [%s] %-2s %-18s\\033[0m", source)
-        self.assertIn(r"\\033[1;36m%s Global - todos tus proyectos (recomendado)\\033[0m", source)
-        self.assertIn(r"\\033[1;36m%s Solo este proyecto\\033[0m", source)
+        self.assertIn(r"\033[1;36m%s [%s] %-2s %-18s\033[0m", source)
+        self.assertIn(r"\033[1;36m%s Global - todos tus proyectos (recomendado)\033[0m", source)
+        self.assertIn(r"\033[1;36m%s Solo este proyecto\033[0m", source)
 
 
 if __name__ == '__main__':
