@@ -182,11 +182,11 @@ def render(repo: str, branch: str, project: str, contexts: str, version: str,
         # Tk window alpha is supported by the common Windows, macOS and
         # compositing Linux window managers. If a WM rejects it, keep the
         # splash usable and skip opacity transitions rather than failing.
-        supports_alpha = True
+        alpha_state = {"supported": True}
         try:
             root.attributes("-alpha", 0.0)
         except Exception:
-            supports_alpha = False
+            alpha_state["supported"] = False
 
         started = time.monotonic()
 
@@ -206,11 +206,11 @@ def render(repo: str, branch: str, project: str, contexts: str, version: str,
                 fade_out_elapsed = elapsed_ms - FADE_IN_MS - duration_ms
                 opacity = max(0.0, 1.0 - fade_out_elapsed / FADE_OUT_MS)
 
-            if supports_alpha:
+            if alpha_state["supported"]:
                 try:
                     root.attributes("-alpha", opacity)
                 except Exception:
-                    supports_alpha = False
+                    alpha_state["supported"] = False
 
             if elapsed_ms >= FADE_IN_MS + duration_ms + FADE_OUT_MS:
                 root.destroy()
