@@ -1,6 +1,9 @@
 """Ensure first-time installs deploy only the curated MentorKit runtime payload."""
+import importlib.util
 from pathlib import Path
+import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -65,6 +68,22 @@ class InstallerPayloadTests(unittest.TestCase):
 
         self.assertIn(".opencode/requirements.lock", required)
         self.assertNotIn(".opencode/requirements.in", required)
+
+    def test_ensure_files_never_downloads_maintainer_requirements_input(self):
+        helper_path = ROOT / ".opencode" / "mentorkit.py"
+        spec = importlib.util.spec_from_file_location("mentorkit_payload_guard_test", helper_path)
+        helper = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = helper
+        spec.loader.exec_module(helper)
+
+        with (
+            patch.object(helper, "REQUIRED", [".opencode/requirements.in"]),
+            patch.object(helper, "payload_path", return_value=Path("/nonexistent/requirements.in")),
+            patch.object(helper, "download") as download,
+        ):
+            helper.ensure_files()
+
+        download.assert_not_called()
 
     def test_project_install_does_not_deploy_development_history(self):
         bash = (ROOT / "bootstrap.sh").read_text(encoding="utf-8")
