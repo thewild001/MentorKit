@@ -228,6 +228,94 @@ copy_global_tree() {
     mkdir -p "$destination"
     cp -R "$source/." "$destination/" || fail "No se pudo instalar $source."
 }
+
+# Install only the product payload. Development history, test fixtures and
+# maintainer utilities are deliberately excluded from end-user installations.
+copy_mentorkit_payload() {
+    local source="$1" destination="$2" rel
+    local -a files=(
+        README.md
+        constitution.template.md
+        odd/CONTRACT.md
+        odd/README.md
+        odd/PERSISTENCE.md
+        odd/knowledge/CONTRACT.md
+        odd/knowledge/README.md
+        odd/planning/CONTRACT.md
+        odd/planning/README.md
+        odd/planning/templates/implementation-plan.md
+        odd/tasks/README.md
+        odd/templates/task.md
+        capabilities/catalog/README.md
+        capabilities/runtime/CONTRACT.md
+        capabilities/runtime/README.md
+        capabilities/runtime/AUTHORIZATION-THREAT-MODEL.md
+        capabilities/runtime/requirements-ui.txt
+    )
+    local -a directories=(
+        skills
+        capabilities/runtime/capabilities
+    )
+    mkdir -p "$destination"
+    for rel in "${files[@]}"; do
+        [[ -f "$source/$rel" ]] || continue
+        mkdir -p "$destination/$(dirname "$rel")"
+        cp "$source/$rel" "$destination/$rel" || fail "No se pudo instalar $source/$rel."
+    done
+    for rel in "${directories[@]}"; do
+        copy_global_tree "$source/$rel" "$destination/$rel"
+    done
+}
+
+copy_opencode_skills() {
+    local source="$1" destination="$2" file relative
+    [[ -d "$source" ]] || return 0
+    while IFS= read -r -d '' file; do
+        relative="${file#"$source"/}"
+        case "$relative" in
+            */CREATION-LOG.md|*/test-academic.md|*/test-pressure-*.md|*/find-polluter.sh)
+                continue
+                ;;
+        esac
+        mkdir -p "$destination/$(dirname "$relative")"
+        cp "$file" "$destination/$relative" || fail "No se pudo instalar skill $relative."
+    done < <(find "$source" -type f -print0)
+}
+
+copy_opencode_payload() {
+    local source="$1" destination="$2" rel
+    local -a files=(
+        README.md
+        mentorkit.py
+        mentorkit_splash.py
+        capabilities_mcp.py
+        prd_extract.py
+        requirements.lock
+        install-mentorkit.sh
+        install-mentorkit.ps1
+        install-mentorkit.cmd
+        mentorkit-verify.sh
+        mentorkit-verify.ps1
+        mentorkit-verify.cmd
+        mentorkit-odd-task.sh
+        mentorkit-odd-task.ps1
+        mentorkit-odd-task.cmd
+        mentorkit-python.sh
+    )
+    local -a directories=(skills agents)
+    mkdir -p "$destination"
+    for rel in "${files[@]}"; do
+        [[ -f "$source/$rel" ]] || continue
+        cp "$source/$rel" "$destination/$rel" || fail "No se pudo instalar $source/$rel."
+    done
+    for rel in "${directories[@]}"; do
+        if [[ "$rel" == skills ]]; then
+            copy_opencode_skills "$source/$rel" "$destination/$rel"
+        else
+            copy_global_tree "$source/$rel" "$destination/$rel"
+        fi
+    done
+}
 copy_vscode_file() {
     local source="$1" destination="$2"
     [[ -f "$source" ]] || return 0
@@ -256,7 +344,7 @@ if [[ "$INSTALL_SCOPE" == global ]]; then
     OPENCODE_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
     CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
     mkdir -p "$HOME/.mentorkit"
-    copy_global_tree "$REPO_DIR/.mentorkit" "$HOME/.mentorkit"
+    copy_mentorkit_payload "$REPO_DIR/.mentorkit" "$HOME/.mentorkit"
     if has_context claude; then
         copy_global_tree "$REPO_DIR/.claude/skills" "$CLAUDE_HOME/skills"
         # Existing user instructions are valid state, not an installation error.
@@ -270,8 +358,9 @@ if [[ "$INSTALL_SCOPE" == global ]]; then
     if has_context opencode; then
         mkdir -p "$OPENCODE_HOME"
         if [[ ! -e "$OPENCODE_HOME/AGENTS.md" ]]; then cp "$REPO_DIR/AGENTS.md" "$OPENCODE_HOME/AGENTS.md"; fi
-        for managed_dir in skills agents; do copy_global_tree "$REPO_DIR/.opencode/$managed_dir" "$OPENCODE_HOME/$managed_dir"; done
-        for managed_file in mentorkit.py mentorkit_splash.py capabilities_mcp.py prd_extract.py requirements.in requirements.lock install-mentorkit.sh install-mentorkit.ps1 mentorkit-verify.sh mentorkit-verify.ps1; do
+        copy_opencode_skills "$REPO_DIR/.opencode/skills" "$OPENCODE_HOME/skills"
+        copy_global_tree "$REPO_DIR/.opencode/agents" "$OPENCODE_HOME/agents"
+        for managed_file in mentorkit.py mentorkit_splash.py capabilities_mcp.py prd_extract.py requirements.lock install-mentorkit.sh install-mentorkit.ps1 mentorkit-verify.sh mentorkit-verify.ps1; do
             [[ -f "$REPO_DIR/.opencode/$managed_file" ]] && cp -f "$REPO_DIR/.opencode/$managed_file" "$OPENCODE_HOME/$managed_file"
         done
     fi
@@ -291,11 +380,10 @@ if [[ "$INSTALL_SCOPE" == global ]]; then
     for i in "${!SELECTED_CONTEXTS[@]}"; do [[ "$i" -gt 0 ]] && printf ',' >> "$HOME/.mentorkit/install.json"; printf '"%s"' "${SELECTED_CONTEXTS[$i]}" >> "$HOME/.mentorkit/install.json"; done
     printf '],"branch":"%s"}\n' "$BRANCH" >> "$HOME/.mentorkit/install.json"
 else
-    if [[ -d "$REPO_DIR/.mentorkit" ]]; then mkdir -p .mentorkit; cp -R "$REPO_DIR/.mentorkit/." .mentorkit/ || fail "No se pudieron copiar .mentorkit/."; fi
+    if [[ -d "$REPO_DIR/.mentorkit" ]]; then copy_mentorkit_payload "$REPO_DIR/.mentorkit" ".mentorkit"; fi
     [[ -f "$REPO_DIR/AGENTS.md" ]] && cp "$REPO_DIR/AGENTS.md" "./"
-    if has_context opencode && [[ -f "$REPO_DIR/Makefile" ]]; then cp "$REPO_DIR/Makefile" "./"; fi
     if has_context claude; then [[ -f "$REPO_DIR/CLAUDE.md" ]] && cp "$REPO_DIR/CLAUDE.md" "./"; [[ -d "$REPO_DIR/.claude" ]] && cp -R "$REPO_DIR/.claude" "./"; fi
-    if has_context opencode; then cp -R "$REPO_DIR/.opencode" "./" || fail "No se pudo copiar .opencode/."; fi
+    if has_context opencode; then copy_opencode_payload "$REPO_DIR/.opencode" ".opencode"; fi
     if has_context cursor; then [[ -d "$REPO_DIR/.cursor" ]] && cp -R "$REPO_DIR/.cursor" "./"; fi
     if has_context codex || has_context pi; then [[ -d "$REPO_DIR/.agents" ]] && cp -R "$REPO_DIR/.agents" "./"; fi
     if has_context pi; then [[ -d "$REPO_DIR/.pi" ]] && cp -R "$REPO_DIR/.pi" "./"; fi

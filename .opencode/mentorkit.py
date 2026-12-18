@@ -53,7 +53,6 @@ REQUIRED = [
     ".opencode/prd_extract.py",
     ".opencode/mentorkit-odd-task.sh",
     ".opencode/mentorkit-verify.sh",
-    ".opencode/requirements.in",
     ".opencode/requirements.lock",
     ".mentorkit/odd/CONTRACT.md",
     ".mentorkit/odd/planning/CONTRACT.md",
@@ -113,6 +112,11 @@ def download(path):
 
 def ensure_files():
     for rel in REQUIRED:
+        # requirements.in is a maintainer input used to regenerate the lockfile,
+        # never a runtime dependency. Defend the install boundary even if an
+        # outdated manifest accidentally lists it.
+        if rel == ".opencode/requirements.in":
+            continue
         if not payload_path(rel).is_file():
             download(rel)
 

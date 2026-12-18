@@ -98,6 +98,19 @@ Valores admitidos: `claude`, `opencode`, `codex`, `cursor`, `pi`, `vscode` o `al
 | **4** | Si OpenCode está seleccionado, prepara Python 3.12, sus dependencias y los servidores MCP compatibles. |
 | **5** | Muestra los contextos instalados y el alcance aplicado. |
 
+#### Instalación limpia: runtime, no repositorio de desarrollo
+
+La instalación utiliza una lista explícita de artefactos permitidos, compartida por Bash y PowerShell. Copia los contratos ODD, las plantillas, las skills, los agentes y el código requerido para ejecutar los componentes seleccionados. No despliega el entorno de desarrollo de MentorKit.
+
+Quedan fuera del destino de instalación, entre otros:
+
+- Tests, workflows de CI, `Makefile`, `.gitignore` y utilidades de mantenimiento.
+- Tareas ODD históricas usadas para desarrollar MentorKit y el manual interno de pruebas de Security Gate.
+- Scripts legacy de OpenSpec y fixtures de creación/validación de skills.
+- `requirements.in`, que sirve para mantener dependencias durante el desarrollo; el runtime usa `requirements.lock`.
+
+El directorio temporal utilizado para descargar y extraer el repositorio se elimina al terminar el bootstrap. En una instalación nueva, `.mentorkit/odd/tasks/` conserva únicamente su README inicial; las tareas del proyecto se crean a medida que ODD las necesita.
+
 **Nota sobre MCP:** la configuración de codebase-memory para Pi y VS Code todavía no está implementada. El MCP de capacidades se integra únicamente con OpenCode y solo expone discovery, selección y resolución de solo lectura; no autoriza ni ejecuta capacidades. Si OpenCode no está seleccionado, el instalador no configura este servidor.
 
 Para verificar una instalación local:
