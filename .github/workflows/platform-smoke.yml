@@ -223,6 +223,7 @@ jobs:
           test -f AGENTS.md
           test -f .mentorkit/install.json
           test -f .mentorkit/odd/tasks/README.md
+          test -f .mentorkit/capabilities/runtime/requirements-ui.txt
           test ! -e .mentorkit/odd/tasks/premium-success-splash.md
           test ! -e .mentorkit/capabilities/runtime/SECURITY_GATE_MANUAL_TEST.md
           python3 -c 'import json; assert json.load(open(".mentorkit/install.json"))["contexts"] == ["${{ matrix.context }}"]'
@@ -285,9 +286,11 @@ jobs:
               if (-not (Test-Path $path)) { throw "Missing specialized skill: $path" }
             }
           }
+          if (-not (Test-Path ".mentorkit/capabilities/runtime/requirements-ui.txt")) { throw "Missing optional Security Gate UI requirements." }
           foreach ($path in @(
             ".opencode",".cursor",".github/copilot-instructions.md","Makefile",
             ".mentorkit/odd/tasks/premium-success-splash.md",
+            ".mentorkit/capabilities/runtime/requirements-ui.txt",
             ".mentorkit/capabilities/runtime/SECURITY_GATE_MANUAL_TEST.md"
           )) {
             if (Test-Path $path) { throw "Unselected artifact was installed: $path" }
@@ -411,6 +414,7 @@ jobs:
               assert (opencode / name).is_file(), name
           for name in ("requirements.in", "mentorkit-archive-spec.sh", "skills/superpowers/systematic-debugging/CREATION-LOG.md", "skills/superpowers/systematic-debugging/test-pressure-1.md"):
               assert not (opencode / name).exists(), name
+          assert (home / ".mentorkit/capabilities/runtime/requirements-ui.txt").is_file()
           for name in (".mentorkit/odd/tasks/premium-success-splash.md", ".mentorkit/capabilities/runtime/SECURITY_GATE_MANUAL_TEST.md"):
               assert not (home / name).exists(), name
           for path in (
