@@ -105,6 +105,53 @@ try {
       else { Copy-Item -LiteralPath $_.FullName -Destination $target -Force }
     }
   }
+
+  # Explicit product allowlists: do not deploy repository maintenance material.
+  function Copy-MentorKitPayload([string]$Source,[string]$Destination) {
+    $files = @(
+      "README.md","constitution.template.md",
+      "odd/CONTRACT.md","odd/README.md","odd/PERSISTENCE.md",
+      "odd/knowledge/CONTRACT.md","odd/knowledge/README.md",
+      "odd/planning/CONTRACT.md","odd/planning/README.md",
+      "odd/planning/templates/implementation-plan.md",
+      "odd/tasks/README.md","odd/templates/task.md",
+      "capabilities/catalog/README.md",
+      "capabilities/runtime/CONTRACT.md","capabilities/runtime/README.md",
+      "capabilities/runtime/AUTHORIZATION-THREAT-MODEL.md"
+    )
+    $directories = @("skills","capabilities/runtime/capabilities")
+    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
+    foreach ($relative in $files) {
+      $sourceFile = Join-Path $Source $relative
+      if (-not (Test-Path -LiteralPath $sourceFile -PathType Leaf)) { continue }
+      $target = Join-Path $Destination $relative
+      New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+      Copy-Item -LiteralPath $sourceFile -Destination $target -Force
+    }
+    foreach ($relative in $directories) {
+      Copy-TreeManaged (Join-Path $Source $relative) (Join-Path $Destination $relative)
+    }
+  }
+  function Copy-OpenCodePayload([string]$Source,[string]$Destination) {
+    $files = @(
+      "README.md","mentorkit.py","mentorkit_splash.py","capabilities_mcp.py",
+      "prd_extract.py","requirements.lock","install-mentorkit.sh",
+      "install-mentorkit.ps1","install-mentorkit.cmd",
+      "mentorkit-verify.sh","mentorkit-verify.ps1","mentorkit-verify.cmd",
+      "mentorkit-odd-task.sh","mentorkit-odd-task.ps1","mentorkit-odd-task.cmd",
+      "mentorkit-python.sh"
+    )
+    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
+    foreach ($relative in $files) {
+      $sourceFile = Join-Path $Source $relative
+      if (Test-Path -LiteralPath $sourceFile -PathType Leaf) {
+        Copy-Item -LiteralPath $sourceFile -Destination (Join-Path $Destination $relative) -Force
+      }
+    }
+    foreach ($relative in @("skills","agents")) {
+      Copy-TreeManaged (Join-Path $Source $relative) (Join-Path $Destination $relative)
+    }
+  }
   function Copy-VSCodeFileIfUnchanged([string]$Source,[string]$Destination) {
     if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) { return }
     $parent = Split-Path -Parent $Destination
@@ -131,7 +178,7 @@ try {
     $globalOpenCode = Join-Path $configHome "opencode"
     $claudeHome = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME ".claude" }
     $homeKit = Join-Path $HOME ".mentorkit"
-    Copy-TreeManaged (Join-Path $root.FullName ".mentorkit") $homeKit
+    Copy-MentorKitPayload (Join-Path $root.FullName ".mentorkit") $homeKit
     if ($selected -contains "claude") {
       Copy-TreeManaged (Join-Path $root.FullName ".claude/skills") (Join-Path $claudeHome "skills")
       if (-not (Test-Path (Join-Path $claudeHome "AGENTS.md"))) { New-Item -ItemType Directory -Path $claudeHome -Force | Out-Null; Copy-Item (Join-Path $root.FullName "AGENTS.md") (Join-Path $claudeHome "AGENTS.md") }
@@ -164,11 +211,10 @@ try {
     @{ scope="global"; contexts=$selected; branch=$Branch } | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $homeKit "install.json")
   } else {
     $shared=Join-Path $root.FullName ".mentorkit"
-    if (Test-Path $shared) { New-Item -ItemType Directory -Path ".mentorkit" -Force | Out-Null; Copy-Item (Join-Path $shared "*") ".mentorkit" -Recurse -Force }
+    if (Test-Path $shared) { Copy-MentorKitPayload $shared ".mentorkit" }
     $agents=Join-Path $root.FullName "AGENTS.md"; if (Test-Path $agents) { Copy-Item $agents "." -Force }
-    if ($selected -contains "opencode") { $make=Join-Path $root.FullName "Makefile"; if (Test-Path $make) { Copy-Item $make "." -Force } }
     if ($selected -contains "claude") { foreach ($f in @("CLAUDE.md",".claude")) { $src=Join-Path $root.FullName $f; if (Test-Path $src) { Copy-Item $src "." -Recurse -Force } } }
-    if ($selected -contains "opencode") { Copy-Item (Join-Path $root.FullName ".opencode") "." -Recurse }
+    if ($selected -contains "opencode") { Copy-OpenCodePayload (Join-Path $root.FullName ".opencode") ".opencode" }
     if ($selected -contains "cursor") { $src=Join-Path $root.FullName ".cursor"; if (Test-Path $src) { Copy-Item $src "." -Recurse } }
     if (($selected -contains "codex") -or ($selected -contains "pi")) { $src=Join-Path $root.FullName ".agents"; if (Test-Path $src) { Copy-Item $src "." -Recurse } }
     if ($selected -contains "pi") { $src=Join-Path $root.FullName ".pi"; if (Test-Path $src) { Copy-Item $src "." -Recurse } }
