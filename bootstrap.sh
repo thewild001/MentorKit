@@ -266,6 +266,21 @@ copy_mentorkit_payload() {
     done
 }
 
+copy_opencode_skills() {
+    local source="$1" destination="$2" file relative
+    [[ -d "$source" ]] || return 0
+    while IFS= read -r -d '' file; do
+        relative="${file#"$source"/}"
+        case "$relative" in
+            */CREATION-LOG.md|*/test-academic.md|*/test-pressure-*.md|*/find-polluter.sh)
+                continue
+                ;;
+        esac
+        mkdir -p "$destination/$(dirname "$relative")"
+        cp "$file" "$destination/$relative" || fail "No se pudo instalar skill $relative."
+    done < <(find "$source" -type f -print0)
+}
+
 copy_opencode_payload() {
     local source="$1" destination="$2" rel
     local -a files=(
