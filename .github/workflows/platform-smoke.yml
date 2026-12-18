@@ -207,6 +207,7 @@ jobs:
     env:
       MENTORKIT_SCOPE: project
       MENTORKIT_BRANCH: ${{ github.head_ref || github.ref_name }}
+      MENTORKIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
       MENTORKIT_CONTEXTS: ${{ matrix.context }}
     steps:
       - uses: actions/checkout@v4
@@ -264,6 +265,7 @@ jobs:
     env:
       MENTORKIT_SCOPE: project
       MENTORKIT_BRANCH: ${{ github.head_ref || github.ref_name }}
+      MENTORKIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
       MENTORKIT_CONTEXTS: claude,codex,pi
     steps:
       - uses: actions/checkout@v4
