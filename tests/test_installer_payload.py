@@ -58,6 +58,13 @@ class InstallerPayloadTests(unittest.TestCase):
         self.assertNotIn('Copy-Item $make "." -Force', source)
         self.assertNotIn('Copy-TreeManaged (Join-Path $root.FullName ".mentorkit") $homeKit', source)
 
+    def test_runtime_bootstrap_does_not_download_development_requirements_input(self):
+        helper = (ROOT / ".opencode" / "mentorkit.py").read_text(encoding="utf-8")
+        required = helper[helper.index("REQUIRED = ["):helper.index("\n]\n", helper.index("REQUIRED = ["))]
+
+        self.assertIn(".opencode/requirements.lock", required)
+        self.assertNotIn(".opencode/requirements.in", required)
+
     def test_project_install_does_not_deploy_development_history(self):
         bash = (ROOT / "bootstrap.sh").read_text(encoding="utf-8")
         powershell = (ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
