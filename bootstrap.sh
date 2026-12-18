@@ -541,6 +541,9 @@ show_graphical_success_splash() {
         --project "$PWD" --contexts "$contexts" --version "v1.0.0"
 }
 
+# Preserve the complete terminal summary regardless of whether the
+# graphical window is available. The GUI is an additional presentation layer.
+show_success_splash
 if ! show_graphical_success_splash; then
-    show_success_splash
+    :
 fi
