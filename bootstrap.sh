@@ -250,6 +250,7 @@ copy_mentorkit_payload() {
         capabilities/runtime/CONTRACT.md
         capabilities/runtime/README.md
         capabilities/runtime/AUTHORIZATION-THREAT-MODEL.md
+        capabilities/runtime/requirements-ui.txt
     )
     local -a directories=(
         skills
