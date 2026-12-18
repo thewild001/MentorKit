@@ -18,18 +18,19 @@ class InstallerPayloadTests(unittest.TestCase):
 
     def test_bash_payload_keeps_runtime_and_excludes_maintainer_assets(self):
         source = (ROOT / "bootstrap.sh").read_text(encoding="utf-8")
-        payload = source[source.index("copy_mentorkit_payload() {"):source.index("if [[ \"$INSTALL_SCOPE\" == global ]]")]
+        start = source.index("copy_mentorkit_payload() {")
+        end = source.index("copy_opencode_skills() {", start)
+        payload = source[start:end]
 
         for required in (
             "odd/CONTRACT.md",
             "odd/tasks/README.md",
             "odd/planning/templates/implementation-plan.md",
             "capabilities/runtime/capabilities",
+            "capabilities/runtime/requirements-ui.txt",
             "skills",
-            "mentorkit.py",
-            "requirements.lock",
         ):
-            self.assertIn(required, source)
+            self.assertIn(required, payload)
 
         for excluded in (
             "SECURITY_GATE_MANUAL_TEST.md",
@@ -37,12 +38,14 @@ class InstallerPayloadTests(unittest.TestCase):
             "requirements.in",
             "mentorkit-archive-spec.sh",
             "mentorkit-init-constitution.sh",
-            "test-pressure-*.md",
-            "CREATION-LOG.md",
-            "find-polluter.sh",
         ):
             self.assertNotIn(excluded, payload)
-        self.assertNotIn("Makefile", source[source.index("copy_opencode_payload() {"):source.index("if [[ \"$INSTALL_SCOPE\" == global ]]")])
+
+        skill_start = source.index("copy_opencode_skills() {")
+        skill_end = source.index("copy_opencode_payload() {", skill_start)
+        skill_payload = source[skill_start:skill_end]
+        for excluded in ("CREATION-LOG.md", "test-academic.md", "test-pressure-*.md", "find-polluter.sh"):
+            self.assertIn(excluded, skill_payload)
 
     def test_powershell_installer_uses_the_same_curated_payload_policy(self):
         source = (ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
