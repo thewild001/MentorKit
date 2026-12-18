@@ -357,7 +357,8 @@ if [[ "$INSTALL_SCOPE" == global ]]; then
     if has_context opencode; then
         mkdir -p "$OPENCODE_HOME"
         if [[ ! -e "$OPENCODE_HOME/AGENTS.md" ]]; then cp "$REPO_DIR/AGENTS.md" "$OPENCODE_HOME/AGENTS.md"; fi
-        for managed_dir in skills agents; do copy_global_tree "$REPO_DIR/.opencode/$managed_dir" "$OPENCODE_HOME/$managed_dir"; done
+        copy_opencode_skills "$REPO_DIR/.opencode/skills" "$OPENCODE_HOME/skills"
+        copy_global_tree "$REPO_DIR/.opencode/agents" "$OPENCODE_HOME/agents"
         for managed_file in mentorkit.py mentorkit_splash.py capabilities_mcp.py prd_extract.py requirements.lock install-mentorkit.sh install-mentorkit.ps1 mentorkit-verify.sh mentorkit-verify.ps1; do
             [[ -f "$REPO_DIR/.opencode/$managed_file" ]] && cp -f "$REPO_DIR/.opencode/$managed_file" "$OPENCODE_HOME/$managed_file"
         done
