@@ -222,10 +222,13 @@ jobs:
           test -f .mentorkit/odd/CONTRACT.md
           test -f AGENTS.md
           test -f .mentorkit/install.json
+          test -f .mentorkit/odd/tasks/README.md
+          test ! -e .mentorkit/odd/tasks/premium-success-splash.md
+          test ! -e .mentorkit/capabilities/runtime/SECURITY_GATE_MANUAL_TEST.md
           python3 -c 'import json; assert json.load(open(".mentorkit/install.json"))["contexts"] == ["${{ matrix.context }}"]'
           case "${{ matrix.context }}" in
             claude) test -f CLAUDE.md; test -f .claude/skills/mentorkit/SKILL.md; test ! -e .opencode; test ! -e .cursor; test ! -e .pi; test ! -e .github/copilot-instructions.md ;;
-            opencode) test -f .opencode/agents/MentorKit5.0.md; test -f Makefile; test ! -e .claude; test ! -e .cursor; test ! -e .pi; test ! -e .github/copilot-instructions.md ;;
+            opencode) test -f .opencode/agents/MentorKit5.0.md; test -f .opencode/requirements.lock; test ! -e Makefile; test ! -e .opencode/requirements.in; test ! -e .opencode/mentorkit-archive-spec.sh; test ! -e .opencode/skills/superpowers/systematic-debugging/CREATION-LOG.md; test ! -e .opencode/skills/superpowers/systematic-debugging/test-pressure-1.md; test ! -e .claude; test ! -e .cursor; test ! -e .pi; test ! -e .github/copilot-instructions.md ;;
             codex) test -f .agents/skills/mentorkit/SKILL.md; test ! -e .opencode; test ! -e .claude; test ! -e .cursor; test ! -e .pi; test ! -e .github/copilot-instructions.md ;;
             cursor) test -f .cursor/rules/mentorkit-odd.mdc; test ! -e .opencode; test ! -e .claude; test ! -e .agents; test ! -e .pi; test ! -e .github/copilot-instructions.md ;;
             pi) test -f .pi/README.md; test -f .agents/skills/mentorkit/SKILL.md; test ! -e .opencode; test ! -e .claude; test ! -e .cursor; test ! -e .github/copilot-instructions.md ;;
@@ -282,7 +285,11 @@ jobs:
               if (-not (Test-Path $path)) { throw "Missing specialized skill: $path" }
             }
           }
-          foreach ($path in @(".opencode",".cursor",".github/copilot-instructions.md","Makefile")) {
+          foreach ($path in @(
+            ".opencode",".cursor",".github/copilot-instructions.md","Makefile",
+            ".mentorkit/odd/tasks/premium-success-splash.md",
+            ".mentorkit/capabilities/runtime/SECURITY_GATE_MANUAL_TEST.md"
+          )) {
             if (Test-Path $path) { throw "Unselected artifact was installed: $path" }
           }
 
@@ -339,6 +346,16 @@ jobs:
             if (-not (Test-Path (Join-Path $opencodeHome $file))) { throw "Missing global OpenCode file: $file" }
           }
           foreach ($path in @(
+            (Join-Path $opencodeHome "requirements.in"),
+            (Join-Path $opencodeHome "mentorkit-archive-spec.sh"),
+            (Join-Path $opencodeHome "skills/superpowers/systematic-debugging/CREATION-LOG.md"),
+            (Join-Path $opencodeHome "skills/superpowers/systematic-debugging/test-pressure-1.md"),
+            (Join-Path $HOME ".mentorkit/odd/tasks/premium-success-splash.md"),
+            (Join-Path $HOME ".mentorkit/capabilities/runtime/SECURITY_GATE_MANUAL_TEST.md")
+          )) {
+            if (Test-Path $path) { throw "Development-only artifact was installed: $path" }
+          }
+          foreach ($path in @(
             (Join-Path $HOME ".mentorkit/odd/CONTRACT.md"),
             (Join-Path $HOME ".claude/skills/mentorkit/SKILL.md"),
             (Join-Path $HOME ".agents/skills/mentorkit/SKILL.md"),
@@ -392,6 +409,10 @@ jobs:
           opencode = Path(os.environ["MENTORKIT_OPENCODE_DIR"])
           for name in ("AGENTS.md", "mentorkit.py", "requirements.lock", "mentorkit-verify.sh"):
               assert (opencode / name).is_file(), name
+          for name in ("requirements.in", "mentorkit-archive-spec.sh", "skills/superpowers/systematic-debugging/CREATION-LOG.md", "skills/superpowers/systematic-debugging/test-pressure-1.md"):
+              assert not (opencode / name).exists(), name
+          for name in (".mentorkit/odd/tasks/premium-success-splash.md", ".mentorkit/capabilities/runtime/SECURITY_GATE_MANUAL_TEST.md"):
+              assert not (home / name).exists(), name
           for path in (
               ".mentorkit/odd/CONTRACT.md",
               ".claude/skills/mentorkit/SKILL.md",
